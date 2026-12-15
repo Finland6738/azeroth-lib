@@ -3,6 +3,7 @@ package-as: AzerothLib
 
 ignore:
   - Tests
+  - assets
   - docs
   - tools
   - README.md

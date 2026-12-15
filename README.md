@@ -1,5 +1,7 @@
 # AzerothLib
 
+<img src="assets/logo.webp" width="220" align="right" alt="AzerothLib logo: an old book with two parchment scrolls on it and a ribbon of green light rising from them">
+
 [![CI](https://github.com/Finland6738/azeroth-lib/actions/workflows/ci.yml/badge.svg)](https://github.com/Finland6738/azeroth-lib/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/github/license/Finland6738/azeroth-lib)](LICENSE)
 ![Lua 5.1](https://img.shields.io/badge/Lua-5.1-000080)
