@@ -1,0 +1,8 @@
+# Read by the packager of the addons that embed this repository: what stays out of their zip.
+package-as: AzerothLib
+
+ignore:
+  - Tests
+  - docs
+  - README.md
+  - CHANGELOG.md

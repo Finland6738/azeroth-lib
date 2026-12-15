@@ -1,0 +1,140 @@
+-- The Lua side of the tests. Every test runs in a new mock client: a table that is the global environment of the
+-- libraries and of the test. The "server" of the client echoes the addon messages it accepts, as GUILD does.
+--
+-- A test file calls it(name, fn). In fn these are global: the client API below, plus
+--   load(file [, minor])    runs a library file; `minor` replaces its MINOR, to play a newer version
+--   loadAce()               the real AceComm-3.0 (ChatThrottleLib and LibStub are always loaded)
+--   Client.advance(s)       lets s seconds pass: timers, OnUpdate, messages of the server
+--   Client.hear(prefix, text, dist, sender)      a message from somebody else
+--   Client.sent             what the server accepted: { prefix, text, dist, target }
+--   Client.answer           fn(n, prefix, text) -> result code of the n-th call (nil: accepted)
+--   Client.errors           what reached the game's error handler (a test that leaves any there fails)
+--   eq(actual, expected [, note])
+local readFile, log, files, filter = ...
+local realXpcall, realUnpack = xpcall, unpack
+
+local function newClient()
+	local E = {}
+	for name, value in pairs(getfenv(0)) do E[name] = value end
+	E._G = E
+	local Client = { time = 1000, sent = {}, errors = {}, calls = 0, inbox = {}, frames = {}, timers = {}, registered = {} }
+	E.Client = Client
+
+	E.strsub, E.strlen, E.strmatch, E.strlower, E.format = string.sub, string.len, string.match, string.lower, string.format
+	E.tinsert, E.tremove = table.insert, table.remove
+	E.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
+	E.table = setmetatable({ wipe = E.wipe }, { __index = table })
+	E.GetTime = function() return Client.time end
+	E.GetFramerate = function() return 60 end
+	E.Ambiguate = function(name) return (name:gsub("%-Home$", "")) end
+	E.geterrorhandler = function() return function(err) Client.errors[#Client.errors + 1] = tostring(err) end end
+	-- as in the client: xpcall passes the arguments on
+	E.xpcall = function(fn, handler, ...)
+		local n, args = select("#", ...), { ... }
+		return realXpcall(function() return fn(realUnpack(args, 1, n)) end, handler)
+	end
+	E.securecallfunction = function(fn, ...) return select(2, E.xpcall(fn, E.geterrorhandler(), ...)) end
+	E.hooksecurefunc = function(t, name, hook)
+		if type(t) == "string" then t, name, hook = E, t, name end
+		local original = t[name]
+		t[name] = function(...)
+			local result = { original(...) }
+			hook(...)
+			return realUnpack(result)
+		end
+	end
+	E.CreateFrame = function()
+		local frame = { shown = true, scripts = {}, events = {} }
+		function frame:Show() self.shown = true end
+		function frame:Hide() self.shown = false end
+		function frame:SetScript(name, fn) self.scripts[name] = fn end
+		function frame:RegisterEvent(event) self.events[event] = true end
+		function frame:UnregisterAllEvents() self.events = {} end
+		Client.frames[#Client.frames + 1] = frame
+		return frame
+	end
+	E.C_Timer = { After = function(seconds, fn) Client.timers[#Client.timers + 1] = { at = Client.time + seconds, fn = fn } end }
+	E.SendChatMessage, E.BNSendGameData = function() end, function() end
+	E.Enum = { SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, NotInGroup = 5, ChannelThrottle = 8, GeneralError = 9 } }
+	E.C_ChatInfo = {
+		RegisterAddonMessagePrefix = function(prefix) Client.registered[prefix] = true return 0 end,
+		SendAddonMessage = function(prefix, text, dist, target)
+			assert(#text <= 255, "a piece is too long")
+			Client.calls = Client.calls + 1
+			local code = Client.answer and Client.answer(Client.calls, prefix, text) or 0
+			if code == 0 then
+				Client.sent[#Client.sent + 1] = { prefix = prefix, text = text, dist = dist, target = target }
+				Client.inbox[#Client.inbox + 1] = { prefix, text, dist, "Me-Home" }
+			end
+			return code
+		end,
+		SendAddonMessageLogged = function() return 0 end,
+	}
+
+	local function fire(event, ...)
+		for _, frame in ipairs(Client.frames) do
+			if frame.events[event] then frame.scripts.OnEvent(frame, event, ...) end
+		end
+	end
+	function Client.hear(prefix, text, dist, sender)
+		if Client.registered[prefix] then fire("CHAT_MSG_ADDON", prefix, text, dist, sender) end
+	end
+	function Client.advance(seconds)
+		for _ = 1, math.floor(seconds / 0.1 + 0.5) do
+			Client.time = Client.time + 0.1
+			for i = #Client.timers, 1, -1 do
+				local timer = Client.timers[i]
+				if timer.at <= Client.time then table.remove(Client.timers, i) timer.fn() end
+			end
+			for _, frame in ipairs(Client.frames) do
+				if frame.shown and frame.scripts.OnUpdate then frame.scripts.OnUpdate(frame, 0.1) end
+			end
+			local inbox = Client.inbox
+			Client.inbox = {}
+			for _, m in ipairs(inbox) do Client.hear(m[1], m[2], m[3], m[4]) end
+		end
+	end
+
+	function E.load(file, minor)
+		local source = readFile(file)
+		if minor then
+			local n
+			source, n = source:gsub('(local MAJOR, MINOR = "[^"]+", )%d+', "%1" .. minor)
+			assert(n == 1, "no MINOR in " .. file)
+		end
+		setfenv(assert(loadstring(source, "@" .. file)), E)()
+	end
+	function E.loadAce()
+		E.load("ace3/CallbackHandler-1.0/CallbackHandler-1.0.lua")
+		E.load("ace3/AceComm-3.0/AceComm-3.0.lua")
+		return E.LibStub("AceComm-3.0")
+	end
+	function E.eq(actual, expected, note)
+		if actual ~= expected then
+			local a, e = tostring(actual), tostring(expected)
+			error((note and note .. ": " or "") .. "expected " .. e:sub(1, 120) .. ", got " .. a:sub(1, 120), 2)
+		end
+	end
+	E.load("ace3/LibStub/LibStub.lua")
+	E.load("ace3/AceComm-3.0/ChatThrottleLib.lua")
+	return E
+end
+
+local passed, failed = 0, 0
+for _, file in ipairs(files) do
+	local tests = {}
+	local collect = assert(loadstring(readFile("Tests/" .. file), "@Tests/" .. file))
+	local env = setmetatable({ it = function(name, fn) tests[#tests + 1] = { name = name, fn = fn } end }, { __index = _G })
+	setfenv(collect, env)()
+	for _, test in ipairs(tests) do
+		local name = file .. " > " .. test.name
+		if name:lower():find(filter:lower(), 1, true) then
+			local E = newClient()
+			setmetatable(env, { __index = E })   -- the test and the helpers of its file see this client
+			local ok, err = realXpcall(test.fn, function(e) return debug.traceback(tostring(e), 2) end)
+			if ok and E.Client.errors[1] then ok, err = false, "an error reached the game: " .. E.Client.errors[1] end
+			if ok then passed = passed + 1 else failed = failed + 1 log("FAIL " .. name .. "\n  " .. tostring(err)) end
+		end
+	end
+end
+return passed, failed

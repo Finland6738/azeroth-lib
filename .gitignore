@@ -1,0 +1,14 @@
+# IDE settings
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Development session worktrees
+.claude/
+
+# Ace3 files for the tests, fetched by Tests/run_tests.py
+Tests/.libs/
