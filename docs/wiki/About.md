@@ -1,6 +1,6 @@
 # About and credits
 
-![AzerothLib logo](../../assets/logo.webp)
+![AzerothLib logo](../../assets/social-preview.jpg)
 
 **AzerothLib** is a set of small, independent libraries for World of Warcraft addons, open to every developer.
 

@@ -1,6 +1,6 @@
 # AzerothLib
 
-![AzerothLib logo: an old book with two parchment scrolls on it and a ribbon of green light rising from them](../../assets/logo.webp)
+![AzerothLib logo: an old book with two parchment scrolls on it and a ribbon of green light rising from them](../../assets/social-preview.jpg)
 
 **Small, independent libraries for World of Warcraft addons.**
 
