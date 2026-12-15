@@ -1,0 +1,37 @@
+# AzerothLib
+
+**Small, independent libraries for World of Warcraft addons.**
+
+AzerothLib is a set of modules for addon developers. Each module is one Lua file registered with LibStub, and none needs
+another: take the one you want and leave the rest. It works next to Ace3 and does not replace it.
+
+> **Not released yet.** The modules pass their offline tests on a simulated client, with the real ChatThrottleLib and
+> AceComm-3.0. **Nothing has run in the game yet.** See [[Versions and Compatibility|Versions-and-Compatibility]].
+
+## Start here
+
+| I want to… | Read |
+|---|---|
+| Put the library in my addon | [Installation](https://github.com/Finland6738/azeroth-lib/wiki/Installation) |
+| See a complete small addon that uses it | [Getting started](https://github.com/Finland6738/azeroth-lib/wiki/Getting-Started) |
+| Let the parts of my addon talk to each other | [Bus](https://github.com/Finland6738/azeroth-lib/wiki/Bus) |
+| Send long messages to other players' addons | [Comm](https://github.com/Finland6738/azeroth-lib/wiki/Comm) |
+| Decide between Comm and AceComm-3.0 | [Comm or AceComm](https://github.com/Finland6738/azeroth-lib/wiki/Comm#comm-or-acecomm-30) |
+| Know what may change in the next version | [Versions and Compatibility](https://github.com/Finland6738/azeroth-lib/wiki/Versions-and-Compatibility) |
+| Fix something that does not work | [Troubleshooting](https://github.com/Finland6738/azeroth-lib/wiki/Troubleshooting) |
+
+## The modules
+
+| Module | In one line | Needs |
+|---|---|---|
+| [AzerothLib-Bus-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Bus) | events between the parts of one addon; an error in one listener does not stop the others | LibStub |
+| [AzerothLib-Comm-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Comm) | long addon messages that do not break each other, with limits on what others can make you store | LibStub, ChatThrottleLib |
+
+More modules are proposed in the [roadmap](https://github.com/Finland6738/azeroth-lib/blob/main/ROADMAP.md).
+
+## Help
+
+- [[Reporting Bugs and Feedback|Reporting-Bugs-and-Feedback]]: how to report a problem or propose a module.
+- [[About and credits|About]].
+
+What changed in each version: the [changelog](https://github.com/Finland6738/azeroth-lib/blob/main/CHANGELOG.md).

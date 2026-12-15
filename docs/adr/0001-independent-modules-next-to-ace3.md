@@ -1,6 +1,6 @@
 # 0001. Independent modules next to Ace3
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-15
 
 ## Context

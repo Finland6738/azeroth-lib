@@ -1,6 +1,6 @@
 name: CI
 
-# Offline tests: Lua 5.1 through lupa on a small mock client, with the real ChatThrottleLib and AceComm-3.0.
+# The documentation checks, then the offline tests: Lua 5.1 through lupa on a small mock client, with the real ChatThrottleLib and AceComm-3.0.
 on:
   pull_request:
   push:
@@ -22,6 +22,9 @@ jobs:
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
+
+      - name: Check the documentation
+        run: python -I -X utf8 tools/check_docs.py
 
       - name: Run the tests
         run: |

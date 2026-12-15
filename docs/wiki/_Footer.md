@@ -1,0 +1,1 @@
+AzerothLib · small libraries for World of Warcraft addons, a fan-made project not affiliated with Blizzard Entertainment · [Repository](https://github.com/Finland6738/azeroth-lib) · [Roadmap](https://github.com/Finland6738/azeroth-lib/blob/main/ROADMAP.md) · [Ideas](https://github.com/Finland6738/azeroth-lib/discussions/categories/ideas)

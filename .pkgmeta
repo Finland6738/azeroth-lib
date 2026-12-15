@@ -4,5 +4,7 @@ package-as: AzerothLib
 ignore:
   - Tests
   - docs
+  - tools
   - README.md
   - CHANGELOG.md
+  - ROADMAP.md

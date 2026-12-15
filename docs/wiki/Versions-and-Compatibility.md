@@ -1,0 +1,40 @@
+# Versions and Compatibility
+
+## What is verified
+
+| Where | State |
+|---|---|
+| Offline tests: Lua 5.1 on a simulated client, with ChatThrottleLib and AceComm-3.0 of Ace3 r1403 | passing |
+| World of Warcraft: Forever | not checked yet |
+| Other clients of the game | not checked yet |
+
+The check in the game is milestone [M1](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M1-first-release.md).
+
+## What a client must have
+
+| Module | Functions of the client |
+|---|---|
+| Bus | `xpcall` that passes arguments on; `geterrorhandler` |
+| Comm | the same, with `CreateFrame`, `GetTime`, `Ambiguate`, `C_Timer.After`, `C_ChatInfo.RegisterAddonMessagePrefix` and the event `CHAT_MSG_ADDON` |
+
+No module depends on an interface number.
+
+## Two numbers
+
+- **The tag of the repository**, such as `v0.1.0`, is what you name in `.pkgmeta`. It covers all the modules together.
+- **The MINOR of a module** is a whole number inside its file. LibStub compares it.
+
+When several addons embed the same module, LibStub keeps the copy with the highest `MINOR` and all of them use it, also for what
+was created before it loaded. So your addon may run with a newer copy than the one you embed.
+
+## What is promised
+
+From the first release on:
+
+- a function or a field described in this manual keeps its name and its meaning;
+- new versions add, or fix;
+- a change that would break your addon gets a new name, such as `AzerothLib-Bus-2.0`, and lives next to the old one.
+
+Names that begin with `_`, and everything this manual does not describe, can change at any time.
+
+**Before the first release nothing is promised.**

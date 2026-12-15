@@ -109,6 +109,7 @@ local function newClient()
 		E.load("ace3/AceComm-3.0/AceComm-3.0.lua")
 		return E.LibStub("AceComm-3.0")
 	end
+	E.readFile = readFile
 	function E.eq(actual, expected, note)
 		if actual ~= expected then
 			local a, e = tostring(actual), tostring(expected)
