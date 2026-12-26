@@ -6,8 +6,8 @@ the author of an addon an error report that can be posted in public (*Report*).
 **Exit criterion:** an addon using the three reads the client with no Lua error on every client checked, and always learns why
 an answer is missing; its error report names no account, path, character or realm.
 
-*State (2026-12-26): started. Safe is built as [ADR 0006](../adr/0006-safe-calls-with-a-state.md) says (M2.1, M2.2), with offline
-tests; it is in no release and has not run in the game.*
+*State (2026-12-26): started. Safe (M2.1, M2.2) and Client (M2.3) are built as [ADR 0006](../adr/0006-safe-calls-with-a-state.md) and
+[ADR 0007](../adr/0007-who-the-player-is-and-what-is-restricted.md) say, with offline tests; they are in no release and have not run in the game.*
 
 **Why:** the clients of the game do not have the same functions, and the newest ones return *secret values* that raise an
 error when compared. All six addons compared wrap this again, and the same fact about the client was fixed in one and
@@ -46,9 +46,11 @@ not in another.
     sender with the player;
   - **what is restricted:** combat, chat lockdown, the restrictions the client reports, and an event when they change.
 - Done when:
-  - [ ] An ADR lists each fact about the client with its source, and says what happens when the client does not answer.
-  - [ ] Tests run on a mock client with and without a realm, with and without a surname.
-  - [ ] An addon can go on using the keys it has already saved.
+  - [x] An ADR lists each fact about the client with its source, and says what happens when the client does not answer
+    ([ADR 0007](../adr/0007-who-the-player-is-and-what-is-restricted.md): the table of facts, and points 1, 4 and 7).
+  - [x] Tests run on a mock client with and without a realm, with and without a surname (`Tests/test_client.lua`).
+  - [x] An addon can go on using the keys it has already saved (`Find`, point 6 of the ADR; a test with the keys the addons save today;
+    [the manual](../wiki/Client.md#if-your-addon-already-has-keys)).
 
 ### M2.4 — Report: specification and module
 - Branch: `step/m2-4-report`
@@ -66,6 +68,8 @@ not in another.
   - [ ] The checks, added to the test addon, ran on at least two different clients of the game.
   - [ ] The facts marked *not yet* in [ADR 0006](../adr/0006-safe-calls-with-a-state.md) were tried on a client that gives
     secret values, `pcall` and `select` first.
+  - [ ] The list "To check in the game" of [ADR 0007](../adr/0007-who-the-player-is-and-what-is-restricted.md) was tried with and without realms,
+    and its table of facts corrected.
 
 ### M2.6 — Adoption
 - Branch: one for each addon, in its repository

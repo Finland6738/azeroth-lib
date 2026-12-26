@@ -18,6 +18,7 @@ The check in the game is a step of milestone [M1](https://github.com/Finland6738
 | Comm | the same, with `CreateFrame`, `GetTime`, `Ambiguate`, `C_Timer.After`, `C_ChatInfo.RegisterAddonMessagePrefix` and the event `CHAT_MSG_ADDON` |
 | Timers | `geterrorhandler`; for timers `C_Timer.NewTimer` or `C_Timer.After`, and `GetTime`; for the end of combat `CreateFrame`, `InCombatLockdown` and the events `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ENTERING_WORLD`; `debugprofilestop`, only for `onMeasure`. It loads without any of them |
 | Safe | `issecretvalue`, `canaccessvalue`, `canaccesstable`, each asked only where it exists; `CreateFrame` and the events `ADDON_ACTION_BLOCKED`, `ADDON_ACTION_FORBIDDEN`, only for `"blocked"`. It loads without any of them |
+| Client | for who the player is `UnitName`, `UnitFullName`, `GetNormalizedRealmName`, `GetRealmName`, `IsInGuild`, `GetGuildInfo`, `C_Club`; for the restrictions `InCombatLockdown`, `C_ChatInfo.InChatMessagingLockdown`, `C_RestrictedActions.GetAddOnRestrictionState`, `Enum.AddOnRestrictionType`; for the changes `CreateFrame`, `C_Timer.After` and the events of the login, the guild, combat and the restrictions; the three checks for secrets of *Safe*. What is missing is no answer, or no restriction. It loads without any of them |
 
 No module depends on an interface number.
 
@@ -39,5 +40,5 @@ From the first release on:
 
 Names that begin with `_`, and everything this manual does not describe, can change at any time.
 
-**Before the first release nothing is promised.** [[Safe|Safe]] stays outside this promise until `v0.2.0`: its names, states and
-order of results may change before it.
+**Before the first release nothing is promised.** [[Safe|Safe]] and [[Client|Client]] stay outside this promise until `v0.2.0`:
+their names, states, keys and order of results may change before it.

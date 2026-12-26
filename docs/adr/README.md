@@ -11,3 +11,4 @@ rewritten: a new one replaces it, and the old one says so.
 | [0004](0004-small-modules-for-the-behaviour-of-the-client.md) | Small modules for the behaviour of the client (amends point 3 of 0001) | accepted (first module: 0005) |
 | [0005](0005-timers-with-a-handle-of-the-library.md) | Timers with a handle of the library | accepted (built, not yet checked in the game) |
 | [0006](0006-safe-calls-with-a-state.md) | Safe calls with a state | accepted (built, not yet checked in the game) |
+| [0007](0007-who-the-player-is-and-what-is-restricted.md) | Who the player is and what is restricted | accepted (built, not yet checked in the game) |

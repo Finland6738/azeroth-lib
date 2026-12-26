@@ -1,0 +1,164 @@
+# Client
+
+`AzerothLib-Client-1.0` says **who the player is**, with keys for your saved data that also work on a client without realms, and **what is
+restricted now**: combat, the chat, the restrictions the client reports.
+
+```lua
+local Client = LibStub("AzerothLib-Client-1.0")
+
+local key, why = Client.PlayerKey()      -- "Anna-StormHill", or "Anna Bell-" on a client without realms
+if not key then print("not known: " .. why) end
+
+if Client.Restricted("combat") then print("in combat") end
+```
+
+> Not checked in the game yet: see [What is not known](#what-is-not-known). **Its names are fixed only from `v0.2.0`**: until then they
+> may change. The facts about the client, and their sources, are in
+> [ADR 0007](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0007-who-the-player-is-and-what-is-restricted.md).
+
+## Functions
+
+Call them with a **dot**: there is no object to make. **No function raises**, whatever you give it.
+
+| Call | Returns |
+|---|---|
+| `Client.Name()` | the first name |
+| `Client.Surname()` | the surname, on a client without realms |
+| `Client.Realm()` | the realm without spaces, hyphens and apostrophes, then as the client writes it |
+| `Client.Guild()` | the guild's name, its realm, its realm as the client writes it; without realms the name alone |
+| `Client.PlayerKey()` | [the key](#keys) of the character |
+| `Client.GuildKey()` | [the key](#keys) of the guild |
+| `Client.Find(saved, key, ...)` | the first of the older keys (`...`) with data in `saved`, else `key`: see [below](#if-your-addon-already-has-keys) |
+| `Client.IsPlayer(sender)` | `true`, `false`, or `nil` when it cannot be sure |
+| `Client.Restricted(kind)` | `true`, `false`, or `nil` when the client cannot say |
+| `Client.Listen(fn)` | `true`; `fn(what, value, why)` then runs at each [change](#changes) |
+| `Client.Unlisten(fn)` | `true` when it was listening |
+
+When there is no answer, the first six give `nil` and one of two words:
+
+- `"none"`: the client said that there is none, such as a player without a guild;
+- `"wait"`: the client has not said it yet, or not in a way that can be read.
+
+## Keys
+
+| | With a realm | Without |
+|---|---|---|
+| Player | `Anna-StormHill` | `Anna Bell-`, or `Anna-` without a surname |
+| Guild | `StormHill/The Lamps` | `/The Lamps` |
+
+A key without a realm has nothing where the realm would be, so it is never the key of somebody on a client with realms. On connected realms
+the guild's key has the guild's own realm: all its members have the same.
+
+**A key asked too early is `nil`, not a wrong one.** Do not save anything under a word of your own meanwhile: wait.
+
+```lua
+local Client = LibStub("AzerothLib-Client-1.0")
+MyAddonDB = MyAddonDB or {}
+
+local data
+local function load()
+    local key = Client.PlayerKey()
+    if not key then return end
+    MyAddonDB[key] = MyAddonDB[key] or {}
+    data = MyAddonDB[key]
+end
+Client.Listen(function(what) if what == "player" then load() end end)
+load()      -- it may be ready already: Listen tells only what changes
+```
+
+Start this at `ADDON_LOADED` or later, when your saved data is there. A key can also change while you play: another guild, or no guild.
+A guild that is `nil` for a moment may be a late answer: do not delete its data.
+
+A character or a guild that changes name has a new key.
+
+## Is this sender the player?
+
+`Client.IsPlayer(sender)` takes the sender of an addon message or of a chat message.
+
+- With realms: `Anna` and `Anna-` with the player's realm, written in any way, are the player.
+- Without realms: `Anna Bell` and `Anna-Bell` are the player with the surname Bell. **`Anna` alone is `nil`**, because another player may have
+  the same first name. So is `Anna-Stone`: another player, or a realm that the client added.
+- `nil` also while the client is not ready.
+
+`if Client.IsPlayer(sender) then` takes "not sure" for another player.
+
+## What is restricted
+
+| `kind` | Means |
+|---|---|
+| `"combat"` | protected frames cannot be changed |
+| `"chat"` | the chat is closed to addons |
+| `"addon.Combat"`, `"addon.Encounter"`, `"addon.ChallengeMode"`, `"addon.PvPMatch"`, `"addon.Map"`, `"addon.Chat"` | the client's own restrictions for addons: `"addon."` and a name of `Enum.AddOnRestrictionType`, with its capital letters |
+
+- `false` also on a client that does not have the restriction, and for a name after `"addon."` that the client does not know.
+- `nil` when the client gives no readable answer, or `kind` has another form. To be careful, write `Client.Restricted("chat") ~= false`.
+- `"addon.Encounter"` is the restriction, not the boss: for the fight itself use `ENCOUNTER_START` and `ENCOUNTER_END`.
+- The module does not say "you may send now": that rule is yours. To run something when combat ends, use [[AfterCombat|Timers#the-end-of-combat]].
+
+## Changes
+
+```lua
+local Client = LibStub("AzerothLib-Client-1.0")
+Client.Listen(function(what, value, why)
+    if what == "guild" then
+        print(value or why)
+    elseif what == "chat" and value == false then
+        print("the chat is open again")
+    end
+end)
+```
+
+| `what` | `value` | `why` |
+|---|---|---|
+| `"player"`, `"guild"` | the new key, or `nil` | `"none"` or `"wait"` when there is no key |
+| a `kind` | as `Restricted` answers | |
+
+- `fn` runs only at a change, never for what is already true. What changes together comes in no fixed order.
+- An error in a listener stops nobody and goes once to the game's error handler.
+- With [[Bus|Bus]], pass them on: `Client.Listen(function(...) bus:Emit("CLIENT_CHANGED", ...) end)`.
+
+**What it costs.** The client's events are heard at once. While something is restricted the module also looks once a second, and every five
+seconds while a key is not known; otherwise nothing runs. One look takes about 0.03 ms on a computer, with a fake client. Without a listener
+the module asks the client only when you call it.
+
+## If your addon already has keys
+
+**The module never writes or moves your data.** With a realm, `PlayerKey` is the usual `Name-Realm`, but the realm has no apostrophe:
+if yours comes straight from `GetNormalizedRealmName`, it may keep it.
+
+There are two ways to go on:
+
+1. **Keep your form**, and build it from the parts. Best when the key is inside your records or goes to other players. Do not build it while a
+   part says `"wait"`.
+2. **Give your older keys to `Find`**, in the order you trust them. The first one with data stays in use. A new guild gets the new key.
+
+```lua
+local Client = LibStub("AzerothLib-Client-1.0")
+MyAddonDB = MyAddonDB or {}
+
+local function guildKey()
+    local guild, realm, written = Client.Guild()
+    if not guild then return nil end
+    return Client.Find(MyAddonDB, Client.GuildKey(),
+        written and written .. "/" .. guild,       -- with the realm as the client writes it
+        not realm and "Forever/" .. guild)         -- a word of your own for "no realm"
+end
+```
+
+- An empty table is no data. An older key that is `nil` or `false` is skipped. While the key is `nil`, `Find` gives `nil`.
+- When both the old and the new key have data, the old one wins.
+- Other things to look at:
+  - a second result of `UnitFullName` used as a realm: on WoW Forever it is the surname;
+  - a test such as `realm ~= nil`: on WoW Forever the realm is an empty text;
+  - a sender compared only with `Name-Realm`.
+
+## What is not known
+
+Nothing of this module was seen in the game. It relies on what the owner's addons saw on WoW Forever (no realm, and the surname in
+`UnitFullName`), on the client's documentation and on the wiki. Still to be checked:
+
+- that a realm or a surname never comes after `PLAYER_ENTERING_WORLD`. If one did, the key would change, and your listener would hear it;
+- in which form the sender of a message comes on WoW Forever, above all inside an instance;
+- whether two guilds may have the same name on WoW Forever: they would have the same key;
+- when the chat closes and opens. If it closes with no event and nothing else is restricted, a listener hears it late;
+  `Client.Restricted("chat")` always asks the client.

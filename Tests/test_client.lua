@@ -1,0 +1,705 @@
+local FILE = "AzerothLib-Client-1.0/AzerothLib-Client-1.0.lua"
+local realType, unpack = type, unpack      -- read before any test: `type` of a client may be a fake one
+
+local function env() return getfenv(LibStub.GetLibrary) end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The fake client (all names are invented)
+---------------------------------------------------------------------------------------------------------------------
+-- What docs/adr/0007 tells of the client. The fields of `c` may change while a test runs:
+--   name, surname, realm (as GetRealmName gives it), normalized (GetNormalizedRealmName), guild, guildRealm, inGuild,
+--   community (the name in C_Club), chat (InChatMessagingLockdown), states (type -> 0, 1, 2), calls (functions called)
+local TYPES = { Combat = 0, Encounter = 1, ChallengeMode = 2, PvPMatch = 3, Map = 4, Chat = 5 }
+
+local function newGame(c)
+	local E = env()
+	c.states, c.calls = {}, 0
+	local function counted(fn) return function(...) c.calls = c.calls + 1 return fn(...) end end
+	E.UNKNOWNOBJECT = "Unknown Entity"
+	E.UnitName = counted(function() return c.name, nil end)
+	E.UnitFullName = counted(function() return c.name, c.surname or c.normalized end)
+	E.GetNormalizedRealmName = counted(function() return c.normalized end)
+	E.GetRealmName = counted(function() return c.realm end)
+	E.IsInGuild = counted(function() if c.inGuild == nil then return c.guild ~= nil end return c.inGuild end)
+	E.GetGuildInfo = counted(function()
+		if c.guild then return c.guild, "Member", 3, c.guildRealm end
+	end)
+	E.C_Club = {
+		GetGuildClubId = counted(function() return c.community and "77" or nil end),
+		GetClubInfo = counted(function(id) assert(id == "77") return { name = c.community } end),
+	}
+	E.IsLoggedIn = function() return c.loggedIn or false end
+	E.Enum.AddOnRestrictionType = TYPES
+	E.C_RestrictedActions = { GetAddOnRestrictionState = counted(function(t) return c.states[t] or 0 end) }
+	E.C_ChatInfo.InChatMessagingLockdown = counted(function() return c.chat or false end)
+	return c
+end
+
+local function realmGame()
+	return newGame({ name = "Anna", realm = "Storm Hill", normalized = "StormHill", guild = "The Lamps" })
+end
+-- WoW Forever: no realm, a surname
+local function foreverGame()
+	return newGame({ name = "Anna", surname = "Bell", realm = "", normalized = "", guild = "The Lamps" })
+end
+
+local function newClient(early)
+	load(FILE)
+	if not early then Client.fire("PLAYER_ENTERING_WORLD", true, false) end
+	return LibStub("AzerothLib-Client-1.0")
+end
+
+-- Every result, `nil` included, as one text
+local function all(...)
+	local out = {}
+	for i = 1, select("#", ...) do out[i] = tostring((select(i, ...))) end
+	return table.concat(out, ", ")
+end
+
+-- A listener that writes what it hears
+local function hearing(C)
+	local log = {}
+	local function fn(what, value, why) log[#log + 1] = what .. "=" .. tostring(value) .. (why and " " .. why or "") end
+	eq(C.Listen(fn), true)
+	return log, fn
+end
+local function said(log)
+	table.sort(log)      -- the order of what changes together is not promised
+	local text = table.concat(log, "; ")
+	for i = #log, 1, -1 do log[i] = nil end
+	return text
+end
+
+-- Secret values: comparing two of them, joining, indexing, calling, measuring raise; type() gives the hidden type.
+local function newSecrets()
+	local E = env()
+	local hidden = setmetatable({}, { __mode = "k" })
+	local meta = {}
+	for _, name in ipairs({ "__eq", "__lt", "__le", "__concat", "__index", "__newindex", "__call", "__len", "__unm" }) do
+		meta[name] = function() error("attempt to use a secret value", 2) end
+	end
+	E.type = function(v) return hidden[v] or realType(v) end
+	E.issecretvalue = function(v) return hidden[v] ~= nil end
+	E.canaccessvalue = function(v) return hidden[v] == nil end
+	E.canaccesstable = function(v) return hidden[v] == nil end
+	return function(kind)
+		local value = newproxy(true)
+		for name, fn in pairs(meta) do getmetatable(value)[name] = fn end
+		hidden[value] = kind or "string"
+		return value
+	end, function(v) return hidden[v] ~= nil end
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Who: with realms
+---------------------------------------------------------------------------------------------------------------------
+it("with a realm: the parts and the two keys", function()
+	realmGame()
+	local C = newClient()
+	eq(all(C.Name()), "Anna")
+	eq(all(C.Surname()), "nil, none", "the second result of UnitFullName is the realm here")
+	eq(all(C.Realm()), "StormHill, StormHill")
+	eq(all(C.Guild()), "The Lamps, StormHill, StormHill")
+	eq(all(C.PlayerKey()), "Anna-StormHill")
+	eq(all(C.GuildKey()), "StormHill/The Lamps")
+end)
+
+it("one form for every way a realm is written", function()
+	local g = realmGame()
+	local C = newClient()
+	for _, way in ipairs({ { "Kar'Tol Peak", "Kar'TolPeak" }, { "Kar'Tol Peak", nil }, { "Kar-Tol Peak", "KarTolPeak" },
+		{ nil, "KarTolPeak" }, { "", "Kar'Tol-Peak" } }) do
+		g.realm, g.normalized = way[1], way[2]
+		eq(C.PlayerKey(), "Anna-KarTolPeak")
+		eq(C.GuildKey(), "KarTolPeak/The Lamps")
+	end
+	g.realm, g.normalized = "Kar'Tol Peak", "Kar'TolPeak"
+	eq(all(C.Realm()), "KarTolPeak, Kar'TolPeak")
+	g.normalized = nil
+	eq(all(C.Realm()), "KarTolPeak, Kar'Tol Peak")
+	g.realm = "Città à Mare"      -- bytes that some systems take for a space
+	eq(C.Realm(), "CittààMare")
+end)
+
+it("connected realms: the guild keeps its own realm, the player theirs", function()
+	local g = realmGame()
+	g.guildRealm = "Kar'TolPeak"
+	local C = newClient()
+	eq(all(C.Guild()), "The Lamps, KarTolPeak, Kar'TolPeak")
+	eq(C.GuildKey(), "KarTolPeak/The Lamps")
+	eq(C.PlayerKey(), "Anna-StormHill")
+	-- a character of the guild's realm, for whom the client leaves the guild's realm out, has the same key
+	g.guildRealm, g.realm, g.normalized = nil, "Kar'Tol Peak", "Kar'TolPeak"
+	eq(C.GuildKey(), "KarTolPeak/The Lamps")
+	g.guildRealm = ""
+	eq(C.GuildKey(), "KarTolPeak/The Lamps")
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Who: without realms
+---------------------------------------------------------------------------------------------------------------------
+it("without a realm: the surname, and keys that say there is no realm", function()
+	local g = foreverGame()
+	local C = newClient()
+	eq(all(C.Name()), "Anna")
+	eq(all(C.Surname()), "Bell")
+	eq(all(C.Realm()), "nil, none")
+	eq(all(C.Guild()), "The Lamps")
+	eq(all(C.PlayerKey()), "Anna Bell-")
+	eq(all(C.GuildKey()), "/The Lamps")
+	g.surname = nil
+	eq(all(C.Surname()), "nil, none")
+	eq(C.PlayerKey(), "Anna-")
+	g.realm, g.normalized = nil, nil      -- nil instead of an empty text
+	eq(C.PlayerKey(), "Anna-")
+end)
+
+it("without a realm: name and surname given together are the same character", function()
+	local g = foreverGame()
+	local C = newClient()
+	for _, way in ipairs({ { "Anna Bell", nil }, { "Anna Bell", "Bell" }, { "Anna", "Bell" } }) do
+		g.name, g.surname = way[1], way[2]
+		eq(C.Name(), "Anna")
+		eq(C.Surname(), "Bell")
+		eq(C.PlayerKey(), "Anna Bell-")
+		eq(C.IsPlayer("Anna Bell"), true)
+	end
+end)
+
+it("without a realm: the guild's name from its community when GetGuildInfo gives none", function()
+	local g = foreverGame()
+	g.guild, g.inGuild, g.community = nil, true, "The Lamps"
+	local C = newClient()
+	eq(C.GuildKey(), "/The Lamps")
+	g.community = nil
+	eq(all(C.GuildKey()), "nil, wait")
+	-- with realms a missing name is a late one, and the community does not know the guild's realm
+	g.community, g.realm, g.normalized, g.surname = "The Lamps", "Storm Hill", "StormHill", nil
+	eq(all(C.GuildKey()), "nil, wait")
+end)
+
+it("without a realm: a realm of the guild is not used", function()
+	local g = foreverGame()
+	g.guildRealm = "Bell"
+	eq(newClient().GuildKey(), "/The Lamps")
+end)
+
+it("a key without a realm is never one with a realm", function()
+	local g = newGame({})
+	local C = newClient()
+	local parts = { "A", "B", "A-B", "A B", "Forever", "A/B", "/", "-", "A-", "/A", "'" }
+	local with, without = {}, {}
+	for _, name in ipairs(parts) do
+		for _, other in ipairs(parts) do
+			g.name, g.guild, g.surname, g.realm, g.normalized = name, name, nil, other, other
+			if C.Realm() then with["player " .. C.PlayerKey()], with["guild " .. C.GuildKey()] = true, true end
+			g.surname, g.realm, g.normalized = other, "", ""
+			without["player " .. C.PlayerKey()], without["guild " .. C.GuildKey()] = true, true
+		end
+	end
+	local n = 0
+	for key in pairs(with) do n = n + 1 eq(without[key], nil, key) end
+	eq(n, 84)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Late, missing, raising, secret
+---------------------------------------------------------------------------------------------------------------------
+it("asked too early a key is nil, not a wrong one, and a listener hears when it is ready", function()
+	local g = realmGame()
+	g.name, g.realm, g.normalized, g.guild, g.inGuild = "Unknown Entity", "", nil, nil, false
+	local C = newClient(true)
+	eq(all(C.Name()), "nil, wait")
+	eq(all(C.Realm()), "nil, wait", "an empty realm before the login is no answer")
+	eq(all(C.Surname()), "nil, wait")
+	eq(all(C.PlayerKey()), "nil, wait")
+	eq(all(C.GuildKey()), "nil, wait")
+	local log = hearing(C)
+	g.name = "Anna"
+	eq(all(C.PlayerKey()), "nil, wait")
+	g.realm, g.normalized = "Storm Hill", "StormHill"
+	eq(C.PlayerKey(), "Anna-StormHill", "with a realm there is nothing to wait for")
+	Client.fire("PLAYER_LOGIN")
+	eq(said(log), "player=Anna-StormHill")
+	g.inGuild = true
+	Client.fire("PLAYER_ENTERING_WORLD", true, false)
+	eq(said(log), "", "in a guild whose name is not known")
+	g.guild = "The Lamps"
+	Client.fire("GUILD_ROSTER_UPDATE", false)
+	eq(said(log), "guild=StormHill/The Lamps")
+end)
+
+it("without a realm the keys wait for PLAYER_ENTERING_WORLD", function()
+	foreverGame()
+	local C = newClient(true)
+	eq(all(C.PlayerKey()), "nil, wait")
+	eq(all(C.GuildKey()), "nil, wait")
+	local log = hearing(C)
+	Client.fire("PLAYER_LOGIN")
+	eq(said(log), "")
+	Client.fire("PLAYER_ENTERING_WORLD", true, false)
+	eq(said(log), "guild=/The Lamps; player=Anna Bell-")
+end)
+
+it("an addon loaded on demand after the login has its keys at once", function()
+	foreverGame().loggedIn = true
+	eq(newClient(true).PlayerKey(), "Anna Bell-")
+end)
+
+it("a name that comes without any event is found by looking again", function()
+	local g = foreverGame()
+	g.guild, g.inGuild = nil, true
+	local C = newClient()
+	local log = hearing(C)
+	Client.advance(20)
+	eq(said(log), "")
+	g.guild = "The Lamps"
+	Client.advance(5.2)
+	eq(said(log), "guild=/The Lamps")
+	Client.advance(2)
+	eq(#Client.timers, 0, "nothing is left to wait for")
+end)
+
+it("joining, leaving and losing a guild for a moment", function()
+	local g = realmGame()
+	g.guild = nil
+	local C = newClient()
+	eq(all(C.GuildKey()), "nil, none")
+	local log = hearing(C)
+	g.guild = "The Lamps"
+	Client.fire("PLAYER_GUILD_UPDATE", "player")
+	eq(said(log), "guild=StormHill/The Lamps")
+	g.guild, g.inGuild = nil, true
+	Client.fire("GUILD_ROSTER_UPDATE", false)
+	eq(said(log), "guild=nil wait")
+	g.inGuild = false
+	Client.fire("PLAYER_GUILD_UPDATE", "player")
+	eq(said(log), "guild=nil none")
+end)
+
+it("a function that is missing, raises or gives a secret or odd value is no answer", function()
+	local secret = newSecrets()
+	local odd = {
+		missing = false,
+		raising = function() error("no", 0) end,
+		secret = function() return secret(), secret(), secret(), secret() end,
+		number = function() return 5, 5, 5, 5 end,
+	}
+	for how, fn in pairs(odd) do
+		local function broken(name, game)
+			LibStub.libs, LibStub.minors = {}, {}
+			local g, E = game(), env()
+			E[name] = fn or nil
+			return newClient(), g
+		end
+		eq(all(broken("UnitName", realmGame).PlayerKey()), "nil, wait", how)
+		local C, g = broken("UnitFullName", foreverGame)
+		eq(all(C.PlayerKey()), "nil, wait", how)
+		eq(C.GuildKey(), "/The Lamps", how)
+		C, g = broken("GetNormalizedRealmName", realmGame)
+		eq(C.PlayerKey(), "Anna-StormHill", how)
+		g.realm = ""
+		eq(all(C.Realm()), how == "missing" and "nil, none" or "nil, wait", how)
+		C = broken("GetGuildInfo", realmGame)
+		eq(all(C.GuildKey()), "nil, wait", how)
+		C, g = broken("IsInGuild", realmGame)
+		eq(C.GuildKey(), "StormHill/The Lamps", how)
+		g.guild = nil
+		eq(all(C.GuildKey()), "nil, wait", how)
+		C, g = broken("C_Club", foreverGame)
+		g.guild, g.inGuild = nil, true
+		eq(all(C.GuildKey()), "nil, wait", how)
+	end
+	-- a realm of the guild that cannot be read: the guild may be of another realm than the player
+	LibStub.libs, LibStub.minors = {}, {}
+	realmGame().guildRealm = secret()
+	eq(all(newClient().GuildKey()), "nil, wait")
+	-- neither function of the realm
+	LibStub.libs, LibStub.minors = {}, {}
+	foreverGame()
+	env().GetRealmName, env().GetNormalizedRealmName = nil, nil
+	eq(all(newClient().PlayerKey()), "nil, wait")
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Find
+---------------------------------------------------------------------------------------------------------------------
+it("Find: the first of the older keys that has data, else the new one", function()
+	local C = newClient()
+	local saved = { old = { 1 }, older = { 2 }, empty = {}, new = { 3 }, flag = false, text = "x" }
+	eq(C.Find(saved, "new", "old", "older"), "old")
+	eq(C.Find(saved, "new", "older", "old"), "older")
+	eq(C.Find(saved, "new", nil, "empty", nil, "old"), "old", "nil among them, and an empty table is no data")
+	eq(C.Find(saved, "new", "empty", "nobody"), "new")
+	eq(C.Find(saved, "nobody", "empty"), "nobody")
+	eq(C.Find(saved, "new", "flag"), "flag")
+	eq(C.Find(saved, "new"), "new")
+	eq(C.Find(nil, "new", "old"), "new")
+	eq(C.Find(saved, nil, "old"), nil, "not ready is not ready")
+	eq(next(saved.empty), nil)
+end)
+
+it("Find: the keys the addons have today, found and left as they are", function()
+	local function use(g, saved)
+		LibStub.libs, LibStub.minors = {}, {}
+		local C = newClient()
+		local guild, realm, written = C.Guild()
+		return C.Find(saved, (C.GuildKey()), written and written .. "/" .. guild, (realm or "Forever") .. "/" .. guild)
+	end
+	local g = realmGame()
+	g.guildRealm = "Kar'TolPeak"
+	eq(use(g, { ["Kar'TolPeak/The Lamps"] = { 1 } }), "Kar'TolPeak/The Lamps")
+	eq(use(g, { ["KarTolPeak/The Lamps"] = { 1 } }), "KarTolPeak/The Lamps")
+	eq(use(g, { ["Kar'TolPeak/The Lamps"] = {}, ["Forever/The Lamps"] = { 1 } }), "KarTolPeak/The Lamps")
+	g = foreverGame()
+	eq(use(g, { ["Forever/The Lamps"] = { 1 } }), "Forever/The Lamps")
+	eq(use(g, {}), "/The Lamps")
+	local C = LibStub("AzerothLib-Client-1.0")
+	eq(C.Find({ ["Anna-Bell-Forever"] = { 1 } }, C.PlayerKey(), C.Name() .. "-" .. C.Surname() .. "-Forever"), "Anna-Bell-Forever")
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- IsPlayer
+---------------------------------------------------------------------------------------------------------------------
+local function answers(C, list)
+	for sender, expected in pairs(list) do eq(all(C.IsPlayer(sender)), expected, sender) end
+end
+
+it("IsPlayer with a realm, written in any way", function()
+	local g = realmGame()
+	g.realm, g.normalized = "Kar'Tol Peak", "Kar'TolPeak"
+	local C = newClient()
+	answers(C, {
+		["Anna"] = "true", ["Anna-Kar'TolPeak"] = "true", ["Anna-KarTolPeak"] = "true", ["Anna-Kar'Tol Peak"] = "true",
+		["Anna-Kar-Tol-Peak"] = "true",
+		["Anna-StormHill"] = "false", ["Annabel"] = "false", ["Annabel-KarTolPeak"] = "false", ["Ann-KarTolPeak"] = "false",
+		["Zoe-KarTolPeak"] = "false", ["Anna Bell"] = "false", ["anna"] = "false",
+		["Anna-"] = "nil",
+	})
+end)
+
+it("IsPlayer without a realm, with a surname", function()
+	foreverGame()
+	answers(newClient(), {
+		["Anna Bell"] = "true", ["Anna-Bell"] = "true",
+		["Anna Stone"] = "false", ["Anna Bellamy"] = "false", ["Zoe Bell"] = "false", ["Zoe"] = "false", ["Anna Stone-Hill"] = "false",
+		["Anna"] = "nil",             -- another Anna, or a sender without the surname
+		["Anna-Stone"] = "nil",       -- Anna Stone, or this Anna with a realm
+		["Anna Bell-Hill"] = "nil", ["Anna-Bell-Hill"] = "nil",
+	})
+end)
+
+it("IsPlayer without a realm and without a surname", function()
+	foreverGame().surname = nil
+	answers(newClient(), { ["Anna"] = "true", ["Anna Stone"] = "false", ["Anna-Stone"] = "nil", ["Zoe-Stone"] = "false" })
+end)
+
+it("IsPlayer before the client is ready, and for what is no name", function()
+	local secret = newSecrets()
+	local g = foreverGame()
+	local C = newClient(true)
+	answers(C, { ["Zoe"] = "false", ["Anna"] = "nil", ["Anna Bell"] = "nil" })
+	g.name = nil
+	eq(C.IsPlayer("Zoe"), nil)
+	g.name = "Anna"
+	for _, v in ipairs({ secret(), 5, true, "", {} }) do eq(all(C.IsPlayer(v)), "nil") end
+	eq(C.IsPlayer(), nil)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- What is restricted
+---------------------------------------------------------------------------------------------------------------------
+it("Restricted: the three kinds, true, false or nil", function()
+	local g = realmGame()
+	local C = newClient()
+	Client.advance(2)
+	local kinds = { "combat", "chat", "addon.Combat", "addon.Encounter", "addon.Map", "addon.Chat" }
+	for _, kind in ipairs(kinds) do eq(C.Restricted(kind), false, kind) end
+	Client.lockdown, g.chat, g.states[TYPES.Combat], g.states[TYPES.Map] = true, true, 2, 1
+	for _, kind in ipairs(kinds) do
+		eq(C.Restricted(kind), kind ~= "addon.Encounter" and kind ~= "addon.Chat", kind)
+	end
+	eq(C.Restricted("addon.Nobody"), false, "a type this client does not have")
+	for _, kind in ipairs({ "Combat", "encounter", "addon.", "addon", "" }) do eq(C.Restricted(kind), nil, kind) end
+end)
+
+it("Restricted: a client without these functions restricts nothing; one that cannot say gives nil", function()
+	realmGame()
+	local E, secret = env(), newSecrets()
+	E.C_RestrictedActions, E.C_ChatInfo.InChatMessagingLockdown, E.InCombatLockdown = nil, nil, nil
+	local C = newClient()
+	for _, kind in ipairs({ "combat", "chat", "addon.Encounter" }) do eq(C.Restricted(kind), false, kind) end
+	E.Enum = nil
+	eq(C.Restricted("addon.Encounter"), false)
+	E.Enum = { AddOnRestrictionType = TYPES }
+	for _, fn in ipairs({ function() error("no", 0) end, function() return secret("boolean") end, function() return secret("number") end,
+		function() return "yes" end, function() end }) do
+		E.C_RestrictedActions = { GetAddOnRestrictionState = fn }
+		E.C_ChatInfo.InChatMessagingLockdown, E.InCombatLockdown = fn, fn
+		for _, kind in ipairs({ "combat", "chat", "addon.Encounter" }) do eq(all(C.Restricted(kind)), "nil", kind) end
+	end
+end)
+
+it("a fight: what the event says counts while the client is late", function()
+	local g = realmGame()
+	local C = newClient()
+	Client.advance(2)
+	local log = hearing(C)
+	Client.fire("PLAYER_REGEN_DISABLED")           -- InCombatLockdown still answers false
+	eq(C.Restricted("combat"), true)
+	eq(said(log), "combat=true")
+	Client.lockdown = true
+	Client.fire("ADDON_RESTRICTION_STATE_CHANGED", TYPES.Encounter, 1)      -- the function still answers 0
+	eq(C.Restricted("addon.Encounter"), true)
+	eq(said(log), "addon.Encounter=true")
+	g.states[TYPES.Encounter] = 2
+	g.chat = true                                  -- begins when the event has been delivered
+	Client.advance(0.1)
+	eq(said(log), "chat=true")
+	Client.advance(5)
+	eq(said(log), "")
+	g.states[TYPES.Encounter] = 0
+	Client.fire("ADDON_RESTRICTION_STATE_CHANGED", TYPES.Encounter, 0)
+	eq(said(log), "addon.Encounter=false")
+	Client.lockdown = false
+	Client.fire("PLAYER_REGEN_ENABLED")
+	eq(said(log), "combat=false")
+	g.chat = false                                 -- no event says it
+	Client.advance(1.2)
+	eq(said(log), "chat=false")
+	Client.advance(2)
+	eq(#Client.timers, 0, "nothing runs when nothing is restricted")
+end)
+
+it("a restriction that ended without an event is noticed", function()
+	realmGame()
+	local C = newClient()
+	Client.advance(2)
+	Client.fire("PLAYER_REGEN_DISABLED")
+	Client.fire("ADDON_RESTRICTION_STATE_CHANGED", TYPES.Map, 1)
+	eq(C.Restricted("combat"), true)
+	Client.advance(1.3)
+	eq(C.Restricted("combat"), false, "also without a listener")
+	eq(C.Restricted("addon.Map"), false)
+	eq(#Client.timers, 0)
+	Client.fire("PLAYER_REGEN_DISABLED")
+	Client.fire("PLAYER_ENTERING_WORLD", false, false)
+	eq(C.Restricted("combat"), false, "a loading screen asks again")
+end)
+
+it("without C_Timer the events are enough for combat", function()
+	realmGame()
+	env().C_Timer = nil
+	local C = newClient()
+	local log = hearing(C)
+	Client.fire("PLAYER_REGEN_DISABLED")
+	Client.fire("PLAYER_REGEN_ENABLED")
+	eq(said(log), "combat=false; combat=true")
+end)
+
+it("without frames, and with events that cannot be registered, it loads and answers", function()
+	realmGame()
+	local E = env()
+	local create = E.CreateFrame
+	E.CreateFrame = nil
+	local C = newClient(true)
+	eq(C.PlayerKey(), "Anna-StormHill")
+	eq(C.Restricted("combat"), false)
+	LibStub.libs, LibStub.minors = {}, {}
+	E.CreateFrame = function()
+		local frame = create()
+		local register = frame.RegisterEvent
+		function frame:RegisterEvent(event)
+			if event == "ADDON_RESTRICTION_STATE_CHANGED" then error("unknown event") end
+			return register(self, event)
+		end
+		return frame
+	end
+	C = newClient(true)
+	local log = hearing(C)
+	Client.fire("PLAYER_REGEN_DISABLED")
+	eq(said(log), "combat=true")
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Listeners
+---------------------------------------------------------------------------------------------------------------------
+it("Listen and Unlisten: once each, and wrong arguments give false", function()
+	realmGame()
+	local C = newClient()
+	local log, fn = hearing(C)
+	eq(C.Listen(fn), true)
+	Client.fire("PLAYER_REGEN_DISABLED")
+	eq(said(log), "combat=true", "heard once")
+	eq(C.Unlisten(fn), true)
+	eq(C.Unlisten(fn), false)
+	Client.fire("PLAYER_REGEN_ENABLED")
+	eq(said(log), "")
+	for _, v in ipairs({ 5, "x", {}, true }) do eq(C.Listen(v), false) eq(C.Unlisten(v), false) end
+	eq(C.Listen(), false)
+	eq(C.Unlisten(), false)
+end)
+
+it("a listener that raises stops nobody, and each text reaches the game once", function()
+	realmGame()
+	local C = newClient()
+	C.Listen(function() error("boom", 0) end)
+	local log = hearing(C)
+	for _ = 1, 3 do Client.fire("PLAYER_REGEN_DISABLED") Client.fire("PLAYER_REGEN_ENABLED") end
+	eq(#log, 6)
+	eq(table.concat(Client.errors, ","), "boom")
+	Client.errors[1] = nil
+end)
+
+it("listeners that add, remove and cause changes while they run", function()
+	realmGame()
+	local C = newClient()
+	local log, order = {}, {}
+	local late = function(what) log[#log + 1] = "late " .. what end
+	local gone = function() log[#log + 1] = "gone" end
+	C.Listen(function(what, on)
+		order[#order + 1] = "first " .. tostring(on)
+		C.Unlisten(gone)
+		C.Listen(late)
+		if on then Client.fire("PLAYER_REGEN_ENABLED") end      -- a change inside the change
+	end)
+	C.Listen(gone)
+	C.Listen(function(what, on) order[#order + 1] = "last " .. tostring(on) end)
+	Client.fire("PLAYER_REGEN_DISABLED")
+	-- the last listener was never told of a fight that had already ended when its turn came
+	eq(table.concat(order, ", "), "first true, first false")
+	eq(table.concat(log, ", "), "late combat")
+end)
+
+it("a listener removed by another one while they are told hears nothing", function()
+	realmGame()
+	local C = newClient()
+	local heard = 0
+	local function second() heard = heard + 1 end
+	C.Listen(function() C.Unlisten(second) end)
+	C.Listen(second)
+	Client.fire("PLAYER_REGEN_DISABLED")
+	eq(heard, 0)
+end)
+
+it("a newer version goes on with the listeners, the login and the fight of the older one", function()
+	foreverGame()
+	local C = newClient()
+	local log = hearing(C)
+	Client.fire("PLAYER_REGEN_DISABLED")
+	Client.lockdown = true
+	local wake = C._Wake
+	load(FILE, 99)
+	local new = LibStub("AzerothLib-Client-1.0")
+	eq(new == C and C._Wake ~= wake, true)
+	eq(#Client.frames, 2, "one frame of the library, one of ChatThrottleLib")
+	eq(C.PlayerKey(), "Anna Bell-", "it remembers that the login is over")
+	eq(C.Restricted("combat"), true)
+	eq(said(log), "combat=true")
+	Client.lockdown = false
+	Client.advance(1.3)      -- the timer of the older one
+	eq(said(log), "combat=false")
+	Client.fire("PLAYER_REGEN_DISABLED")
+	eq(said(log), "combat=true")
+end)
+
+it("many events do not add up to many looks", function()
+	local g = realmGame()
+	local C = newClient()
+	hearing(C)
+	Client.lockdown = true
+	for _ = 1, 20 do Client.fire("GUILD_ROSTER_UPDATE", false) end
+	Client.advance(1)
+	g.calls = 0
+	C.PlayerKey()
+	C.GuildKey()
+	local once = g.calls
+	g.calls = 0
+	Client.advance(5)
+	eq(g.calls <= 5 * (once + 7), true, "one look each second: the keys, the chat and the six types")
+	eq(#Client.timers, 1)
+end)
+
+it("without a listener an event costs no question about the player", function()
+	local g = realmGame()
+	newClient()
+	Client.advance(2)
+	g.calls = 0
+	Client.fire("GUILD_ROSTER_UPDATE", false)
+	Client.fire("PLAYER_REGEN_DISABLED")
+	Client.advance(3)
+	eq(g.calls, 0)
+	eq(#Client.timers, 0)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- No function raises
+---------------------------------------------------------------------------------------------------------------------
+it("no function raises, whatever it and the client are given, and no secret comes out", function()
+	local g = realmGame()
+	local E, C = env(), newClient()
+	local secret, isHidden = newSecrets()
+	local angry = setmetatable({}, { __index = function() error("no", 0) end, __eq = function() error("no", 0) end })
+	local values = { true, false, 0, -1, 0 / 0, math.huge, "", " ", "-", "/", "Anna", "Anna-", "Anna ", "%s", "\0", ("x"):rep(5000),
+		"combat", "chat", "addon.Combat", "addon.%", {}, angry, setmetatable({}, { __metatable = 1 }), function() end, error,
+		newproxy(), coroutine.create(function() end) }
+	for _, kind in ipairs({ "string", "number", "boolean", "table", "function", "nil", "userdata" }) do values[#values + 1] = secret(kind) end
+	local function safe(where, fn, ...)
+		local out = { pcall(fn, ...) }
+		if not out[1] then error(where .. ": " .. tostring(out[2]), 0) end
+		for i = 2, 5 do eq(isHidden(out[i]), false, where .. " gave a secret") end
+	end
+	local function askAll(where)
+		for _, name in ipairs({ "Name", "Surname", "Realm", "Guild", "PlayerKey", "GuildKey" }) do safe(where .. " " .. name, C[name]) end
+		for _, sender in ipairs({ "Anna", "Anna-x", "Anna Bell" }) do safe(where .. " IsPlayer", C.IsPlayer, sender) end
+		for _, kind in ipairs({ "combat", "chat", "addon.Combat" }) do safe(where .. " Restricted", C.Restricted, kind) end
+		safe(where .. " look", Client.fire, "GUILD_ROSTER_UPDATE")
+	end
+	C.Listen(function(_, value, why) eq(isHidden(value) or isHidden(why), false) end)
+	for i = 1, #values + 1 do
+		local v = values[i]      -- the last one is nil
+		for _, name in ipairs({ "IsPlayer", "Restricted", "Unlisten" }) do safe(name .. " " .. i, C[name], v) end
+		if realType(v) ~= "function" then safe("Listen " .. i, C.Listen, v) end
+		safe("Find " .. i, C.Find, v, "a", "b")
+		safe("Find " .. i, C.Find, { a = v }, v, v, "a")
+		safe("Find " .. i, C.Find, { a = v }, "b", v, nil, "a")
+		for _, event in ipairs({ "ADDON_RESTRICTION_STATE_CHANGED", "PLAYER_ENTERING_WORLD", "PLAYER_GUILD_UPDATE" }) do
+			safe(event .. " " .. i, Client.fire, event, v, v)
+			safe(event .. " " .. i, Client.fire, event, 0, v)
+		end
+		safe("wake " .. i, Client.advance, 1.2)
+		-- the same value as a function of the client, and as what each function gives
+		for _, name in ipairs({ "UnitName", "UnitFullName", "GetNormalizedRealmName", "GetRealmName", "IsInGuild", "GetGuildInfo", "C_Club",
+			"InCombatLockdown", "C_RestrictedActions", "C_ChatInfo", "Enum", "UNKNOWNOBJECT", "C_Timer", "geterrorhandler" }) do
+			for _, realms in ipairs({ true, false }) do
+				g.realm, g.normalized = realms and "Storm Hill" or "", realms and "StormHill" or ""
+				local real = E[name]
+				if v ~= error or name ~= "geterrorhandler" then
+					E[name] = v
+					askAll(name .. " is value " .. i)
+				end
+				if realType(real) == "function" then
+					E[name] = function() return v, v, v, v end
+					askAll(name .. " gives value " .. i)
+				end
+				E[name] = real
+			end
+		end
+	end
+	for name, value in pairs({ issecretvalue = 1, canaccessvalue = 1, canaccesstable = 1 }) do
+		for _, check in ipairs({ function() error("no", 0) end, function() end, function() return secret("boolean") end, value }) do
+			local real = E[name]
+			E[name] = check
+			askAll(name)
+			eq(C.PlayerKey(), name == "canaccesstable" and "Anna-" or nil, name)
+			E[name] = real
+		end
+	end
+end)
+
+it("loads alone, without the other modules", function()
+	newClient()
+	for _, name in ipairs({ "AzerothLib-Bus-1.0", "AzerothLib-Comm-1.0", "AzerothLib-Timers-1.0", "AzerothLib-Safe-1.0" }) do
+		eq(LibStub(name, true), nil)
+	end
+end)
