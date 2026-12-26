@@ -3,6 +3,8 @@
 The test addon of AzerothLib: it checks in the game what the offline tests only show on a mock client. For the development of the
 library; never distributed. Its report holds no names of characters, realms, guilds or accounts, so it can be pasted in public.
 
+The lines to run before a release, in order: [the checklist of M1](../../../docs/checklists/M1.md).
+
 ## Build and install
 
 It needs Python 3 and, the first time, the internet (for Ace3 r1403). From the root of the repository:
@@ -48,9 +50,10 @@ on **both** clients: the sender's says what arrived, the receiver's what it saw.
 - **AceComm-3.0 on one side:** `/aztest use ace` on that client (`/aztest use comm` to go back). `queue` needs `comm`. When the
   sender uses AceComm, `two` is expected to fail: that is the defect Comm avoids.
 - **A `/reload` or a logout in the middle of a message:** start `send`, then reload or log out while the 20 KB message leaves
-  (about half a minute). Look at the counters in the **other** client's report: the unfinished message, and after two minutes
-  `expired`. A client that reloads or logs out forgets its results, and `/aztest listen` must be typed again.
-- `/aztest reset` forgets the results. Nothing is saved between sessions.
+  (about half a minute). Look at the counters in the **other** client's report: the unfinished message, and `expired` two
+  minutes after its last piece, or up to 15 seconds later. A client that reloads or logs out forgets its results, and `/aztest listen` must be typed again.
+- `/aztest reset` forgets the results, but not the counters of Comm: a `/reload` clears those, and so does `/aztest use comm`
+  after `use ace`. Nothing is saved between sessions.
 
 ## Safety
 

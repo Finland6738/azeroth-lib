@@ -6,8 +6,8 @@ the real client, and other developers can embed a fixed version.
 **Exit criterion:** in the game, two long messages of different priorities sent together arrive whole on another client;
 an addon embeds the library from a tag; `v0.1.0` is out.
 
-*State (2026-12-26): started. M1.1 to M1.5 are built and pass the offline tests; the tag `v0.1.0-beta.1` for M1.6 is created after
-M1.5 is merged. Nothing is released and nothing has run in the game yet.*
+*State (2026-12-26): started. M1.1 to M1.5 are merged and pass the offline tests, and the pre-release `v0.1.0-beta.1` for M1.6 is
+out. M1.6 has not started. `v0.1.0` is not released and nothing has run in the game yet.*
 
 **Why three modules:** after the first release names and functions are kept, so what *Bus* and *Comm* miss goes in now. *Timers*
 joins them because every addon needs it and the client's own handle is not safe to rely on
@@ -67,7 +67,7 @@ joins them because every addon needs it and the client's own handle is not safe 
 ### M1.7 — The check with two clients
 - Branch: `step/m1-7-ingame-check`
 - Depends on: M1.4
-- Scope: a checklist in `docs/checklists/M1.md`, **run by the owner** with two clients: whisper, party and guild; messages of
+- Scope: [a checklist](../checklists/M1.md), **run by the owner** with two clients: whisper, party and guild; messages of
   1, 5 and 20 KB; the same with AceComm on one side; a `/reload` in the middle of a message; a logout in the middle of one.
   What the client really does is written down: the limit of 255 bytes with or without the prefix, the form of the
   sender's name, the result codes, what a timer returns.
