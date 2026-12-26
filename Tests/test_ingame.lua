@@ -707,3 +707,321 @@ it("m2: a check that breaks on the client is listed, and the report still comes"
 	has(line(report, "the names given as the manual says"), "[passed]")
 	noneOf(report)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- One client, its own messages back: /aztest solo and /aztest all
+---------------------------------------------------------------------------------------------------------------------
+local ME = "Zorvah Quillmane-Testrealm"
+
+-- The server of one client: guild and group messages come back to the sender, a whisper only with opts.whisper.
+-- opts.silent: nothing comes back. opts.damage(prefix, text) -> text | nil. opts.group: the player is in a party.
+local function solo(opts)
+	opts = opts or {}
+	local C = client()
+	local ns = install(C, "Zorvah", function(E)
+		E.IsInGuild = function() return opts.noGuild ~= true end
+		E.IsInGroup = function(category) return opts.group == true and category == nil end
+		E.IsInRaid = function() return false end
+		E.GetGuildInfo = function() return "Ashen Tidewardens" end
+		if opts.setup then opts.setup(E) end
+	end)
+	local me = opts.me or ME
+	local send = C.C_ChatInfo.SendAddonMessage
+	C.C_ChatInfo.SendAddonMessage = function(prefix, text, dist, target)
+		text = text:sub(1, 255)
+		local code = send(prefix, text, dist, target)
+		if code ~= 0 then return code end
+		local echo = table.remove(C.Client.inbox)
+		if opts.silent or (dist == "WHISPER" and not (opts.whisper and target == me)) then return 0 end
+		if opts.damage then text = opts.damage(prefix, text) end
+		if text then
+			echo[2], echo[4] = text, me
+			table.insert(C.Client.inbox, echo)
+		end
+		return 0
+	end
+	return C, ns
+end
+
+local function noSoloNames(text)
+	for _, name in ipairs({ "Zorvah", "Quillmane", "Tidewardens", "Testrealm" }) do lacks(text, name) end
+end
+
+local function said(C) return table.concat(C.Client.printed, "\n") end
+
+local function lines(text, status)
+	local n = 0
+	for _ in text:gmatch("\n%[" .. status .. "%]") do n = n + 1 end
+	return n
+end
+
+local function section(report)
+	local from = report:find("== One client", 1, true)
+	local to = report:find("== With a second player", 1, true) or report:find("== Long messages sent by this client ==", 1, true)
+	return report:sub(from, to - 1)
+end
+
+local function prefixes(C)
+	local out = {}
+	for _, m in ipairs(C.Client.sent) do out[m.prefix] = (out[m.prefix] or 0) + 1 end
+	return out
+end
+
+it("solo: from one command to the end, its own messages back, Comm and AceComm apart", function()
+	local C, ns = solo({ whisper = true })
+	command(C, "solo")
+	Client.advance(30)
+	has(ns.report(), "== One client, its own messages back (still running)")
+	eq(Client.box, nil, "no window while it runs")
+	Client.advance(170)
+	has(said(C), "one client: finished in ")
+	local seconds = tonumber(said(C):match("finished in (%d+) s"))
+	eq(seconds >= 137 and seconds < 185, true, "seconds: " .. seconds)
+	local report = Client.box.text
+	eq(report, ns.report(), "the window opens by itself with the report")
+	local own = section(report)
+	eq(lines(own, "failed"), 0, "failed lines:\n" .. own)
+	eq(lines(own, "not run"), 0, "not run lines:\n" .. own)
+	has(own, ", 0 failed, 0 not run ==")
+	has(own, "the client gives a sender its own guild messages back: yes (6 of 6 pieces)")
+	for _, sentAs in ipairs({ "1 KB ALERT to GUILD, sent with Comm", "5 KB NORMAL to GUILD, sent with Comm",
+		"20 KB BULK to GUILD, sent with Comm", "10 KB BULK, with the next to GUILD, sent with Comm",
+		"5 KB ALERT, with the one before to GUILD, sent with Comm", "1 KB ALERT to GUILD, sent with AceComm",
+		"5 KB NORMAL to GUILD, sent with AceComm", "20 KB BULK to GUILD, sent with AceComm",
+		"the replacement to GUILD, sent with Comm" }) do
+		for _, reader in ipairs({ "Comm", "AceComm" }) do
+			has(line(own, sentAs .. ", read by " .. reader .. ":"), "[passed]")
+		end
+	end
+	has(line(own, "20 KB BULK to GUILD, sent with Comm, read by AceComm"), "20480 bytes, checksum right")
+	has(line(own, "20 KB BULK to GUILD, sent with AceComm, read by Comm"), "20480 bytes, checksum right")
+	has(line(own, "replaced while it waits"), "result replaced, nothing came")
+	has(line(own, "cancelled while it waits"), "result cancelled, Cancel answered true, nothing came")
+	has(line(own, "docs/adr/0001 expects a loss"), "[fact]")
+	has(line(own, "docs/adr/0001 expects a loss"), "of 2, Comm read 0 whole, AceComm 0")
+	has(line(own, "what the 255 bytes count"), "the prefix is not counted")
+	has(line(own, "a whisper to yourself"), "with a space, with a hyphen: it came back")
+	has(line(own, "your group"), "you were in none")
+	has(line(own, "forgotten after the 120 s"), "unfinished now 0, expired 1, after 3 of 3 pieces sent")
+	has(line(own, "no copy of it is left in AceComm"), "[passed]")
+	has(line(own, "1 KB NORMAL to GUILD, sent with Comm, read by Comm"), "[passed]")
+	has(own, "your own name as sender, as the event gives it: with a space, with a hyphen")
+	has(own, "results seen when sending: 0 (Success)")
+	noSoloNames(report)
+
+	local sent = prefixes(C)
+	eq(sent.AzLibTest, nil, "nothing on the prefix of the checks with two clients")
+	eq(sent.AzLibHalf <= 3 + 5, true, "three pieces and one short message")
+	has(report, "== With a second player (optional): nothing sent to one, nothing received ==")
+	lacks(report, "/aztest send, two or queue")
+	for i = 1, 9 do has(said(C), ("step %d of 9:"):format(i)) end
+	local n = #Client.sent
+	Client.advance(600)
+	eq(#Client.sent, n, "nothing more after the end")
+end)
+
+it("solo: a whisper to oneself that never comes back is a fact, and a group only when there is one", function()
+	local C, ns = solo({ group = true })
+	command(C, "solo")
+	Client.advance(220)
+	local own = section(ns.report())
+	eq(lines(own, "failed"), 0, own)
+	has(line(own, "a whisper to yourself"), "[fact]")
+	has(line(own, "a whisper to yourself"), "nothing came back; the client answered 0 (Success)")
+	has(line(own, "5 KB NORMAL to PARTY, sent with Comm, read by Comm"), "[passed]")
+end)
+
+it("solo: no echo, it gives up after ten seconds with a clear line", function()
+	local C, ns = solo({ silent = true })
+	command(C, "solo")
+	Client.advance(15)
+	has(said(C), "one client: gave up, no message came back in 10 s")
+	local own = section(Client.box.text)
+	has(own, "(gave up): 0 passed, 1 failed")
+	has(line(own, "its own guild messages back"), "[failed]")
+	Client.advance(300)
+	eq(#Client.sent, 6, "the six short pieces and nothing else")
+	noSoloNames(ns.report())
+end)
+
+it("solo: a client that refuses every piece is still waited for, and the codes are in the report", function()
+	local C, ns = solo()
+	C.C_ChatInfo.SendAddonMessage = function() return 3 end
+	command(C, "solo")
+	Client.advance(5)
+	lacks(said(C), "gave up")
+	Client.advance(10)
+	has(said(C), "one client: gave up, no message came back in 10 s")
+	has(line(section(ns.report()), "results seen when sending"), "3")
+end)
+
+it("solo: with no guild it sends nothing and says why", function()
+	local C, ns = solo({ noGuild = true })
+	command(C, "solo")
+	has(said(C), "one client: gave up, you are in no guild")
+	Client.advance(300)
+	eq(#Client.sent, 0)
+	local own = section(ns.report())
+	has(line(own, "its own guild messages back"), "[not run]")
+	has(own, "0 passed, 0 failed, 1 not run")
+end)
+
+it("solo: a damaged message is found by both libraries", function()
+	local pieces = 0
+	local C, ns = solo({ damage = function(prefix, text)
+		if prefix ~= "AzLibSolo" or text:byte(1) ~= 2 then return text end
+		pieces = pieces + 1
+		if pieces == 1 then return text:sub(1, 100) .. "!" .. text:sub(102) end   -- in the 1 KB message
+		if pieces == 5 then return nil end                                       -- in the 5 KB one
+		return text
+	end })
+	command(C, "solo")
+	Client.advance(220)
+	local own = section(ns.report())
+	for _, reader in ipairs({ "Comm", "AceComm" }) do
+		local first = line(own, "1 KB ALERT to GUILD, sent with Comm, read by " .. reader .. ":")
+		has(first, "[failed]")
+		has(first, "DAMAGED")
+		has(line(own, "5 KB NORMAL to GUILD, sent with Comm, read by " .. reader .. ":"), "[failed]")
+		has(line(own, "20 KB BULK to GUILD, sent with Comm, read by " .. reader .. ":"), "[passed]")
+	end
+end)
+
+it("solo: a message that is not forgotten is found", function()
+	local C, ns = solo()
+	C.LibStub("AzerothLib-Comm-1.0").SWEEP = 500
+	command(C, "solo")
+	Client.advance(720)
+	has(line(section(ns.report()), "forgotten after the 120 s"), "[failed]")
+end)
+
+it("solo: a /reload in the middle raises nothing, and the next start begins again", function()
+	local C = solo()
+	command(C, "solo")
+	Client.advance(15)      -- ChatThrottleLib goes slowly in the first seconds after the start
+	local coming = {}
+	for _, m in ipairs(C.Client.sent) do coming[#coming + 1] = m end
+	eq(#coming > 10, true, "a long message was leaving")
+
+	local B = newClient()                       -- the client after the /reload: nothing is saved
+	local ns = install(B, "Zorvah", function(E) E.IsInGuild = function() return true end end)
+	for _, m in ipairs(coming) do B.Client.hear(m.prefix, m.text, m.dist, ME) end
+	B.Client.advance(5)
+	eq(B.Client.errors[1], nil)
+	lacks(ns.report(), "== One client")
+	command(B, "solo")
+	for _, m in ipairs(coming) do B.Client.hear(m.prefix, m.text, m.dist, ME) end   -- also late, during the new run
+	B.Client.advance(30)
+	eq(B.Client.errors[1], nil)
+end)
+
+it("solo: the commands for two clients do as before, and reset forgets the check with one", function()
+	local C, ns = solo()
+	command(C, "solo")
+	command(C, "solo")
+	has(said(C), "already running")
+	Client.advance(220)
+	command(C, "reset")
+	lacks(ns.report(), "== One client")
+	has(ns.report(), "== Received from others: 0 message(s)")
+	has(ns.report(), "/aztest send, two or queue")
+end)
+
+it("all: one command, the checks of M1, M2 and the messages, a fight meanwhile, one report", function()
+	local C, ns = solo({ whisper = true })
+	C.UnitName = function() return "Zorvah" end
+	command(C, "all")
+	Client.advance(20)
+	has(said(C), "now the messages")
+	fight(C)
+	has(said(C), "the checks of a fight are recorded")
+	eq(Client.box and Client.box.text, nil, "no window before the end")
+	Client.advance(200)
+	local report = Client.box.text
+	local n = lineCount(ns)
+	has(report, "== Checks of this client: " .. (n + 7) .. " passed, 0 failed, 0 not run ==")
+	has(report, "== One client, its own messages back:")
+	has(report, ", part M2 (Safe, Client, Report)")
+	has(report, "Asked 3 time(s)")      -- at the start, in the fight, and after it
+	has(line(report, "a refused protected call is"), "state ")
+	has(report, "PLAYER_REGEN_DISABLED")
+	has(said(C), "one client: finished")
+	noSoloNames(report:gsub("Testrealm", ""))
+	Client.box.text = nil
+	command(C, "all report")
+	has(Client.box.text, "== One client, its own messages back:")
+end)
+
+it("all: with no fight yet, the window waits for the first one to end", function()
+	local C = solo()
+	command(C, "all report")
+	has(said(C), "type /aztest all first")
+	command(C, "all")
+	command(C, "all")
+	has(said(C), "already running")
+	Client.advance(220)
+	has(said(C), "except the fight")
+	eq(Client.box and Client.box.text, nil)
+	Client.fire("PLAYER_REGEN_DISABLED")     -- a fight of a few seconds
+	Client.lockdown = true
+	Client.advance(4)
+	Client.lockdown = false
+	Client.fire("PLAYER_REGEN_ENABLED")
+	Client.advance(8)     -- two seconds, then /aztest m2 once more
+	has(Client.box.text, "== One client, its own messages back:")
+	has(line(Client.box.text, "a refused protected call is"), "state ")
+end)
+
+it("all: not typed in a fight, and the window never opens during one", function()
+	local C = solo()
+	Client.lockdown = true
+	command(C, "all")
+	has(said(C), "out of combat")
+	eq(#Client.sent, 0)
+	Client.lockdown = false
+	command(C, "solo")
+	Client.lockdown = true
+	Client.advance(220)
+	has(said(C), "one client: finished")
+	eq(Client.box, nil, "no window in a fight")
+	Client.lockdown = false
+	Client.fire("PLAYER_REGEN_ENABLED")
+	Client.advance(2)
+	has(Client.box.text, "== One client")
+end)
+
+it("all: a fight that is on when the checks of M2 are due only makes them wait", function()
+	local C = solo()
+	command(C, "all")
+	Client.advance(1)
+	Client.fire("PLAYER_REGEN_DISABLED")
+	Client.lockdown = true
+	Client.advance(10)
+	has(said(C), "the checks of a fight are recorded")
+	lacks(said(C), "now the messages")
+	Client.lockdown = false
+	Client.fire("PLAYER_REGEN_ENABLED")
+	Client.advance(230)
+	has(said(C), "now the messages")
+	has(Client.box.text, "== One client, its own messages back:")
+	has(Client.box.text, ", part M2 (Safe, Client, Report)")
+end)
+
+it("all: after a login, every module line of M2 passes with this one command, as with /aztest m2 by hand", function()
+	local C = solo({ setup = modern, me = "Zorvah-Quillmane", whisper = true })
+	enterWorld(C, true)
+	command(C, "all")
+	Client.advance(8)
+	Client.fire("PLAYER_REGEN_DISABLED")
+	Client.lockdown = true
+	Client.fire("ADDON_RESTRICTION_STATE_CHANGED", 0, 2)
+	Client.advance(4)
+	Client.lockdown = false
+	Client.fire("PLAYER_REGEN_ENABLED")
+	Client.advance(220)
+	local report = Client.box.text
+	has(report, "== Module checks: 15 passed, 0 failed, 0 not run ==")
+	has(line(report, "a refused protected call"), "[passed]")
+	has(line(report, "sender: own message on GUILD"), "[fact]")
+	eq(lines(section(report), "failed"), 0, section(report))
+end)

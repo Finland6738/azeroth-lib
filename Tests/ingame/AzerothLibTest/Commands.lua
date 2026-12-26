@@ -2,6 +2,8 @@
 local _, ns = ...
 
 local HELP = {
+	"/aztest all - everything one client can check, about 3 minutes, in one report; /aztest all report shows it again",
+	"/aztest solo - only the messages, sent to your guild and read back by this client",
 	"/aztest check - the checks of this client, nothing is sent",
 	"/aztest report - the window with the text to copy",
 	"/aztest listen [off] - answer the test messages of others",
@@ -34,6 +36,15 @@ end
 
 function commands.report() ns.show(ns.report()) end
 
+function commands.solo()
+	ns.solo.run(function() ns.outOfCombat(function() ns.show(ns.report()) end) end)
+end
+
+function commands.all(rest)
+	if rest:lower() == "report" then return ns.allReport() end
+	ns.all()
+end
+
 function commands.m2(rest)
 	if rest:lower() == "text" then return ns.m2.showText() end
 	ns.m2.run()
@@ -56,6 +67,8 @@ function commands.reset()
 	ns.results = {}
 	ns.clearCombat()
 	ns.clearExchange()
+	ns.solo.reset()
+	ns.clearAll()
 	ns.say("results forgotten")
 end
 

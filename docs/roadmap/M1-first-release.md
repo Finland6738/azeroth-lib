@@ -3,11 +3,12 @@
 **Goal:** *Bus*, *Comm* and *Timers* can replace the code real addons have today, what the offline tests show is checked in
 the real client, and other developers can embed a fixed version.
 
-**Exit criterion:** in the game, two long messages of different priorities sent together arrive whole on another client;
-an addon embeds the library from a tag; `v0.1.0` is out.
+**Exit criterion:** in the game, two long messages of different priorities sent together arrive whole, read back by the
+client that sent them to its guild; an addon embeds the library from a tag; `v0.1.0` is out. That **another** client receives
+them stays unproved until a second player helps: it does not hold the release back.
 
-*State (2026-12-26): M1.1 to M1.6 are done and pass the offline tests. Left are the owner's check in the game (M1.7) and the
-release (M1.R), after which the first addon moves from the tag `v0.1.0-beta.1` to `v0.1.0`. Nothing has run in the game yet.*
+*State (2026-12-27): M1.1 to M1.6 are done and pass the offline tests. Left are the owner's check in the game (M1.7, ready to
+be run with one client) and the release (M1.R), after which the first addon moves from the tag `v0.1.0-beta.1` to `v0.1.0`. Nothing has run in the game yet.*
 
 **Why three modules:** after the first release names and functions are kept, so what *Bus* and *Comm* miss goes in now. *Timers*
 joins them because every addon needs it and the client's own handle is not safe to rely on
@@ -67,15 +68,22 @@ joins them because every addon needs it and the client's own handle is not safe 
     versions understand each other with the real transport of 1.0.5. Not in a release of the addon yet, and not seen in the game.
     What it found in the library went into *Comm* and *Timers* (`MINOR` 2) and into the manual.
 
-### M1.7 — The check with two clients
-- Branch: `step/m1-7-ingame-check`
+### M1.7 — The check in the game, with one client
+- Branch: `step/m1-7-ingame-check`, then `step/m1-7-one-client`
 - Depends on: M1.4
-- Scope: [a checklist](../checklists/M1.md), **run by the owner** with two clients: whisper, party and guild; messages of
-  1, 5 and 20 KB; the same with AceComm on one side; a `/reload` in the middle of a message; a logout in the middle of one.
-  What the client really does is written down: the limit of 255 bytes with or without the prefix, the form of the
-  sender's name, the result codes, what a timer returns.
+- Why one client: the owner can run one client at a time, has one character of a guild online at a time, and nobody to help.
+- Scope: [a checklist](../checklists/M1.md), **run by the owner**, in one session with the check of M2: `/aztest all` runs the
+  checks of the client, one fight, and messages sent to the guild and read back by the same client (1, 5 and 20 KB with *Comm*
+  and with AceComm-3.0, each read by both; two at once; one replaced and one cancelled; the pieces around 255 bytes; a whisper
+  to oneself; a message that never ends), then a `/reload` while a message leaves. What the client really does is written down:
+  the limit of 255 bytes with or without the prefix, the form of the sender's name, the result codes, what a timer returns.
+- Not checked, and why: with one client nothing shows that **another** client receives a message, that a whisper reaches
+  another character, that the party and raid channels work, that *Comm* and AceComm on two different clients understand each
+  other, or what a receiver sees when a sender really reloads or logs out (here the first pieces of a message are sent and the
+  rest never). These are [optional lines](../checklists/M1.md#only-with-a-second-player) and hold no release back.
 - Done when:
-  - [ ] Every line of the checklist has a result, and each difference from the mock client is fixed in the mock too.
+  - [ ] Every line of the checklist, the optional ones apart, has a result, and each difference from the mock client is fixed
+    in the mock too.
 
 ### M1.R — Release `v0.1.0`
 - Depends on: M1.1 to M1.7

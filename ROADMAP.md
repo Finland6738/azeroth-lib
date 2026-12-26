@@ -8,9 +8,9 @@ This page is the short version and the rules every step follows. **The developme
 - **Built:** M0, the modules *Bus*, *Comm* and *Timers*, the test addon for the game, with their offline tests, and the first
   addon on the three modules (M1.6, not in a release of the addon yet). Of M2, the modules *Safe* (M2.2), *Client* (M2.3) and *Report* (M2.4), in no release yet. Only
   the pre-release `v0.1.0-beta.1` of the library is out, and nothing has run in the game client yet.
-- **Next:** what is left of M1: the owner's check in the game (M1.7) and the release `v0.1.0` (M1.R), after which the first
-  addon moves from the beta tag to it. In M2, the owner's check in the game
-  (M2.5: the checks and [the checklist](docs/checklists/M2.md) are ready) and the adoption (M2.6). In the owner's addons, what is left of the urgent
+- **Next:** the owner's check in the game, with one client and in one session for M1.7 and M2.5 (the checks and the checklists
+  of [M1](docs/checklists/M1.md) and [M2](docs/checklists/M2.md) are ready); then the release `v0.1.0` (M1.R), after which the
+  first addon moves from the beta tag to it, and the adoption of M2 (M2.6). In the owner's addons, what is left of the urgent
   corrections F0.
 - **Proposed:** the rest of M2 and M3 to M5, the other modules, and M6, `v1.0.0`; K1 to K3, the kit of the owner's addons. Their
   order and content may change until they start.
@@ -20,7 +20,7 @@ This page is the short version and the rules every step follows. **The developme
 | Milestone | Branch prefix | Content | Exit criterion | Release |
 |---|---|---|---|---|
 | **[M0 – Foundations](docs/roadmap/M0-foundations.md)** | `step/m0-…` | Repository, offline tests with the real ChatThrottleLib and AceComm-3.0, *Bus*, *Comm*, documentation | both modules pass their tests, the manual covers every function | — |
-| **[M1 – First release](docs/roadmap/M1-first-release.md)** | `step/m1-…` | What *Bus* and *Comm* miss, *Timers*, a test addon, the package, the first addon that embeds the library, the check with two clients | two long messages of different priorities arrive whole in the game | `v0.1.0` |
+| **[M1 – First release](docs/roadmap/M1-first-release.md)** | `step/m1-…` | What *Bus* and *Comm* miss, *Timers*, a test addon, the package, the first addon that embeds the library, the check in the game with one client | two long messages of different priorities arrive whole in the game | `v0.1.0` |
 | **[M2 – The client](docs/roadmap/M2-client.md)** | `step/m2-…` | *Safe*: calls that may be missing, raise or return secret values; *Client*: who the player is and what is restricted; *Report*: errors without personal data | an addon reads the client without an error on every client checked | `v0.2.0` |
 | **[M3 – Store](docs/roadmap/M3-store.md)** | `step/m3-…` | Saved variables with a schema number, migrations and defaults | data of a newer version is never damaged by an older one | `v0.3.0` |
 | **[M4 – Long work and messages](docs/roadmap/M4-jobs-and-messages.md)** | `step/m4-…` | *Jobs*: work cut into slices; *Outbox*: messages that wait for the right moment; *Codec*, **feasibility first** | a job of one second never holds a frame longer than its limit; a damaged message is refused | `v0.4.0` |

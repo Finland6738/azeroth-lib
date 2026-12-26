@@ -68,14 +68,21 @@ not in another.
 ### M2.5 — Manual and check in the game
 - Branch: `step/m2-5-manual`
 - Depends on: M2.2 to M2.4
-- State: checks ready, to be run by the owner: `/aztest m2` of the
-  [test addon](../../Tests/ingame/AzerothLibTest/README.md), in the order of [the checklist of M2](../checklists/M2.md).
+- State: checks ready, to be run by the owner with one client and one character: `/aztest all` of the
+  [test addon](../../Tests/ingame/AzerothLibTest/README.md) after a login, then `/aztest m2` after a `/reload`, in one session
+  with M1 ([the checklist of M2](../checklists/M2.md)).
+- Checked with this: the three modules on Forever, after a login and after a `/reload`, out of combat, in a fight and after it,
+  and what *Client* says of the player's own message.
+- Not checked, and why: a client with realms (the owner's computer has Forever only), what *Client* says of **another**
+  player's message (no second player), and a dungeon, a boss or a battleground unless one happens. None of this holds
+  `v0.2.0` back; the facts about realms stay *not yet* in the ADRs.
 - Done when:
-  - [ ] The checks, added to the test addon, ran on at least two different clients of the game.
+  - [ ] The checks, added to the test addon, ran on Forever, after a login and after a `/reload`.
+  - [ ] Later, holding nothing back: the same on a client with realms.
   - [ ] The facts marked *not yet* in [ADR 0006](../adr/0006-safe-calls-with-a-state.md) were tried on a client that gives
     secret values, `pcall` and `select` first.
-  - [ ] The list "To check in the game" of [ADR 0007](../adr/0007-who-the-player-is-and-what-is-restricted.md) was tried with and without realms,
-    and its table of facts corrected.
+  - [ ] The list "To check in the game" of [ADR 0007](../adr/0007-who-the-player-is-and-what-is-restricted.md) was tried without realms, as far
+    as one client can, and its table of facts corrected; what needs realms or a second player stays *not yet*.
   - [ ] The same for the list of [ADR 0008](../adr/0008-a-report-that-can-be-posted-in-public.md#to-check-in-the-game-m25).
 
 ### M2.6 — Adoption

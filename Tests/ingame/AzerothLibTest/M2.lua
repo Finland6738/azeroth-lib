@@ -49,15 +49,21 @@ function m2.reportText()
 	return table.concat(out, "\n")
 end
 
-local function finish()
+local function finish(done)
 	running = false
 	step("Report", m2.reportLater)
+	if done then return done() end
 	if inFight() then return ns.say("recorded; type /aztest m2 again after the fight") end
 	ns.show(m2.reportText())
 end
 
-function m2.run()
-	if running then return ns.say("the checks of M2 are already running") end
+-- done: called at the end in place of the window. inCombat: what to say after what is recorded in a fight.
+-- false when the checks are already running.
+function m2.run(done, inCombat)
+	if running and not inFight() then
+		ns.say("the checks of M2 are already running")
+		return false
+	end
 	m2.asked = m2.asked + 1
 	local fight = inFight()
 	step("the guild roster", m2.askRoster)
@@ -65,11 +71,15 @@ function m2.run()
 	step("the test message", m2.ping)
 	step("Safe", m2.safeChecks, fight)
 	-- in a fight only what needs one: a report takes a while to make
-	if fight then return ns.say("recorded in combat; type /aztest m2 again after the fight") end
+	if fight then return ns.say(inCombat or "recorded in combat; type /aztest m2 again after the fight") end
 	running = true
 	step("the errors of Report", m2.reportChecks)
 	ns.say("checking, a few seconds...")
-	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then C_Timer.After(SECONDS, finish) else finish() end
+	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+		C_Timer.After(SECONDS, function() finish(done) end)
+	else
+		finish(done)
+	end
 end
 
 function m2.showText()

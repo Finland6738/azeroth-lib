@@ -107,21 +107,17 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The 255 bytes
 ---------------------------------------------------------------------------------------------------------------------
-local function probes(out)
+-- The lines about the pieces of `list` that are probes; false when there is none.
+local function probeLines(out, list)
 	local latest, sizes, now = {}, {}, GetTime()
-	for _, entry in ipairs(ns.exchange.sent) do
+	for _, entry in ipairs(list) do
 		if entry.probe then
 			if not latest[entry.size] then sizes[#sizes + 1] = entry.size end
 			latest[entry.size] = entry
 		end
 	end
 	table.sort(sizes)
-	out[#out + 1] = ""
-	out[#out + 1] = "== The 255 bytes of one piece =="
-	if not sizes[1] then
-		out[#out + 1] = "[not run] /aztest probe"
-		return
-	end
+	if not sizes[1] then return false end
 	local prefix = #ns.PREFIX
 	local longest, waiting, details = 0, false, {}
 	for _, size in ipairs(sizes) do
@@ -152,6 +148,14 @@ local function probes(out)
 		whole == nil and "no answer yet" or (whole and "yes" or "no"))
 	row(out, known, "what the 255 bytes count", meaning)
 	for _, text in ipairs(details) do out[#out + 1] = text end
+	return true
+end
+ns.probeLines = probeLines
+
+local function probes(out)
+	out[#out + 1] = ""
+	out[#out + 1] = "== The 255 bytes of one piece =="
+	if not probeLines(out, ns.exchange.sent) then out[#out + 1] = "[not run] /aztest probe" end
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -208,9 +212,17 @@ function ns.report()
 	versions(out)
 	out[#out + 1] = "Sending and receiving test messages with: " .. (ns.exchange.engine == "ace" and "AceComm" or "Comm")
 	checks(out)
-	sent(out)
-	probes(out)
-	received(out)
+	ns.solo.report(out)
+	local ex = ns.exchange
+	-- after the check with one client, empty sections of the checks with two would look like lines still to run
+	if ns.solo.used() and not (ex.listening or ex.sent[1] or ex.total > 0 or ex.unreadable > 0) then
+		out[#out + 1] = ""
+		out[#out + 1] = "== With a second player (optional): nothing sent to one, nothing received =="
+	else
+		sent(out)
+		probes(out)
+		received(out)
+	end
 	facts(out)
 	return table.concat(out, "\n")
 end

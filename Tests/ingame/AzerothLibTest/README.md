@@ -3,8 +3,8 @@
 The test addon of AzerothLib: it checks in the game what the offline tests only show on a mock client. For the development of the
 library; never distributed. Its report holds no names of characters, realms, guilds or accounts, so it can be pasted in public.
 
-The lines to run before a release, in order: the checklists of [M1](../../../docs/checklists/M1.md) (*Bus*, *Comm*, *Timers*)
-and [M2](../../../docs/checklists/M2.md) (*Safe*, *Client*, *Report*).
+The lines to run before a release, in one session with one client: the checklists of [M1](../../../docs/checklists/M1.md)
+(*Bus*, *Comm*, *Timers*) and [M2](../../../docs/checklists/M2.md) (*Safe*, *Client*, *Report*).
 
 ## Build and install
 
@@ -30,21 +30,37 @@ python tools/build_test_addon.py --interface <number> <path to Interface/AddOns>
 
 The number goes into the built copy only, next to that of Forever. It changes with the patches of the game.
 
-Then start the game, or `/reload` if it runs. The chat says `AzLibTest: loaded: /aztest`. For the checks with two clients, install
-it on both.
+Then start the game, or `/reload` if it runs. The chat says `AzLibTest: loaded: /aztest`. For the checks with a second player,
+they install it too.
 
-## One client
+## Everything one client can check
 
-1. `/aztest check`. It takes a few seconds and holds the game for half a second, on purpose. Nothing is sent. A window opens with
-   the report.
-2. Fight anything, then `/aztest report`: the combat lines are filled in.
-3. Select all (`Ctrl+A`), copy (`Ctrl+C`), paste it where you keep the results.
+Out of combat, with a character in a guild: `/aztest all`, then fight anything for a few seconds. It runs, one after the other,
+`/aztest check`, `/aztest m2` and `/aztest solo`, records the fight, runs `/aztest m2` once more, and after about 2 min 30 s
+opens one window with everything. Select all (`Ctrl+A`), copy (`Ctrl+C`), paste it where you keep the results.
+`/aztest all report` shows it again.
+
+| Command | What it does |
+|---|---|
+| `/aztest check` | the checks of *Bus*, *Timers* and *Comm* inside this client; holds the game for half a second, on purpose; nothing is sent |
+| `/aztest solo` | the messages, sent to your guild: the client gives them back, and length and checksum are compared with what left |
+| `/aztest report` | the window of `check` and `solo` (and of the checks with a second player); after a fight, the combat lines are filled in |
+
+`/aztest solo` sends six single pieces around 255 bytes; 1, 5 and 20 KB of the three priorities with *Comm* and then with
+AceComm-3.0, each read by both libraries; two long messages at once with each (AceComm is expected to lose one); one replaced
+and one cancelled; a whisper to yourself; the first pieces of a message that never ends, which *Comm* must forget after its
+`timeout` of 120 s; and, if you are in a group, one message to it. It says in the chat what it is doing. It gives up after 10 s
+when nothing comes back, and sends nothing when you are in no guild. A `/reload` stops it and forgets its results.
+
+A line says `[passed]`, `[failed]`, `[not run]` or `[fact]`, with what was observed. `[failed]` on a line about the client means
+the client does not do what the library's documents say: that is a result too.
 
 A line says `[passed]`, `[failed]` or `[not run]`, with what was observed. `[failed]` on a line about the client means the client
 does not do what the library's documents say: that is a result too.
 
-## Two clients
+## With a second player
 
+Optional: what these show and one client cannot is in [the checklist of M1](../../../docs/checklists/M1.md#only-with-a-second-player).
 On the **other** client, type `/aztest listen`: without it, that client answers nothing. On the **sending** client:
 
 | Command | What it sends |
@@ -67,7 +83,7 @@ on **both** clients: the sender's says what arrived, the receiver's what it saw.
 
 ## Safe, Client and Report
 
-A part of its own, with its own command and its own report; the lines above do not change.
+A part of its own, with its own command and its own report; `/aztest all` shows it under the other one.
 
 | Command | What it does |
 |---|---|
@@ -81,7 +97,8 @@ check what the library promises and `client:` when they say what the client does
 ## Safety
 
 It sends only when you type a command, or, after `/aztest listen`, as a short answer to a test message (at most 30 a minute).
-`/aztest listen off` stops. `/aztest m2` sends one short message, under a prefix of its own, on the addon channel of your guild
+`/aztest listen off` stops. `/aztest solo`, and so `/aztest all`, sends about 110 KB of test messages to your guild, at the
+pace of ChatThrottleLib, under prefixes of its own: nobody sees them, and the clients of others ignore them. `/aztest m2` sends one short message, under a prefix of its own, on the addon channel of your guild
 and of your group, which nobody sees. No report holds what others send: of a test message of M1 it keeps numbers only, of a sender
 of the message of `/aztest m2` or of a link in a system message, the form (letters written as `A` and `a`). Somebody who reads your
 guild's addon messages could forge an answer and make your report wrong; they can make the addon do nothing else.
