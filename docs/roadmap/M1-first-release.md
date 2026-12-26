@@ -6,7 +6,7 @@ the real client, and other developers can embed a fixed version.
 **Exit criterion:** in the game, two long messages of different priorities sent together arrive whole on another client;
 an addon embeds the library from a tag; `v0.1.0` is out.
 
-*State (2026-12-26): next. Nothing built.*
+*State (2026-12-26): started. M1.1 is built and passes the offline tests; nothing has run in the game yet.*
 
 **Why three modules:** after the first release names and functions are kept, so what *Bus* and *Comm* miss goes in now. *Timers*
 joins them because every addon needs it and the client's own handle is not safe to rely on
@@ -20,8 +20,8 @@ joins them because every addon needs it and the client's own handle is not safe 
   - which event is being delivered now;
   - a hook that measures each listener; an optional list of the known events, checked by `On` and by `Emit`.
 - Done when:
-  - [ ] Each option has tests, and a bus without options behaves and costs as today.
-  - [ ] The manual says that a listener removed during a delivery no longer runs: in some of the buses it replaces, it does.
+  - [x] Each option has tests, and a bus without options behaves and costs as today.
+  - [x] The manual says that a listener removed during a delivery no longer runs: in some of the buses it replaces, it does.
 
 ### M1.2 — Comm: messages that wait
 - Branch: `step/m1-2-comm`

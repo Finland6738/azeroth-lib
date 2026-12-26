@@ -14,7 +14,7 @@ The check in the game is a step of milestone [M1](https://github.com/Finland6738
 
 | Module | Functions of the client |
 |---|---|
-| Bus | `xpcall` that passes arguments on; `geterrorhandler` |
+| Bus | `xpcall` that passes arguments on; `geterrorhandler`; `debugprofilestop`, only for the option `onMeasure` |
 | Comm | the same, with `CreateFrame`, `GetTime`, `Ambiguate`, `C_Timer.After`, `C_ChatInfo.RegisterAddonMessagePrefix` and the event `CHAT_MSG_ADDON` |
 
 No module depends on an interface number.

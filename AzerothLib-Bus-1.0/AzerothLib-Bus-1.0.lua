@@ -6,6 +6,8 @@
 --   bus:Off(event, fn)              -> true when a listener was removed
 --   bus:OffOwner(owner [, event])   -> how many listeners of `owner` were removed (of every event without `event`)
 --   bus:Emit(event, ...)            -> how many listeners ran without an error
+--   bus:EmitPaced(pause, event, ...)   the same, calling pause() between two listeners (Emit when pause is no function)
+--   bus:Emitting(event)             -> true while a listener of `event` runs, also through the events it emits itself
 --   bus:Count(event), bus:DebugLines(), bus.errors, bus.errorCount
 --
 --   opts (all optional):
@@ -13,12 +15,18 @@
 --     accept       fn(event, ...) -> false: the event is not delivered (paused addon, secret values, ...)
 --     onError      fn(err, event), called while the stack of the error is still there
 --     cleanError   fn(err) -> the text kept in bus.errors
+--     quietErrors  true: errors never go to the game's error handler, only to bus.errors and onError
+--     onMeasure    fn(ms, event, fn, owner), after each listener; not called where the client has no debugprofilestop
+--     events       { NAME = true, ... }: On and Emit of another name work, and are recorded as an error
 --
 -- Rules:
 --   * every addon has its own bus: nothing is shared between addons but the code;
---   * a listener that raises never stops the others; each distinct error text goes once to the game's error handler;
+--   * a listener that raises never stops the others; each distinct error text goes once to the game's error handler
+--     (never with quietErrors);
 --   * a listener removed while an event is being delivered does not run any more, not even in that delivery; one added
---     meanwhile runs from the next Emit;
+--     meanwhile runs from the next Emit. The same holds during the pauses of EmitPaced;
+--   * a paused delivery holds nothing: the same event may be emitted meanwhile, to every listener, and the first
+--     delivery then goes on with its own arguments. One that is never resumed leaves nothing behind;
 --   * Emit creates no table: the lists are replaced by On and Off, never changed in place.
 local MAJOR, MINOR = "AzerothLib-Bus-1.0", 1
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
@@ -43,15 +51,45 @@ function lib:New(name, opts)
 		listeners = {},              -- event -> array of { fn, owner, off }, never changed in place
 		errors = {}, errorCount = 0,
 		reported = {}, reportedCount = 0,
-		emitting = nil,              -- the event being delivered
+		emitting = nil,              -- the event being delivered, the innermost one
+		waiting = {},                -- event -> how many deliveries of it wait for the end of one nested in them
 		passEvent = opts.passEvent, accept = opts.accept, onError = opts.onError, cleanError = opts.cleanError,
+		quietErrors = opts.quietErrors, onMeasure = opts.onMeasure, events = opts.events,
 	}, lib.meta)
 	bus.trap = function(err) return bus:Trap(err) end
 	return bus
 end
 
+-- Keeps an error and tells whoever wants to know. It never raises: an error here would hide the first one.
+local function record(self, err, event)
+	local ok, text = true, nil
+	if self.cleanError then ok, text = pcall(self.cleanError, err) end
+	if not ok or type(text) ~= "string" then text = tostring(err) end
+	if #text > MAX_LENGTH then text = text:sub(1, MAX_LENGTH) end
+	self.errorCount = self.errorCount + 1
+	tinsert(self.errors, { event = event, message = text })
+	if #self.errors > MAX_ERRORS then tremove(self.errors, 1) end
+	if self.onError then pcall(self.onError, err, event) end
+	if self.quietErrors or not geterrorhandler then return end
+	if not self.reported[text] and self.reportedCount < MAX_REPORTED then
+		self.reported[text], self.reportedCount = true, self.reportedCount + 1
+		pcall(geterrorhandler(), err)
+	end
+end
+
+-- The message handler of every listener.
+function Bus:Trap(err)
+	record(self, err, self.emitting)
+	return err
+end
+
+local function checkName(self, event, where)
+	if not self.events[event] then record(self, where .. " of an unknown event: " .. tostring(event), event) end
+end
+
 function Bus:On(event, fn, owner)
 	if type(event) ~= "string" or type(fn) ~= "function" then return false end
+	if self.events then checkName(self, event, "On") end
 	local new = {}
 	for i, entry in ipairs(self.listeners[event] or new) do
 		if entry.fn == fn and entry.owner == owner then return false end
@@ -91,40 +129,79 @@ function Bus:OffOwner(owner, event)
 	return removed
 end
 
--- The message handler of every listener. It never raises: an error here would hide the first one.
-function Bus:Trap(err)
-	local ok, text = true, nil
-	if self.cleanError then ok, text = pcall(self.cleanError, err) end
-	if not ok or type(text) ~= "string" then text = tostring(err) end
-	if #text > MAX_LENGTH then text = text:sub(1, MAX_LENGTH) end
-	self.errorCount = self.errorCount + 1
-	tinsert(self.errors, { event = self.emitting, message = text })
-	if #self.errors > MAX_ERRORS then tremove(self.errors, 1) end
-	if self.onError then pcall(self.onError, err, self.emitting) end
-	if not self.reported[text] and self.reportedCount < MAX_REPORTED and geterrorhandler then
-		self.reported[text], self.reportedCount = true, self.reportedCount + 1
-		pcall(geterrorhandler(), err)
-	end
-	return err
+-- One more (1) or one less (-1) delivery of `event` waits for a nested one. A count of 0 stays in the table: a key that
+-- comes and goes costs memory.
+local function wait(self, event, change)
+	local waiting = self.waiting
+	if not waiting then waiting = {} self.waiting = waiting end   -- a bus made by an older copy
+	waiting[event] = (waiting[event] or 0) + change
+end
+
+-- Runs one listener, with its time for onMeasure. Returns true when it did not raise. Emit calls it only when it has to:
+-- without onMeasure it runs the listener itself, which costs half.
+local function runOne(self, entry, event, ...)
+	local clock, ok = self.onMeasure and debugprofilestop, nil
+	local started = clock and clock()
+	if self.passEvent then ok = xpcall(entry.fn, self.trap, event, ...) else ok = xpcall(entry.fn, self.trap, ...) end
+	if started then pcall(self.onMeasure, clock() - started, event, entry.fn, entry.owner) end
+	return ok
 end
 
 function Bus:Emit(event, ...)
+	if self.events then checkName(self, event, "Emit") end
 	local list = self.listeners[event]
 	if not list then return 0 end
 	if self.accept and not self.accept(event, ...) then return 0 end
-	local outer, trap, passEvent, ran = self.emitting, self.trap, self.passEvent, 0
+	local outer, trap, passEvent, measure, ran = self.emitting, self.trap, self.passEvent, self.onMeasure, 0
+	if outer then wait(self, outer, 1) end
 	self.emitting = event
 	for i = 1, #list do
 		local entry = list[i]
 		if not entry.off then
 			local ok
 			-- the client's xpcall passes the arguments on
-			if passEvent then ok = xpcall(entry.fn, trap, event, ...) else ok = xpcall(entry.fn, trap, ...) end
+			if measure then ok = runOne(self, entry, event, ...)
+			elseif passEvent then ok = xpcall(entry.fn, trap, event, ...)
+			else ok = xpcall(entry.fn, trap, ...) end
 			if ok then ran = ran + 1 end
 		end
 	end
 	self.emitting = outer
+	if outer then wait(self, outer, -1) end
 	return ran
+end
+
+function Bus:EmitPaced(pause, event, ...)
+	if type(pause) ~= "function" then return self:Emit(event, ...) end
+	if self.events then checkName(self, event, "Emit") end
+	local list = self.listeners[event]
+	if not list then return 0 end
+	if self.accept and not self.accept(event, ...) then return 0 end
+	local ran, due = 0, false   -- due: a listener ran since the last pause
+	for i = 1, #list do
+		local entry = list[i]
+		if due and not entry.off then
+			due = false
+			pause()
+		end
+		if not entry.off then   -- it may have been removed during the pause
+			-- set for each listener: what runs in a pause is not inside this delivery
+			local outer = self.emitting
+			if outer then wait(self, outer, 1) end
+			self.emitting = event
+			if runOne(self, entry, event, ...) then ran = ran + 1 end
+			self.emitting = outer
+			if outer then wait(self, outer, -1) end
+			due = true
+		end
+	end
+	return ran
+end
+
+function Bus:Emitting(event)
+	if event == nil then return false end
+	local waiting = self.waiting
+	return self.emitting == event or (waiting ~= nil and (waiting[event] or 0) > 0)
 end
 
 function Bus:Count(event)
@@ -139,7 +216,7 @@ function Bus:DebugLines()
 		lines[#lines + 1] = ("%s: %d listener(s)"):format(event, #list)
 	end
 	sort(lines)
-	tinsert(lines, 1, ("Events: %d with listeners, %d listener error(s)"):format(events, self.errorCount))
+	tinsert(lines, 1, ("Events: %d with listeners, %d error(s)"):format(events, self.errorCount))
 	for _, e in ipairs(self.errors) do lines[#lines + 1] = ("  error in %s: %s"):format(tostring(e.event), e.message) end
 	return lines
 end
