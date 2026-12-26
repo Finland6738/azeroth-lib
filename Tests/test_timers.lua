@@ -289,6 +289,34 @@ it("quietErrors, cleanError and hooks that raise", function()
 	eq(#Client.errors, 0)
 end)
 
+it("keeps a secret error text as <secret> and raises no error of its own", function()
+	-- as on a client with secrets: the text of this error cannot be measured, joined or compared with itself
+	local secret, realType, realTostring = newproxy(true), type, tostring
+	for _, name in ipairs({ "__len", "__concat", "__index" }) do
+		getmetatable(secret)[name] = function() error("attempt to use a secret value", 2) end
+	end
+	local E = getfenv(LibStub.GetLibrary)
+	E.issecretvalue = function(v) return rawequal(v, secret) end
+	E.type = function(v) if rawequal(v, secret) then return "string" end return realType(v) end
+	E.tostring = function(v) if rawequal(v, secret) then return secret end return realTostring(v) end
+	local got, clean = {}, { nil, function(err) return err:len() end, function(err) return err end }
+	for i = 1, 3 do
+		local opts = i == 1 and { onError = function(err) got[#got + 1] = err end } or { cleanError = clean[i] }
+		local timers = newTimers(opts, "secret" .. i)
+		timers:Every(0.45, function() error(secret, 0) end, "k")
+		Client.advance(1.1)
+		timers:Cancel("k")
+		eq(timers.errorCount, 2, i)
+		eq(timers.errors[1].message, "<secret>", i)
+		eq(timers.errors[2].message, "<secret>", i)
+		eq(#Client.errors, 1, "the game gets it once")
+		eq(Client.errors[1], realTostring(secret), "and it is the error itself")
+		takeErrors()
+	end
+	eq(#got, 2)
+	eq(rawequal(got[1], secret), true)
+end)
+
 it("a text that changes cannot flood the error handler", function()
 	local timers, n = newTimers(), 0
 	timers:Every(0.1, function() n = n + 1 error("number " .. n .. ("x"):rep(500), 0) end)

@@ -6,10 +6,10 @@ This page is the short version and the rules every step follows. **The developme
 ## Where things stand (2026-12-26)
 
 - **Built:** M0, the modules *Bus*, *Comm* and *Timers*, the test addon for the game, with their offline tests, and the first
-  addon on the three modules (M1.6, not in a release of the addon yet). Of M2, the modules *Safe* (M2.2) and *Client* (M2.3), in no release yet. Only
+  addon on the three modules (M1.6, not in a release of the addon yet). Of M2, the modules *Safe* (M2.2), *Client* (M2.3) and *Report* (M2.4), in no release yet. Only
   the pre-release `v0.1.0-beta.1` of the library is out, and nothing has run in the game client yet.
 - **Next:** what is left of M1: the owner's check in the game (M1.7) and the release `v0.1.0` (M1.R), after which the first
-  addon moves from the beta tag to it. In M2, *Report* (M2.4). In the owner's addons, what is left of the urgent
+  addon moves from the beta tag to it. In M2, the check in the game (M2.5) and the adoption (M2.6). In the owner's addons, what is left of the urgent
   corrections F0.
 - **Proposed:** the rest of M2 and M3 to M5, the other modules, and M6, `v1.0.0`; K1 to K3, the kit of the owner's addons. Their
   order and content may change until they start.

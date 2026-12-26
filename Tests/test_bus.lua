@@ -93,6 +93,33 @@ it("survives a broken onError and cleanError", function()
 	Client.errors = {}
 end)
 
+it("keeps a secret error text as <secret> and raises no error of its own", function()
+	-- as on a client with secrets: the text of this error cannot be measured, joined or compared with itself
+	local secret, realType, realTostring = newproxy(true), type, tostring
+	for _, name in ipairs({ "__len", "__concat", "__index" }) do
+		getmetatable(secret)[name] = function() error("attempt to use a secret value", 2) end
+	end
+	local E = getfenv(LibStub.GetLibrary)
+	E.issecretvalue = function(v) return rawequal(v, secret) end
+	E.type = function(v) if rawequal(v, secret) then return "string" end return realType(v) end
+	E.tostring = function(v) if rawequal(v, secret) then return secret end return realTostring(v) end
+	local got, clean = {}, { nil, function(err) return err:len() end, function(err) return err end }
+	for i = 1, 3 do
+		local bus = i == 1 and newBus({ onError = function(err) got[#got + 1] = err end }) or newBus({ cleanError = clean[i] })
+		bus:On("E", function() error(secret, 0) end)
+		eq(bus:Emit("E"), 0, i)
+		eq(bus:Emit("E"), 0, i)
+		eq(bus.errorCount, 2, i)
+		eq(bus.errors[1].message, "<secret>", i)
+		eq(bus.errors[2].message, "<secret>", i)
+		eq(#Client.errors, 1, "the game gets it once")
+		eq(Client.errors[1], realTostring(secret), "and it is the error itself")
+		Client.errors = {}
+	end
+	eq(#got, 2)
+	eq(rawequal(got[1], secret), true)
+end)
+
 it("passes the event with passEvent and asks accept first", function()
 	local open, got = true, nil
 	local bus = newBus({ passEvent = true, accept = function(_, v) return open and v ~= "secret" end })
@@ -384,7 +411,7 @@ it("a newer version serves the buses already made", function()
 	local bus, n = newBus(), 0
 	bus:On("E", function() n = n + 1 end)
 	local old = bus.Emit
-	load(FILE, 2)
+	load(FILE, 99)
 	eq(bus.Emit ~= old, true)
 	eq(bus:Emit("E"), 1)
 	eq(n, 1)
@@ -405,7 +432,7 @@ it("a newer version serves the buses made before the new fields existed", functi
 	bus:On("INNER", function() seen[#seen + 1] = bus:Emitting("OUTER") and "in" or "out" end)
 	bus:On("OUTER", function() bus:Emit("INNER") error("boom", 0) end)
 	bus:On("OUTER", function() bus:Emit("INNER") end)
-	load(FILE, 2)
+	load(FILE, 99)
 	eq(bus:Emit("OUTER"), 1)
 	eq(bus:EmitPaced(function() bus:Emit("INNER") end, "OUTER"), 1)
 	eq(table.concat(seen, " "), "in in in out in")
@@ -420,13 +447,13 @@ it("a newer version may load in the middle of a delivery", function()
 	bus:On("E", function(v) seen[#seen + 1] = "1" .. v end)
 	bus:On("E", function(v) seen[#seen + 1] = "2" .. v end)
 	bus:On("LOAD", function()
-		load(FILE, 3)
+		load(FILE, 100)
 		bus:Emit("E", "nested")
 		seen[#seen + 1] = tostring(bus:Emitting("LOAD"))
 	end)
 	local job = paced(bus, "E", "sliced")
 	job:step()
-	load(FILE, 2)
+	load(FILE, 99)
 	eq(bus:Emit("LOAD"), 1)
 	job:step()
 	eq(job.result, 2)

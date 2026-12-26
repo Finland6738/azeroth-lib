@@ -38,12 +38,13 @@ Libs/AzerothLib/
   AzerothLib-Bus-1.0/     AzerothLib-Bus-1.0.lua, AzerothLib-Bus-1.0.xml
   AzerothLib-Client-1.0/  AzerothLib-Client-1.0.lua, AzerothLib-Client-1.0.xml
   AzerothLib-Comm-1.0/    AzerothLib-Comm-1.0.lua, AzerothLib-Comm-1.0.xml
+  AzerothLib-Report-1.0/  AzerothLib-Report-1.0.lua, AzerothLib-Report-1.0.xml
   AzerothLib-Safe-1.0/    AzerothLib-Safe-1.0.lua, AzerothLib-Safe-1.0.xml
   AzerothLib-Timers-1.0/  AzerothLib-Timers-1.0.lua, AzerothLib-Timers-1.0.xml
 ```
 
 The tests, the tools, the documents and the pictures of the repository stay out. You load only the modules you use.
-*Safe* and *Client* are newer than `v0.1.0-beta.1`, and their names are fixed only from `v0.2.0`.
+*Safe*, *Client* and *Report* are newer than `v0.1.0-beta.1`, and their names are fixed only from `v0.2.0`.
 
 ## By hand
 
@@ -67,6 +68,7 @@ Load the modules after the libraries they need and before your own files. In the
 	<Include file="Libs\AzerothLib\AzerothLib-Timers-1.0\AzerothLib-Timers-1.0.xml"/>
 	<Include file="Libs\AzerothLib\AzerothLib-Safe-1.0\AzerothLib-Safe-1.0.xml"/>
 	<Include file="Libs\AzerothLib\AzerothLib-Client-1.0\AzerothLib-Client-1.0.xml"/>
+	<Include file="Libs\AzerothLib\AzerothLib-Report-1.0\AzerothLib-Report-1.0.xml"/>
 </Ui>
 ```
 

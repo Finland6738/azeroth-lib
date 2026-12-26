@@ -6,8 +6,9 @@ the author of an addon an error report that can be posted in public (*Report*).
 **Exit criterion:** an addon using the three reads the client with no Lua error on every client checked, and always learns why
 an answer is missing; its error report names no account, path, character or realm.
 
-*State (2026-12-26): started. Safe (M2.1, M2.2) and Client (M2.3) are built as [ADR 0006](../adr/0006-safe-calls-with-a-state.md) and
-[ADR 0007](../adr/0007-who-the-player-is-and-what-is-restricted.md) say, with offline tests; they are in no release and have not run in the game.*
+*State (2026-12-26): started. Safe (M2.1, M2.2), Client (M2.3) and Report (M2.4) are built as [ADR 0006](../adr/0006-safe-calls-with-a-state.md),
+[ADR 0007](../adr/0007-who-the-player-is-and-what-is-restricted.md) and [ADR 0008](../adr/0008-a-report-that-can-be-posted-in-public.md) say,
+with offline tests; they are in no release and have not run in the game.*
 
 **Why:** the clients of the game do not have the same functions, and the newest ones return *secret values* that raise an
 error when compared. All six addons compared wrap this again, and the same fact about the client was fixed in one and
@@ -57,9 +58,12 @@ not in another.
 - Scope: `AzerothLib-Report-1.0`: the last errors with their count, removal of paths, account names and the names the addon gives, a
   short log, and a report made of sections the addon adds. It shows no window: the text goes to the addon.
 - Done when:
-  - [ ] Tests try every form of path the client writes, `WTF\Account\<name>` included, and none leaves a name.
-  - [ ] An error whose text is secret is counted, and its text is neither read nor kept.
-  - [ ] The module does not replace the game's error handler.
+  - [x] Tests try every form of path the client writes, `WTF\Account\<name>` included, and none leaves a name (`Tests/test_report.lua`:
+    the forms of [ADR 0008](../adr/0008-a-report-that-can-be-posted-in-public.md#paths) with invented names; which of them the client really
+    writes is for M2.5).
+  - [x] An error whose text is secret is counted, and its text is neither read nor kept (a test on a fake client; in the game, M2.5).
+  - [x] The module does not replace the game's error handler (point "Errors" of the ADR; a test).
+  - [x] A secret error text of a listener or a callback no longer raises in *Bus* and *Timers* (a test that failed before, in each).
 
 ### M2.5 — Manual and check in the game
 - Branch: `step/m2-5-manual`
@@ -70,6 +74,7 @@ not in another.
     secret values, `pcall` and `select` first.
   - [ ] The list "To check in the game" of [ADR 0007](../adr/0007-who-the-player-is-and-what-is-restricted.md) was tried with and without realms,
     and its table of facts corrected.
+  - [ ] The same for the list of [ADR 0008](../adr/0008-a-report-that-can-be-posted-in-public.md#to-check-in-the-game-m25).
 
 ### M2.6 — Adoption
 - Branch: one for each addon, in its repository

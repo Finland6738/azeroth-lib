@@ -28,8 +28,9 @@ and does not replace it.
 | **[AzerothLib-Timers-1.0](docs/wiki/Timers.md)** | Delayed and repeated calls that can always be cancelled, a key that replaces the call that waits, and work kept until combat ends | LibStub |
 | **[AzerothLib-Safe-1.0](docs/wiki/Safe.md)** | Calls to the client that say whether the function was missing, raised, was refused or gave secret values, and copies that hold only what can be read. Its names are fixed only from `v0.2.0` | LibStub |
 | **[AzerothLib-Client-1.0](docs/wiki/Client.md)** | Who the player is, with keys for saved data that also work on a client without realms, and what is restricted now, with every change. Its names are fixed only from `v0.2.0` | LibStub |
+| **[AzerothLib-Report-1.0](docs/wiki/Report.md)** | The last errors with their count, a short log and a report in plain text that can be posted in public: no paths, no account name, none of the names you give it. Its names are fixed only from `v0.2.0` | LibStub |
 
-Next on the [roadmap](ROADMAP.md): error reports, saved variables with migrations.
+Next on the [roadmap](ROADMAP.md): saved variables with migrations.
 
 ## Quick start
 
@@ -66,7 +67,8 @@ they can make you keep in memory. [The comparison](docs/wiki/Comm.md#comm-or-ace
 The [wiki](https://github.com/Finland6738/azeroth-lib/wiki) is the manual; its source is [docs/wiki](docs/wiki/Home.md):
 [Installation](docs/wiki/Installation.md) · [Getting started](docs/wiki/Getting-Started.md) · [Bus](docs/wiki/Bus.md) ·
 [Comm](docs/wiki/Comm.md) · [Timers](docs/wiki/Timers.md) · [Safe](docs/wiki/Safe.md) ·
-[Client](docs/wiki/Client.md) · [Versions and Compatibility](docs/wiki/Versions-and-Compatibility.md) ·
+[Client](docs/wiki/Client.md) · [Report](docs/wiki/Report.md) ·
+[Versions and Compatibility](docs/wiki/Versions-and-Compatibility.md) ·
 [Troubleshooting](docs/wiki/Troubleshooting.md) ·
 [Reporting bugs](docs/wiki/Reporting-Bugs-and-Feedback.md) · [About](docs/wiki/About.md)
 

@@ -67,11 +67,20 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Errors
 ---------------------------------------------------------------------------------------------------------------------
+-- True for a secret value, and when the client cannot say.
+local function hidden(value)
+	if not issecretvalue then return false end
+	local told, secret = pcall(issecretvalue, value)
+	return not told or secret
+end
+
 -- Keeps an error and tells whoever wants to know. It never raises: an error here would hide the first one.
 local function record(self, err, key)
 	local ok, text = true, nil
 	if self.cleanError then ok, text = pcall(self.cleanError, err) end
-	if not ok or type(text) ~= "string" then text = tostring(err) end
+	-- a secret text cannot be measured or used as a key: that would raise here, in the message handler
+	if not ok or type(text) ~= "string" then text = hidden(err) and "<secret>" or tostring(err) end
+	if hidden(text) then text = "<secret>" end
 	if #text > MAX_LENGTH then text = text:sub(1, MAX_LENGTH) end
 	self.errorCount = self.errorCount + 1
 	tinsert(self.errors, { key = key, message = text })

@@ -10,6 +10,7 @@
 - [[Timers|Timers]]
 - [[Safe|Safe]]
 - [[Client|Client]]
+- [[Report|Report]]
 
 **Reference**
 - [[Versions and Compatibility|Versions-and-Compatibility]]

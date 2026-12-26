@@ -28,7 +28,7 @@
 --   * a paused delivery holds nothing: the same event may be emitted meanwhile, to every listener, and the first
 --     delivery then goes on with its own arguments. One that is never resumed leaves nothing behind;
 --   * Emit creates no table: the lists are replaced by On and Off, never changed in place.
-local MAJOR, MINOR = "AzerothLib-Bus-1.0", 1
+local MAJOR, MINOR = "AzerothLib-Bus-1.0", 2
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -60,11 +60,20 @@ function lib:New(name, opts)
 	return bus
 end
 
+-- True for a secret value, and when the client cannot say.
+local function hidden(value)
+	if not issecretvalue then return false end
+	local told, secret = pcall(issecretvalue, value)
+	return not told or secret
+end
+
 -- Keeps an error and tells whoever wants to know. It never raises: an error here would hide the first one.
 local function record(self, err, event)
 	local ok, text = true, nil
 	if self.cleanError then ok, text = pcall(self.cleanError, err) end
-	if not ok or type(text) ~= "string" then text = tostring(err) end
+	-- a secret text cannot be measured or used as a key: that would raise here, in the message handler
+	if not ok or type(text) ~= "string" then text = hidden(err) and "<secret>" or tostring(err) end
+	if hidden(text) then text = "<secret>" end
 	if #text > MAX_LENGTH then text = text:sub(1, MAX_LENGTH) end
 	self.errorCount = self.errorCount + 1
 	tinsert(self.errors, { event = event, message = text })

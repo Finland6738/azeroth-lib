@@ -1,0 +1,205 @@
+# Report
+
+`AzerothLib-Report-1.0` keeps **the last errors** of your addon, with their count, and **a short log**, and makes from them a report in
+plain text **that a player can post in public**. It shows no window: the text goes to your addon.
+
+```lua
+local Report = LibStub("AzerothLib-Report-1.0")
+
+local report = Report:New("MyAddon", { version = "1.4.0" })
+report:Log("login")
+report:Add("Settings", function() return { "sound = on" } end)
+
+local text = report:Text()      -- put it where the player can copy it
+```
+
+```
+MyAddon 1.4.0
+client 1.60.1, build 71619, interface 16001
+
+== Errors: 1 different, 2 in all ==
+x2 from 12 s to 31 s: Interface/AddOns/MyAddon/Core.lua:40: <name 1> did not answer
+    Core.lua:40: in function <Core.lua:38>
+
+== Settings ==
+sound = on
+
+== Log ==
+[3 s] login
+```
+
+> Not checked in the game yet: see [What is not known](#what-is-not-known). **Its names are fixed only from `v0.2.0`**: until then they
+> may change. The rules, and their reasons, are in
+> [ADR 0008](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0008-a-report-that-can-be-posted-in-public.md).
+
+## What a report does not hold
+
+- The name of the game account and of the user of the computer, **in a path**.
+- Any path outside the addons' folder.
+- The names of characters, realms and guilds **that you give it**.
+- BattleTags, player GUIDs, and the names inside links to players and inside the codes the game draws as Battle.net names.
+
+**It cannot promise more.** The module reads text; it does not know who anybody is. These stay in a report:
+
+- **a name you did not give it**, in a free text: another player in a line of chat, or the account or the user of the computer outside a path;
+- another way of writing a name you gave: a nickname, a short form, an accented or other non-ASCII letter in another case, a name glued to
+  other letters (`AnnaFrame`), a name of one letter;
+- a part of a path without a slash, a relative path outside the addons' folder that does not go through `WTF/Account`, and a path such as
+  `/My Games/x` whose first folder has a space;
+- anything private that is no name: what a player wrote, a note, an amount. **Do not log it.**
+
+Between losing a word and showing a name, the module loses the word.
+
+## Functions
+
+`Report:New(name, opts)` gives the report of your addon. Keep it: the others are called on it, with a colon. **No function raises**,
+whatever you give it.
+
+| Call | Returns |
+|---|---|
+| `report:Error(err, stack)` | how many times this error has come; `stack` is optional |
+| `report:Log(text)` | nothing |
+| `report:Add(title, fn)` | `true`; `false` for a wrong title or function |
+| `report:Errors()` | how many different errors are kept, and how many came in all |
+| `report:Clean(text)` | the text without paths and names |
+| `report:Text()` | the report |
+
+| Option | Default | |
+|---|---|---|
+| `version` | none | the version of your addon |
+| `names` | none | the names to hide: see below |
+| `errors` | 10 | different errors kept, up to 100 |
+| `lines` | 100 | lines of the log, up to 1000; 0 for no log |
+| `limit` | 30000 | bytes of the whole report, 1000 to 200000 |
+
+## Names
+
+Give a list, or better a **function that gives one**: it is asked each time a report is made, so a realm that comes late is hidden too.
+
+```lua
+local Client = LibStub("AzerothLib-Client-1.0")
+
+local function names()
+    local list = {}
+    local function add(name) list[#list + 1] = name end      -- adding nil adds nothing
+    add((Client.Name()))                                     -- parentheses: the first result only
+    add((Client.Surname()))
+    local realm, written = Client.Realm()
+    if realm then add(realm) add(written) end                -- else the second result is "wait" or "none"
+    local guild, _, guildRealm = Client.Guild()
+    if guild then add(guild) add(guildRealm) end
+    -- and every other character, realm and guild your addon knows: your roster, your saved data
+    return list
+end
+
+local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon", { names = names })
+```
+
+- **A function that raises, or returns no table, withholds the whole report**: without your list it would look clean and not be. Return `{}`
+  when you have no name yet.
+- A set `{ [name] = true }` works too.
+- `Name-Realm` and `Realm/Guild` are cut in their parts. Each is found in any case of its ASCII letters, also without spaces and apostrophes.
+  The words of a name with spaces are found on their own when they start with a capital.
+- A name is found where no letter follows it: `Anna` is found in `Anna's`, not in `Annamaria`.
+- A word written next to a name, like a surname or a realm, goes with it.
+- **A name that is a common word is hidden everywhere.**
+- Each name becomes `<name 1>`, `<name 2>`, ...: the same name has the same number in one report.
+
+**Pass your texts as they are.** The report cleans everything itself; a text you cleaned on your own has numbers of its own.
+
+## Errors
+
+**The module does not replace the game's error handler** and listens to no event. Pass it your errors:
+
+```lua
+local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon")
+local function onError(err) report:Error(err, debugstack and debugstack()) end
+
+-- the errors of your listeners and timers
+local bus = LibStub("AzerothLib-Bus-1.0"):New("MyAddon", { onError = onError })
+local timers = LibStub("AzerothLib-Timers-1.0"):New("MyAddon", { onError = onError })
+
+-- and of a call of your own
+xpcall(function() error("boom") end, onError)
+```
+
+If you also want the errors the game raises in your files, you can wrap its handler yourself:
+
+```lua
+local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon")
+
+if seterrorhandler then
+    local previous = geterrorhandler()
+    seterrorhandler(function(err, ...)
+        local secret = issecretvalue and issecretvalue(err)      -- a secret cannot be searched
+        if not secret and type(err) == "string" and err:find("AddOns/MyAddon/", 1, true) then
+            report:Error(err, debugstack and debugstack())
+        end
+        return previous(err, ...)
+    end)
+end
+```
+
+Think twice: other addons wrap it too, and a wrapper may make the client name **your** addon for work that is not yours.
+
+- The same text counts once, with its number and the times of the first and of the last, in seconds since `New`.
+- A secret error is counted as `<secret>`: its text is not read.
+- Pass a stack, not `debuglocals`: the values of variables are what a public text should not hold.
+
+## Log
+
+`report:Log(text)` keeps the last lines, without levels. It costs very little and makes nothing when the report is never asked. It takes one
+text: build the line yourself, and only if the building is cheap.
+
+## Sections
+
+```lua
+local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon")
+local bus = LibStub("AzerothLib-Bus-1.0"):New("MyAddon")
+
+report:Add("Events", function() return bus:DebugLines() end)
+report:Add("Switches", function() return "sound = on\nwindow = closed" end)
+```
+
+The function returns a list of lines or one text. `nil` leaves the section out, `{}` shows `(nothing)`, an error shows in place of the
+lines. Sections keep the order of `Add`; adding a title again replaces its function.
+
+## The report
+
+The header is your addon's name and version and the client's. **Nothing about the player goes in by itself.** Then the errors, the latest
+first, your sections, and the log, which takes the room that is left, newest lines first.
+
+It is plain text for the clipboard, in English. If you print it in the chat, double each `|` first.
+
+## Paths
+
+| In the text | In the report |
+|---|---|
+| `...\Interface\AddOns\MyAddon\Core.lua:3:` | `Interface\AddOns\MyAddon\Core.lua:3:` |
+| `cannot read /Users/<name>/a.txt: denied` | `cannot read <path>: denied` |
+| `D:/Games/Jane Doe/a.txt is bad` | `<path> is bad` |
+| `cannot open D:/Games/Jane Doe/My Stuff and stop` | `cannot open <path>` |
+| `WTF/Account/JANE/SavedVariables/MyAddon.lua` | `WTF/Account/<account>/SavedVariables/MyAddon.lua` |
+
+A path outside the addons' folder ends at a file name, a `:` or a quote. **A folder that none of these ends takes the rest of its line with
+it**: put your message before such a path, or the path in quotes.
+
+## If your addon already has a report
+
+- **Your rules for paths and names can go.** Give the names with `names`.
+- **Your ring of errors can go.** Equal texts count once, also when another error came between them.
+- **A wrapper of the game's error handler stays yours**: let it call `report:Error`.
+- **Your sections** that give a title and lines go to `report:Add`.
+- **Your header** keeps what you add to it as a section. Look at what your sections write: the module hides names and paths, not the rest.
+- **Your log with levels** can stay: pass to `report:Log` the lines you want in a report.
+- Names become `<name 1>`, not `<realm>` or `<guild>`: a test that compares exact texts will see it.
+
+## What is not known
+
+Nothing of this module was seen in the game. Still to be checked:
+
+- what forms of path the client writes: an absolute one, or one shortened with `...`, was never recorded;
+- how the folders under `WTF\Account` are named on WoW Forever;
+- what `debugstack` gives from inside `onError` and `xpcall`;
+- how long `report:Text()` takes in the game. On a computer it took 12 ms for a usual report and 200 ms for a very large one, with a
+  thousand names. `Clean` and `Text` build the list of names each time: call them when the player asks, not at each frame.

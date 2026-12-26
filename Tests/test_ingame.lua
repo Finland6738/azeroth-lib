@@ -131,7 +131,7 @@ it("loads in the order of its TOC with its own libraries, and sends nothing", fu
 	local C = client()
 	install(C)
 	for _, name in ipairs({ "AzerothLib-Bus-1.0", "AzerothLib-Comm-1.0", "AzerothLib-Timers-1.0",
-		"AzerothLib-Safe-1.0", "AzerothLib-Client-1.0", "AceComm-3.0", "CallbackHandler-1.0" }) do
+		"AzerothLib-Safe-1.0", "AzerothLib-Client-1.0", "AzerothLib-Report-1.0", "AceComm-3.0", "CallbackHandler-1.0" }) do
 		eq(C.LibStub:GetLibrary(name, true) ~= nil, true, name)
 	end
 	eq(type(C.SlashCmdList.AZEROTHLIBTEST), "function")
