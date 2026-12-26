@@ -22,7 +22,7 @@ end
 local EVENTS = { CHAT_MSG_ADDON = true, PLAYER_REGEN_DISABLED = true, PLAYER_REGEN_ENABLED = true,
 	PLAYER_ENTERING_WORLD = true, ADDON_ACTION_BLOCKED = true, ADDON_ACTION_FORBIDDEN = true,
 	PLAYER_LOGIN = true, ADDON_RESTRICTION_STATE_CHANGED = true, PLAYER_GUILD_UPDATE = true, GUILD_ROSTER_UPDATE = true,
-	INITIAL_CLUBS_LOADED = true }
+	INITIAL_CLUBS_LOADED = true, ENCOUNTER_START = true, ENCOUNTER_END = true, CHAT_MSG_SYSTEM = true }
 local WIDGET = { "SetWidth", "SetHeight", "SetPoint", "SetFrameStrata", "EnableMouse", "SetAllPoints", "SetColorTexture",
 	"SetMultiLine", "SetAutoFocus", "SetMaxLetters", "SetFontObject", "SetScrollChild", "SetFocus", "HighlightText" }
 
@@ -79,8 +79,9 @@ end
 local function client() return getfenv(LibStub.GetLibrary) end
 
 -- Loads the built addon in the client C, which brings its own LibStub and ChatThrottleLib. Returns the addon's table.
-local function install(C, name)
+local function install(C, name, setup)
 	furnish(C, name or "Ann Lee")
+	if setup then setup(C) end
 	C.LibStub, C.ChatThrottleLib = nil, nil
 	local ns = {}
 	for _, path in ipairs(loadOrder("AzerothLibTest.toc")) do
@@ -415,4 +416,294 @@ it("two clients: AceComm on either side", function()
 	report = a.report()
 	has(report, "[failed]", "AceComm sending two priorities at once loses one, as docs/adr/0001 says")
 	noNames(report)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- The checks of M2: /aztest m2
+---------------------------------------------------------------------------------------------------------------------
+-- Every name is invented. None of these may be in the report of /aztest m2, in any capitals.
+local NAMES = { "Zorvah", "Quillmane", "Ashen", "Tidewardens", "Brannoc", "Sedgewick", "Pemberton", "Grimwald",
+	"Velq", "Tharanix", "Hollowmere", "Murkfen", "Ysolde", "q87" }
+
+local function noneOf(report)
+	local low = report:lower()
+	for _, name in ipairs(NAMES) do lacks(low, name:lower()) end
+end
+
+-- Secret values: they say their type, and refuse what an addon may not do with them (docs/adr/0006).
+local function withSecrets(C)
+	local hidden = setmetatable({}, { __mode = "k" })
+	local realType = type
+	local function refuse() error("attempt to use a secret value", 2) end
+	local function secret(kind)
+		local value = newproxy(true)
+		local meta = getmetatable(value)
+		for _, name in ipairs({ "__index", "__newindex", "__call", "__len", "__unm", "__add", "__sub" }) do
+			meta[name] = refuse
+		end
+		meta.__concat = function() return secret("string") end
+		hidden[value] = kind
+		return value
+	end
+	C.type = function(v)
+		if hidden[v] then return hidden[v] end
+		return realType(v)
+	end
+	C.issecretvalue = function(v) return hidden[v] ~= nil end
+	C.canaccessvalue = function(v) return hidden[v] == nil end
+	C.canaccesstable = function(t) return hidden[t] == nil end
+	C.secretwrap = function(v) return secret(realType(v)) end
+	C.UnitHealth = function() return secret("number") end
+	return secret
+end
+
+-- A client like WoW Forever, or one with realms when `realm` is given.
+local function modern(C, realm)
+	local secret = withSecrets(C)
+	local normalized = realm and realm:gsub(" ", "") or ""
+	local second = realm and normalized or "Quillmane"
+	C.UNKNOWNOBJECT = "Unknown"
+	C.UnitName = function() return "Zorvah" end
+	C.UnitFullName = function() return "Zorvah", second end
+	C.GetRealmName = function() return realm or "" end
+	C.GetNormalizedRealmName = function() return normalized end
+	C.IsInGuild = function() return true end
+	C.GetGuildInfo = function() return "Ashen Tidewardens", "Murkfen", 3, nil end
+	C.C_Club = { GetGuildClubId = function() return 12 end, GetClubInfo = function() return { name = "Ashen Tidewardens" } end }
+	C.IsLoggedIn = function() return false end
+	C.IsInInstance = function() return false, "none" end
+	C.IsInGroup = function(category) return category ~= 2 end
+	C.IsInRaid = function() return false end
+	C.RegionalUniqueNamesEnabled = function() return realm == nil end
+	C.GetAutoCompleteRealms = function() return { "Velq'TharanixHollowmere", "Murkfen" } end
+	C.C_RestrictedActions = { GetAddOnRestrictionState = function() return C.Client.lockdown and 2 or 0 end,
+		IsAddOnRestrictionActive = function() return false end }
+	C.Enum.AddOnRestrictionType = { Combat = 0, Encounter = 1, ChallengeMode = 2, PvPMatch = 3, Map = 4, Chat = 5 }
+	C.C_ChatInfo.InChatMessagingLockdown = function() return false end
+	C.C_ChatInfo.AreOutgoingAddonChatMessagesRestricted = function() return realm == nil end
+	local send = C.C_ChatInfo.SendAddonMessage
+	C.C_ChatInfo.SendAddonMessage = function(prefix, text, dist, target)
+		local code = send(prefix, text, dist, target)
+		if dist ~= "WHISPER" then C.Client.inbox[#C.Client.inbox][4] = "Zorvah-" .. second end
+		return code
+	end
+	-- a client that writes an absolute path and a name, to see that neither goes through
+	C.debugstack = function()
+		return "D:/Data/Pemberton/Games/WTF/Account/GRIMWALD#7/SavedVariables/Zorvah.lua:3: in function 'Ysolde'\n"
+			.. "...face/AddOns/AzerothLibTest/M2Report.lua:20: in function <Interface/AddOns/AzerothLibTest/M2Report.lua:18>"
+	end
+	C.GetPlayerLink = function(name, shown) return "|Hplayer:" .. name .. "|h" .. shown .. "|h" end
+	C.C_BattleNet = { GetFriendAccountInfo = function() return { accountName = "|Kq87|k" } end }
+	C.GetNumGuildMembers = function() return 2 end
+	C.GetGuildRosterInfo = function(i) return ({ "Brannoc-Sedgewick", "Zorvah-" .. second })[i] end
+	C.C_GuildInfo = { GuildRoster = function() end }
+	C.C_Spell = { GetSpellCooldown = function()
+		return { startTime = C.Client.lockdown and secret("number") or 0, duration = 0, isEnabled = true, modRate = 1 }
+	end }
+	C.C_UnitAuras = { GetAuraDataByIndex = function() return { name = "Ysolde", spellId = 1 } end }
+	local create = C.CreateFrame
+	C.CreateFrame = function(kind, frameName, parent, template)
+		local frame = create(kind, frameName, parent, template)
+		if template == "SecureHandlerBaseTemplate" then
+			local show = frame.Show
+			function frame:Show()
+				if C.Client.lockdown then return C.Client.fire("ADDON_ACTION_BLOCKED", "AzerothLibTest", "UNKNOWN()") end
+				return show(self)
+			end
+		end
+		return frame
+	end
+	return secret
+end
+
+local function enterWorld(C, initial)
+	C.Client.fire("PLAYER_LOGIN")
+	C.Client.fire("PLAYER_ENTERING_WORLD", initial, not initial)
+	C.Client.advance(12)
+end
+
+local function m2(C)
+	command(C, "m2")
+	C.Client.advance(5)
+	return C.Client.box.text
+end
+
+local function moduleLines(report)
+	local n = 0
+	for found in report:gmatch("[^\n]+") do
+		if found:find("^%[failed%] module") or found:find("^%[not run%] module") then error(found .. "\n" .. report, 2) end
+		if found:find("^%[passed%] module") then n = n + 1 end
+	end
+	return n
+end
+
+it("m2: every module line passes through a fight, and the report holds no name", function()
+	local C = client()
+	local ns = install(C, "Zorvah", modern)
+	eq(#Client.sent, 0, "loading sends nothing")
+	enterWorld(C, true)
+	local first = m2(C)
+	has(first, "part M2 (Safe, Client, Report)")
+	has(line(first, "a refused protected call"), "[not run]")
+
+	Client.fire("CHAT_MSG_SYSTEM", "|Hplayer:Brannoc-Sedgewick|h[Brannoc]|h has come online.")
+	Client.fire("PLAYER_REGEN_DISABLED")
+	Client.lockdown = true
+	Client.fire("ADDON_RESTRICTION_STATE_CHANGED", 0, 2)
+	Client.advance(2)
+	Client.box.text = nil
+	command(C, "m2")
+	eq(Client.box.text, nil, "no window in a fight")
+	has(Client.printed[#Client.printed], "in combat")
+	Client.advance(2)
+	Client.lockdown = false
+	Client.fire("PLAYER_REGEN_ENABLED")
+	Client.advance(2)
+
+	local report = m2(C)
+	eq(moduleLines(report), 15, "the module lines")
+	has(report, "== Module checks: 15 passed, 0 failed, 0 not run ==")
+	noneOf(report)
+
+	-- Safe
+	has(line(report, "secret values had"), "number from UnitHealth")
+	has(line(report, "pcall takes a secret"), "[passed]")
+	has(line(report, "select takes secrets"), "[passed]")
+	has(line(report, "a secret indexed"), "[passed]")
+	has(line(report, "GetSpellCooldown, in combat"), "startTime secret")
+	has(line(report, "a refused protected call"), "[passed]")
+	has(line(report, "the event of a refused call"), "1 inside the call: ADDON_ACTION_BLOCKED, addon named: this one")
+	-- Client: forms and relations, the moments, the events and what Listen told
+	has(line(report, "UnitName: "), '"Aaaaaa" (6 bytes)')
+	has(report, "= UnitName + ' ' + UnitFullName 2 + '-'")      -- PlayerKey, once the world is entered
+	has(report, "= '/' + GetGuildInfo 1")                        -- GuildKey
+	has(report, "at loading:")
+	has(report, "at PLAYER_ENTERING_WORLD:")
+	has(line(report, "names after PLAYER_ENTERING_WORLD"), "nothing came or changed")
+	has(line(report, "own message on GUILD"), "IsPlayer true")
+	has(line(report, "own message on PARTY"), "IsPlayer true")
+	has(line(report, "IsPlayer does not say false"), "[passed]")
+	has(report, "PLAYER_ENTERING_WORLD: a login, instance none")
+	has(report, "Listen combat = yes, 0.00 s after PLAYER_REGEN_DISABLED and ADDON_RESTRICTION_STATE_CHANGED")
+	has(report, "Listen addon.Combat = yes, 0.00 s after PLAYER_REGEN_DISABLED and ADDON_RESTRICTION_STATE_CHANGED")
+	has(report, "PLAYER_REGEN_DISABLED: InCombatLockdown while delivered no, next frame yes, after 1 s yes")
+	has(report, "Combat to state 2; while delivered: GetAddOnRestrictionState 2, IsAddOnRestrictionActive no")
+	-- Report
+	has(line(report, "an error from a short path"), "M2Report.lua:")
+	has(line(report, "an error from a very long path"), "attempt to index")
+	has(report, "[fact] client: debugstack from onError of Timers: 2 line(s)")
+	has(line(report, "a secret error text is counted"), "[passed]")
+	has(line(report, "Bus and Timers keep <secret>"), "[passed]")
+	has(line(report, "the names given as the manual says"), "[passed]")
+	has(line(report, "a link to a player"), "|Hplayer:Aaaaaa|h[Aaaaaa]|h")
+	has(line(report, "Clean turns that link"), "[passed]")
+	has(line(report, "a Battle.net name"), "|Ka99|k")
+	has(line(report, "a link in a system message"), "|Hplayer:Aaaaaaa-Aaaaaaaaa|h[Aaaaaaa]|h")
+	has(line(report, "time of Report's Text()"), "2 name(s) from the guild")
+
+	-- the report the module made is only for the owner's eyes. It holds none of the names it was given; a word of a stack
+	-- that nobody gave it as a name ("Ysolde") stays in it, as docs/wiki/Report.md says
+	command(C, "m2 text")
+	has(Client.box.text, "DO NOT PASTE")
+	has(Client.box.text, "Ysolde")
+	for _, name in ipairs({ "Zorvah", "Quillmane", "Tidewardens", "Pemberton", "Grimwald" }) do
+		lacks(Client.box.text:lower(), name:lower())
+	end
+
+	for _, message in ipairs(Client.sent) do
+		eq(message.prefix, "AzLibTestM2")
+		eq(message.dist == "GUILD" or message.dist == "PARTY", true, "addon channels only")
+	end
+	eq(ns.m2.asked, 3)
+end)
+
+it("m2: on a client with realms the forms say what was taken out of the realm", function()
+	local C = client()
+	install(C, "Zorvah", function(env) modern(env, "Velq'Tharanix Hollowmere") end)
+	enterWorld(C, false)
+	local report = m2(C)
+	noneOf(report)
+	moduleLines((report:gsub("%[not run%] module: a refused[^\n]*", "")))
+	has(report, "PLAYER_ENTERING_WORLD: a /reload")
+	has(line(report, "GetNormalizedRealmName against GetRealmName"),
+		"= GetRealmName without spaces; apostrophe in GetRealmName yes, in the normalized one yes")
+	has(line(report, "Client.Realm: "), "without")
+	has(line(report, "connected realms"), "an apostrophe 1")
+	has(line(report, "own message on GUILD"), "IsPlayer true")
+end)
+
+it("m2: a client that answers late, raises and puts names in its errors is told of, and no name goes through", function()
+	local C = client()
+	local loaded = false
+	install(C, "Zorvah", function(env)
+		modern(env)
+		local function raise() error("no player Brannoc-Sedgewick in D:\\Data\\Pemberton\\WTF\\Account\\GRIMWALD") end
+		local realName, realFullName = env.UnitName, env.UnitFullName
+		env.UnitName = function() return loaded and realName() or "Unknown" end
+		env.UnitFullName = function() if loaded then return realFullName() end end
+		env.GetRealmName, env.GetGuildInfo, env.GetPlayerLink, env.C_Spell.GetSpellCooldown = raise, raise, raise, raise
+		env.GetGuildRosterInfo, env.C_BattleNet.GetFriendAccountInfo, env.GetAutoCompleteRealms = raise, raise, raise
+		env.C_UnitAuras.GetAuraDataByIndex, env.RegionalUniqueNamesEnabled = raise, raise
+		env.debugstack = raise
+		env.secretwrap = nil
+		env.UnitHealth = function() return 100 end      -- a client with no secret values
+	end)
+	Client.fire("PLAYER_LOGIN")
+	loaded = true
+	Client.fire("PLAYER_ENTERING_WORLD", true, false)
+	Client.advance(12)
+	local report = m2(C)
+	noneOf(report)
+	has(line(report, "UnitName: "), "UNKNOWNOBJECT")
+	has(line(report, "secret values had"), "[not run]")
+	has(line(report, "Safe.IsSecret"), "[not run]")
+	has(line(report, "GetRealmName: "), "raised:")
+	has(line(report, "names after PLAYER_ENTERING_WORLD"), "nothing came or changed")
+	-- with a realm it cannot read, Client does not say the surname: the check finds it left, and says which kind only
+	has(line(report, "the names given as the manual says"),
+		"[failed] module: the names given as the manual says are in no report made in the game: left in the report: "
+		.. "surname or realm of UnitFullName")
+	has(report, "1 failed, ")
+	local failed = 0
+	for _ in report:gmatch("\n%[failed%] module") do failed = failed + 1 end
+	eq(failed, 1)
+	command(C, "m2 text")
+	has(Client.box.text, "Quillmane", "what the module left is there to be seen, and only there")
+end)
+
+it("m2: nothing of it changes the report of M1", function()
+	local C = client()
+	local ns = install(C, "Zorvah", modern)
+	enterWorld(C, true)
+	local before = ns.report()
+	m2(C)
+	eq(ns.report(), before)
+	has(before, "== Received from others: 0 message(s), 0 not answered, 0 unreadable")
+end)
+
+it("m2: two clients see each other's message as another player's, and M1 counts nothing of it", function()
+	local A, B, a, b, pass = pair()
+	for _, C in ipairs({ A, B }) do
+		C.IsInGuild = function() return true end
+	end
+	command(B, "m2")
+	command(A, "m2")
+	pass(5)
+	local other = B.Client.box.text
+	has(line(other, "another's message on GUILD"), "IsPlayer false")
+	has(b.report(), "== Received from others: 0 message(s), 0 not answered, 0 unreadable")
+	has(a.report(), "== Received from others: 0 message(s), 0 not answered, 0 unreadable")
+	noNames(other)
+end)
+
+it("m2: a check that breaks on the client is listed, and the report still comes", function()
+	local C = client()
+	local ns = install(C, "Zorvah", modern)
+	enterWorld(C, true)
+	ns.m2.safeChecks = function() error("no player Brannoc in D:/Games/Pemberton") end
+	local report = m2(C)
+	has(line(report, "the checks of Safe ran to their end"), "[failed] module:")
+	has(report, "== Client ==")
+	has(line(report, "the names given as the manual says"), "[passed]")
+	noneOf(report)
 end)

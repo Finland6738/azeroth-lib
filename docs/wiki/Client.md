@@ -24,7 +24,7 @@ Call them with a **dot**: there is no object to make. **No function raises**, wh
 |---|---|
 | `Client.Name()` | the first name |
 | `Client.Surname()` | the surname, on a client without realms |
-| `Client.Realm()` | the realm without spaces, hyphens and apostrophes, then as the client writes it |
+| `Client.Realm()` | the realm without spaces, hyphens and apostrophes, then as `GetNormalizedRealmName` writes it (else `GetRealmName`) |
 | `Client.Guild()` | the guild's name, its realm, its realm as the client writes it; without realms the name alone |
 | `Client.PlayerKey()` | [the key](#keys) of the character |
 | `Client.GuildKey()` | [the key](#keys) of the guild |

@@ -49,7 +49,7 @@ The tests, the tools, the documents and the pictures of the repository stay out.
 ## By hand
 
 1. Download `AzerothLib-<tag>.zip` from the [releases](https://github.com/Finland6738/azeroth-lib/releases). It holds one folder,
-   `AzerothLib`, with what is listed above. While there is no release, download the
+   `AzerothLib`, with what is listed above. For what is newer than the last release, download the
    [repository](https://github.com/Finland6738/azeroth-lib) instead.
 2. Copy into `Libs/AzerothLib/` of your addon the folders of the modules you want, for example `AzerothLib-Bus-1.0`, and
    `LICENSE`.

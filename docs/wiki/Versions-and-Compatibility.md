@@ -8,7 +8,8 @@
 | World of Warcraft: Forever | not checked yet |
 | Other clients of the game | not checked yet |
 
-The check in the game is a step of milestone [M1](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M1-first-release.md).
+The check in the game is a step of the milestones [M1](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M1-first-release.md)
+(*Bus*, *Comm*, *Timers*) and [M2](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M2-client.md) (*Safe*, *Client*, *Report*).
 
 ## What a client must have
 

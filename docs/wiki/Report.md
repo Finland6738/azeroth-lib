@@ -86,6 +86,8 @@ local function names()
     add((Client.Surname()))
     local realm, written = Client.Realm()
     if realm then add(realm) add(written) end                -- else the second result is "wait" or "none"
+    local ok, spaced = pcall(GetRealmName)                   -- the realm with its spaces, which Client does not give
+    if ok then add(spaced) end
     local guild, _, guildRealm = Client.Guild()
     if guild then add(guild) add(guildRealm) end
     -- and every other character, realm and guild your addon knows: your roster, your saved data
@@ -99,6 +101,7 @@ local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon", { names = names }
   when you have no name yet.
 - A set `{ [name] = true }` works too.
 - `Name-Realm` and `Realm/Guild` are cut in their parts. Each is found in any case of its ASCII letters, also without spaces and apostrophes.
+  **Not the other way round:** a realm you give without spaces is not found where it is written with them.
   The words of a name with spaces are found on their own when they start with a capital.
 - A name is found where no letter follows it: `Anna` is found in `Anna's`, not in `Annamaria`.
 - A word written next to a name, like a surname or a realm, goes with it.

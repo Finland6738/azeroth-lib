@@ -3,7 +3,8 @@
 The test addon of AzerothLib: it checks in the game what the offline tests only show on a mock client. For the development of the
 library; never distributed. Its report holds no names of characters, realms, guilds or accounts, so it can be pasted in public.
 
-The lines to run before a release, in order: [the checklist of M1](../../../docs/checklists/M1.md).
+The lines to run before a release, in order: the checklists of [M1](../../../docs/checklists/M1.md) (*Bus*, *Comm*, *Timers*)
+and [M2](../../../docs/checklists/M2.md) (*Safe*, *Client*, *Report*).
 
 ## Build and install
 
@@ -55,8 +56,26 @@ on **both** clients: the sender's says what arrived, the receiver's what it saw.
 - `/aztest reset` forgets the results, but not the counters of Comm: a `/reload` clears those, and so does `/aztest use comm`
   after `use ace`. Nothing is saved between sessions.
 
+## Safe, Client and Report
+
+A part of its own, with its own command and its own report; the lines above do not change.
+
+| Command | What it does |
+|---|---|
+| `/aztest m2` | runs the checks of the three modules and, after 3 s, shows their report. Type it also during a fight (no window then), and again after it |
+| `/aztest m2 text` | after `/aztest m2`: a report made by the module *Report* from invented lines and your names, to **search for your names on your computer. Never paste it in public** |
+
+From the moment it loads, and without a command, it records in memory the form of what the client answers about your character, the
+events of combat and restrictions, and what is restricted then; a `/reload` forgets all of it. Its lines say `module:` when they
+check what the library promises and `client:` when they say what the client does.
+
 ## Safety
 
 It sends only when you type a command, or, after `/aztest listen`, as a short answer to a test message (at most 30 a minute).
-`/aztest listen off` stops. Of what others send, it keeps numbers only. Somebody who reads your guild's addon messages could forge
-an answer and make your report wrong; they can make the addon do nothing else.
+`/aztest listen off` stops. `/aztest m2` sends one short message, under a prefix of its own, on the addon channel of your guild
+and of your group, which nobody sees. No report holds what others send: of a test message of M1 it keeps numbers only, of a sender
+of the message of `/aztest m2` or of a link in a system message, the form (letters written as `A` and `a`). Somebody who reads your
+guild's addon messages could forge an answer and make your report wrong; they can make the addon do nothing else.
+
+For its checks it raises a few errors on purpose, which it catches itself, and during a fight it tries to show an empty, hidden
+frame of its own, which the game refuses: it may say that an action of the addon was blocked.

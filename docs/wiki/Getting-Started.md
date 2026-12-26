@@ -1,7 +1,7 @@
 # Getting started
 
 A complete small addon: it tells the guild which version of it you run, collects the versions of the others, and shows
-them. It uses *Bus* and *Comm*.
+them. It uses *Bus* and *Comm*; [below](#with-the-other-modules) the other modules join them.
 
 ## The files
 
@@ -58,6 +58,51 @@ Type `/myaddon` in the game: everybody in the guild who runs the addon, you incl
 - **`Comm:Register`** asks the client for the messages of a prefix. `onMessage` gets whole messages, whatever their length.
 - **`Comm:Send`** cuts long texts and calls the last function once, when everything has left or when it could not.
 - **`ns.bus`** belongs to your addon only. The part that receives does not need to know who is interested.
+
+## With the other modules
+
+Each module works alone; together they are a few lines. *Client* says who the player is, *Report* hides those names, *Bus* carries
+what changes, *Timers* waits for the end of combat and *Safe* asks the client. In the addon above, this bus would be `ns.bus`.
+
+```lua
+local Client = LibStub("AzerothLib-Client-1.0")
+local Safe = LibStub("AzerothLib-Safe-1.0")
+
+-- the names a report must not show (why each one: Report, "Names")
+local function names()
+    local list = {}
+    local function add(name) list[#list + 1] = name end      -- adding nil adds nothing
+    add((Client.Name()))
+    add((Client.Surname()))
+    local realm, written = Client.Realm()
+    if realm then add(realm) add(written) end
+    local ok, spaced = pcall(GetRealmName)                   -- with its spaces
+    if ok then add(spaced) end
+    local guild, _, guildRealm = Client.Guild()
+    if guild then add(guild) add(guildRealm) end
+    -- and every other player your addon knows, such as those who sent a version
+    return list
+end
+
+local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon", { names = names })
+local function onError(err) report:Error(err, debugstack and debugstack()) end
+
+local bus = LibStub("AzerothLib-Bus-1.0"):New("MyAddon", { onError = onError })
+local timers = LibStub("AzerothLib-Timers-1.0"):New("MyAddon", { onError = onError })
+
+Client.Listen(function(what, value) bus:Emit("CLIENT_CHANGED", what, value) end)
+
+bus:On("CLIENT_CHANGED", function(what, value)
+    report:Log(what .. " = " .. tostring(value))             -- a key of the player is hidden in the report
+    if what ~= "guild" then return end
+    timers:AfterCombat(function()
+        local zone = Safe.Get("GetRealZoneText")             -- nil when the client cannot say
+        report:Log("guild changed in " .. (zone or "an unknown zone"))
+    end, "guild")
+end)
+
+-- report:Text() is what you give the player to copy
+```
 
 ## Good habits
 

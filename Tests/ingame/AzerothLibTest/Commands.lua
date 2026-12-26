@@ -11,6 +11,8 @@ local HELP = {
 	"/aztest probe <where> - single pieces around 255 bytes",
 	"/aztest use comm|ace - send and receive the test messages with Comm or with AceComm-3.0",
 	"/aztest reset - forget the results",
+	"/aztest m2 - the checks of Safe, Client and Report, and the window with their report",
+	"/aztest m2 text - a report made by the module Report: to look at, not to paste",
 	"<where> is: party, guild, raid, or whisper <name>",
 }
 
@@ -31,6 +33,11 @@ function commands.check()
 end
 
 function commands.report() ns.show(ns.report()) end
+
+function commands.m2(rest)
+	if rest:lower() == "text" then return ns.m2.showText() end
+	ns.m2.run()
+end
 
 function commands.listen(rest)
 	ns.listen(rest:lower() ~= "off")

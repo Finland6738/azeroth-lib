@@ -11,4 +11,10 @@ Combat.lua
 Exchange.lua
 Report.lua
 Window.lua
+Forms.lua
+AnErrorRaisedInAFileWhoseNameIsLongEnoughForLuaToShortenItsPath.lua
+M2Safe.lua
+M2Client.lua
+M2Report.lua
+M2.lua
 Commands.lua

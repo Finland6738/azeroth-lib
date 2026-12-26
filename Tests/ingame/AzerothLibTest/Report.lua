@@ -32,6 +32,7 @@ local function versions(out)
 	parts[#parts + 1] = "LibStub " .. tostring(LibStub.minor)
 	out[#out + 1] = "Modules: " .. table.concat(parts, ", ")
 end
+ns.versions = versions   -- the report of M2 has the same first lines
 
 local function checks(out)
 	local passed, failed, missing = 0, 0, 0

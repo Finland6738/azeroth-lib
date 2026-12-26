@@ -45,3 +45,26 @@ it("the addon of Getting started shows the version of everybody in the guild", f
 	Client.advance(1)
 	eq(table.concat(shown, "; "), "Ann has version 2.0; Me has version 1.2.0")
 end)
+
+it("the names of the Report manual hide a realm however it is written", function()
+	for _, name in ipairs({ "Bus", "Timers", "Safe", "Client", "Report" }) do
+		load(("AzerothLib-%s-1.0/AzerothLib-%s-1.0.lua"):format(name, name))
+	end
+	local E = getfenv(LibStub.GetLibrary)
+	E.UnitName = function() return "Zorvah" end
+	E.UnitFullName = function() return "Zorvah", "Velq'TharanixHollowmere" end
+	E.GetNormalizedRealmName = function() return "Velq'TharanixHollowmere" end
+	E.GetRealmName = function() return "Velq'Tharanix Hollowmere" end
+	E.IsInGuild = function() return false end
+	for _, page in ipairs({ "docs/wiki/Getting-Started.md", "docs/wiki/Report.md" }) do
+		local code
+		for _, example in ipairs(examples(page)) do
+			if example:find("function names()", 1, true) then code = example end
+		end
+		eq(code ~= nil, true, page .. " gives a names function")
+		local chunk = setfenv(assert(loadstring(code .. "\nreturn report", "@" .. page)), E)
+		local clean = chunk("MyAddon", {}):Clean("Zorvah of Velq'Tharanix Hollowmere, or Velq'TharanixHollowmere")
+		eq(clean:find("Hollowmere", 1, true), nil, page .. ": " .. clean)
+		eq(clean:find("Zorvah", 1, true), nil, page .. ": " .. clean)
+	end
+end)
