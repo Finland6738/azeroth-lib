@@ -21,6 +21,15 @@ It prints the folder it built, `build/AzerothLibTest`. Copy that folder into `In
 python tools/build_test_addon.py <path to Interface/AddOns>
 ```
 
+The TOC files of the addon name the interface of WoW Forever. **For another client, retail or Classic, give its number**, or
+that client calls the addon out of date. In its game, `/dump select(4, GetBuildInfo())` prints it; then:
+
+```
+python tools/build_test_addon.py --interface <number> <path to Interface/AddOns>
+```
+
+The number goes into the built copy only, next to that of Forever. It changes with the patches of the game.
+
 Then start the game, or `/reload` if it runs. The chat says `AzLibTest: loaded: /aztest`. For the checks with two clients, install
 it on both.
 

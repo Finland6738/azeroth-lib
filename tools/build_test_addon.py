@@ -1,13 +1,18 @@
 """Builds the folder of the test addon, ready for the game.
 
-Usage: python tools/build_test_addon.py [destination]
-Without an argument the folder is build/AzerothLibTest, which git ignores. With one, such as the Interface/AddOns folder
+Usage: python tools/build_test_addon.py [--interface <number>] [destination]
+Without a destination the folder is build/AzerothLibTest, which git ignores. With one, such as the Interface/AddOns folder
 of a client, it is <destination>/AzerothLibTest. Files are written over, nothing is deleted.
 It holds the addon of Tests/ingame/AzerothLibTest, the modules and the Ace3 files the tests use (read from the
 folder in AZLIB_ACE3, or from Tests/.libs, where they are downloaded the first time).
+
+The TOC files of the source name the interface of WoW Forever only. A client that is not Forever loads the addon when the
+TOC names its own number too: --interface adds it to the TOC files of the folder it builds, never to the source. In the
+game of that client, /dump select(4, GetBuildInfo()) says the number.
 """
 import importlib.util
 import os
+import re
 import shutil
 import sys
 
@@ -24,7 +29,25 @@ def tests():
     return module
 
 
-def build(ace3, ace3_files, destination):
+def add_interface(toc, number):
+    """Writes number after those of the "## Interface" line of toc, unless it is there."""
+    with open(toc, encoding="utf-8", newline="") as f:
+        text = f.read()
+
+    def more(line):
+        numbers = [n.strip() for n in line.group(2).split(",") if n.strip()]
+        if number not in numbers:
+            numbers.append(number)
+        return line.group(1) + ", ".join(numbers)
+
+    text, found = re.subn(r"(?m)^(## Interface: *)([0-9, ]+)", more, text)
+    if not found:
+        sys.exit(f"No line of the interface in {toc}")
+    with open(toc, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+
+
+def build(ace3, ace3_files, destination, interface=None):
     """Writes destination/AzerothLibTest and returns its path."""
     folder = os.path.join(destination, NAME)
     copies = [(os.path.join(SOURCE, name), name) for name in os.listdir(SOURCE)]
@@ -38,18 +61,35 @@ def build(ace3, ace3_files, destination):
         target = os.path.join(folder, name)
         os.makedirs(os.path.dirname(target), exist_ok=True)
         shutil.copyfile(source, target)
+        if interface and name.endswith(".toc"):
+            add_interface(target, interface)
     return folder
 
 
-def main(argv):
-    if len(argv) > 1:
+def arguments(argv):
+    """The destination and the number of --interface, each None when not given."""
+    rest, interface = list(argv), None
+    if "--interface" in rest:
+        at = rest.index("--interface")
+        interface = rest[at + 1] if at + 1 < len(rest) else ""
+        if not re.fullmatch("[0-9]{5,6}", interface):
+            sys.exit(f'--interface takes the number of the client, 5 or 6 digits such as 120107, not "{interface}". '
+                     "In the game: /dump select(4, GetBuildInfo())")
+        del rest[at:at + 2]
+    if len(rest) > 1 or (rest and rest[0].startswith("-")):
         sys.exit(__doc__)
-    if argv and not os.path.isdir(argv[0]):
-        sys.exit(f"No such folder: {argv[0]}")
+    return (rest[0] if rest else None), interface
+
+
+def main(argv):
+    destination, interface = arguments(argv)
+    if destination is not None and not os.path.isdir(destination):
+        sys.exit(f"No such folder: {destination}")
     run_tests = tests()
-    folder = build(run_tests.ace3_folder(), run_tests.ACE3_FILES, argv[0] if argv else os.path.join(ROOT, "build"))
-    print(f"Built: {os.path.abspath(folder)}")
-    if not argv:
+    folder = build(run_tests.ace3_folder(), run_tests.ACE3_FILES,
+                   destination if destination is not None else os.path.join(ROOT, "build"), interface)
+    print(f"Built: {os.path.abspath(folder)}" + (f" (interface {interface} added)" if interface else ""))
+    if destination is None:
         print("Copy this folder into Interface/AddOns of the game client, or name that folder as the argument.")
     return 0
 

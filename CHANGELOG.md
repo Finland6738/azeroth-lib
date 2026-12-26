@@ -14,7 +14,7 @@
 - AzerothLib-Comm-1.0: a message that waits can be cancelled (`Cancel`, with the handle `Send` returns) or replaced by a newer one with the same `key`; results `"cancelled"` and `"replaced"`, with their counters.
 - AzerothLib-Timers-1.0: calls after a delay (`After`, `Within`) and repeated (`Every`), and work kept until combat ends (`AfterCombat`), with keys and a handle that can always be cancelled.
 - A test addon for the game (`Tests/ingame/AzerothLibTest`, built by `tools/build_test_addon.py`): the checks of one client and of two, with a report to copy. Never distributed; not run in the game yet.
-- The test addon checks *Safe*, *Client* and *Report* too (`/aztest m2`), in a report of its own that holds no names; the lines to run in the game are in `docs/checklists/M2.md`. Not run in the game yet.
+- The test addon checks *Safe*, *Client* and *Report* too (`/aztest m2`), in a report of its own that holds no names; the lines to run in the game are in `docs/checklists/M2.md`. To run it on retail or Classic, `tools/build_test_addon.py --interface <number>` adds that client's interface to the built copy. Not run in the game yet.
 - Manual: *Getting started* shows the modules working together; the names example of *Report* also hides a realm written with its spaces.
 - Releases: a pushed tag `v*` makes a GitHub release with a zip of the modules and the licence; a tag with `-alpha`, `-beta` or `-rc` makes a pre-release. An addon that embeds the repository with the BigWigs packager gets the same files; `tools/release.py` checks it on every pull request.
 - Documentation: the manual in `docs/wiki`, published to the GitHub wiki, and the roadmap with one file for each milestone.

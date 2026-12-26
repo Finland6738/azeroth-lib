@@ -1,6 +1,7 @@
 """Offline tests of AzerothLib: the libraries run in Lua 5.1 (through lupa) on a small mock client.
 
 Usage: python -X utf8 Tests/run_tests.py [filter]     filter: only the tests whose "file > test" holds this text
+The tests are those of Tests/test_*.lua and, for the tools written in Python, the functions test_* of Tests/test_*.py.
 ChatThrottleLib and AceComm-3.0 are the real ones, of the tag the addons pin. They are read from the folder named by
 AZLIB_ACE3, or from Tests/.libs/<tag>, where they are downloaded the first time. ACE3_TAG below is the one place that
 names the version: tools/check_docs.py fails when a document names another.
@@ -13,6 +14,7 @@ import os
 import sys
 import tempfile
 import time
+import traceback
 import urllib.error
 import urllib.request
 
@@ -70,6 +72,27 @@ def build_test_addon(ace3, destination):
     module.build(ace3, ACE3_FILES, destination)
 
 
+def python_tests(ace3, only):
+    """The tests of the tools, in Tests/test_*.py: each function test_... gets the folder of Ace3."""
+    passed = failed = 0
+    for name in sorted(os.listdir(HERE)):
+        if not (name.startswith("test_") and name.endswith(".py")):
+            continue
+        spec = importlib.util.spec_from_file_location("azlib_" + name[:-3], os.path.join(HERE, name))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for test, fn in list(vars(module).items()):
+            if test.startswith("test_") and only in f"{name} > {test}":
+                try:
+                    fn(ace3)
+                    passed += 1
+                except (Exception, SystemExit):
+                    failed += 1
+                    print(f"FAIL {name} > {test}")
+                    traceback.print_exc(file=sys.stdout)
+    return passed, failed
+
+
 def main(argv):
     try:
         from lupa import lua51
@@ -102,7 +125,10 @@ def run(lua51, ace3, built, argv):
     tests = [n for n in sorted(os.listdir(HERE)) if n.startswith("test_") and n.endswith(".lua")]
     load = lua.eval(b"function(src, name) return assert(loadstring(src, name)) end")
     harness = load(read_file(b"Tests/harness.lua"), b"@Tests/harness.lua")
-    passed, failed = harness(read_file, log, lua.table_from([t.encode() for t in tests]), (argv[0] if argv else "").encode())
+    only = argv[0] if argv else ""
+    passed, failed = harness(read_file, log, lua.table_from([t.encode() for t in tests]), only.encode())
+    more_passed, more_failed = python_tests(ace3, only)
+    passed, failed = passed + more_passed, failed + more_failed
     print(f"{passed} passed, {failed} failed")
     return 1 if failed or not passed else 0
 
