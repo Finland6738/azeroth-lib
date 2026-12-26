@@ -1,6 +1,6 @@
 # 0001. Independent modules next to Ace3
 
-- Status: Accepted
+- Status: Accepted; point 3 amended by [ADR 0004](0004-small-modules-for-the-behaviour-of-the-client.md) (2026-12-26: small modules for the behaviour of the client may enter)
 - Date: 2026-12-15
 
 ## Context
