@@ -16,6 +16,7 @@ The check in the game is a step of milestone [M1](https://github.com/Finland6738
 |---|---|
 | Bus | `xpcall` that passes arguments on; `geterrorhandler`; `debugprofilestop`, only for the option `onMeasure` |
 | Comm | the same, with `CreateFrame`, `GetTime`, `Ambiguate`, `C_Timer.After`, `C_ChatInfo.RegisterAddonMessagePrefix` and the event `CHAT_MSG_ADDON` |
+| Timers | `geterrorhandler`; for timers `C_Timer.NewTimer` or `C_Timer.After`, and `GetTime`; for the end of combat `CreateFrame`, `InCombatLockdown` and the events `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ENTERING_WORLD`; `debugprofilestop`, only for `onMeasure`. It loads without any of them |
 
 No module depends on an interface number.
 

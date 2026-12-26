@@ -1,7 +1,7 @@
 # Getting started
 
 A complete small addon: it tells the guild which version of it you run, collects the versions of the others, and shows
-them. It uses both modules.
+them. It uses *Bus* and *Comm*.
 
 ## The files
 
@@ -66,4 +66,4 @@ Type `/myaddon` in the game: everybody in the guild who runs the addon, you incl
 - **Give listeners an owner** when they belong to a window or a feature that can be turned off, and remove them together with
   [[OffOwner|Bus#owners]].
 
-Next: every function of [[Bus|Bus]] and [[Comm|Comm]].
+Next: every function of [[Bus|Bus]], [[Comm|Comm]] and [[Timers|Timers]].

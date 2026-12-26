@@ -41,6 +41,7 @@ Load the modules after the libraries they need and before your own files. In the
 	<Script file="Libs\ChatThrottleLib\ChatThrottleLib.lua"/>
 	<Include file="Libs\AzerothLib\AzerothLib-Bus-1.0\AzerothLib-Bus-1.0.xml"/>
 	<Include file="Libs\AzerothLib\AzerothLib-Comm-1.0\AzerothLib-Comm-1.0.xml"/>
+	<Include file="Libs\AzerothLib\AzerothLib-Timers-1.0\AzerothLib-Timers-1.0.xml"/>
 </Ui>
 ```
 

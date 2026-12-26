@@ -5,10 +5,10 @@ This page is the short version and the rules every step follows. **The developme
 
 ## Where things stand (2026-12-26)
 
-- **Built:** M0, the modules *Bus* and *Comm* with their offline tests. Nothing is released and nothing has run in the
+- **Built:** M0, and the modules *Bus*, *Comm* and *Timers* with their offline tests. Nothing is released and nothing has run in the
   game client yet.
-- **Next:** M1, the first release, `v0.1.0`, with *Bus* and *Comm* completed and the new module *Timers*. In the owner's addons, the
-  urgent corrections F0.
+- **Next:** the rest of M1, the first release, `v0.1.0`: the test addon, the package, the first addon that embeds the library, the
+  check in the game. In the owner's addons, the urgent corrections F0.
 - **Proposed:** M2 to M5, the other modules, and M6, `v1.0.0`; K1 to K3, the kit of the owner's addons. Their order and content may
   change until they start.
 

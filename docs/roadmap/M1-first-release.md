@@ -6,7 +6,7 @@ the real client, and other developers can embed a fixed version.
 **Exit criterion:** in the game, two long messages of different priorities sent together arrive whole on another client;
 an addon embeds the library from a tag; `v0.1.0` is out.
 
-*State (2026-12-26): started. M1.1 and M1.2 are built and pass the offline tests; nothing has run in the game yet.*
+*State (2026-12-26): started. M1.1, M1.2 and M1.3 are built and pass the offline tests; nothing has run in the game yet.*
 
 **Why three modules:** after the first release names and functions are kept, so what *Bus* and *Comm* miss goes in now. *Timers*
 joins them because every addon needs it and the client's own handle is not safe to rely on
@@ -34,9 +34,9 @@ joins them because every addon needs it and the client's own handle is not safe 
 - Scope: `AzerothLib-Timers-1.0`: after a delay, every so often, the same key replaces the waiting call, and work kept until combat
   ends. The handle is a table of the library: it can always be cancelled, whatever the client returns.
 - Done when:
-  - [ ] An ADR says what the module promises, with the source of each fact about the client.
-  - [ ] Tests run on a mock client whose handle is not a table, and on one with no timers at all.
-  - [ ] A callback that raises stops neither its own repetition nor the other timers.
+  - [x] An ADR says what the module promises, with the source of each fact about the client ([ADR 0005](../adr/0005-timers-with-a-handle-of-the-library.md)).
+  - [x] Tests run on a mock client whose handle is not a table, and on one with no timers at all.
+  - [x] A callback that raises stops neither its own repetition nor the other timers.
 
 ### M1.4 — The test addon
 - Branch: `step/m1-4-test-addon`

@@ -7,6 +7,7 @@
 **Modules**
 - [[Bus|Bus]]
 - [[Comm|Comm]]
+- [[Timers|Timers]]
 
 **Reference**
 - [[Versions and Compatibility|Versions-and-Compatibility]]

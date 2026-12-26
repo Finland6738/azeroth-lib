@@ -6,6 +6,9 @@
 --   loadAce()               the real AceComm-3.0 (ChatThrottleLib and LibStub are always loaded)
 --   Client.advance(s)       lets s seconds pass: timers, OnUpdate, messages of the server
 --   Client.hear(prefix, text, dist, sender)      a message from somebody else
+--   Client.fire(event, ...) an event of the game
+--   Client.lockdown         what InCombatLockdown answers
+--   Client.stubborn         true: the handles of C_Timer.NewTimer raise when they are cancelled
 --   Client.sent             what the server accepted: { prefix, text, dist, target }
 --   Client.answer           fn(n, prefix, text) -> result code of the n-th call (nil: accepted)
 --   Client.errors           what reached the game's error handler (a test that leaves any there fails)
@@ -17,7 +20,7 @@ local function newClient()
 	local E = {}
 	for name, value in pairs(getfenv(0)) do E[name] = value end
 	E._G = E
-	local Client = { time = 1000, sent = {}, errors = {}, calls = 0, inbox = {}, frames = {}, timers = {}, registered = {} }
+	local Client = { time = 1000, sent = {}, errors = {}, calls = 0, inbox = {}, frames = {}, timers = {}, registered = {}, lockdown = false }
 	E.Client = Client
 
 	E.strsub, E.strlen, E.strmatch, E.strlower, E.format = string.sub, string.len, string.match, string.lower, string.format
@@ -53,7 +56,24 @@ local function newClient()
 		Client.frames[#Client.frames + 1] = frame
 		return frame
 	end
-	E.C_Timer = { After = function(seconds, fn) Client.timers[#Client.timers + 1] = { at = Client.time + seconds, fn = fn } end }
+	local function addTimer(seconds, fn)
+		local timer = { at = Client.time + seconds, fn = fn }
+		Client.timers[#Client.timers + 1] = timer
+		return timer
+	end
+	E.C_Timer = {
+		After = function(seconds, fn) addTimer(seconds, fn) end,
+		-- a userdata and not a table, as on WoW Forever (docs/adr/0005)
+		NewTimer = function(seconds, fn)
+			local timer, handle = addTimer(seconds, fn), newproxy(true)
+			getmetatable(handle).__index = { Cancel = function()
+				if Client.stubborn then error("this timer cannot be cancelled") end
+				timer.off = true
+			end }
+			return handle
+		end,
+	}
+	E.InCombatLockdown = function() return Client.lockdown end
 	E.SendChatMessage, E.BNSendGameData = function() end, function() end
 	E.Enum = { SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, NotInGroup = 5, ChannelThrottle = 8, GeneralError = 9 } }
 	E.C_ChatInfo = {
@@ -71,20 +91,20 @@ local function newClient()
 		SendAddonMessageLogged = function() return 0 end,
 	}
 
-	local function fire(event, ...)
+	function Client.fire(event, ...)
 		for _, frame in ipairs(Client.frames) do
 			if frame.events[event] then frame.scripts.OnEvent(frame, event, ...) end
 		end
 	end
 	function Client.hear(prefix, text, dist, sender)
-		if Client.registered[prefix] then fire("CHAT_MSG_ADDON", prefix, text, dist, sender) end
+		if Client.registered[prefix] then Client.fire("CHAT_MSG_ADDON", prefix, text, dist, sender) end
 	end
 	function Client.advance(seconds)
 		for _ = 1, math.floor(seconds / 0.1 + 0.5) do
 			Client.time = Client.time + 0.1
 			for i = #Client.timers, 1, -1 do
 				local timer = Client.timers[i]
-				if timer.at <= Client.time then table.remove(Client.timers, i) timer.fn() end
+				if timer.at <= Client.time then table.remove(Client.timers, i) if not timer.off then timer.fn() end end
 			end
 			for _, frame in ipairs(Client.frames) do
 				if frame.shown and frame.scripts.OnUpdate then frame.scripts.OnUpdate(frame, 0.1) end

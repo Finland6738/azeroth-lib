@@ -26,8 +26,9 @@ and does not replace it.
 |---|---|---|
 | **[AzerothLib-Bus-1.0](docs/wiki/Bus.md)** | Events between the parts of one addon: an error in one listener does not stop the others, and the listeners of a window go away together | LibStub |
 | **[AzerothLib-Comm-1.0](docs/wiki/Comm.md)** | Long addon messages that do not break each other, with limits on what others can make you store. Understands AceComm-3.0 and is understood by it | LibStub, ChatThrottleLib |
+| **[AzerothLib-Timers-1.0](docs/wiki/Timers.md)** | Delayed and repeated calls that can always be cancelled, a key that replaces the call that waits, and work kept until combat ends | LibStub |
 
-Next on the [roadmap](ROADMAP.md): timers that can always be stopped, safe calls to the client, saved variables with migrations.
+Next on the [roadmap](ROADMAP.md): safe calls to the client, saved variables with migrations.
 
 ## Quick start
 
@@ -38,6 +39,10 @@ local addonName, ns = ...
 ns.bus = LibStub("AzerothLib-Bus-1.0"):New(addonName)
 ns.bus:On("BAGS_CHANGED", function(bag, count) print(bag, count) end)
 ns.bus:Emit("BAGS_CHANGED", 0, 16)
+
+-- one redraw for a burst of changes
+local timers = LibStub("AzerothLib-Timers-1.0"):New(addonName)
+timers:Within(0.2, function() print("draw the bags") end, "redraw")
 
 -- long messages to other players
 local Comm = LibStub("AzerothLib-Comm-1.0")
@@ -59,7 +64,7 @@ they can make you keep in memory. [The comparison](docs/wiki/Comm.md#comm-or-ace
 
 The [wiki](https://github.com/Finland6738/azeroth-lib/wiki) is the manual; its source is [docs/wiki](docs/wiki/Home.md):
 [Installation](docs/wiki/Installation.md) · [Getting started](docs/wiki/Getting-Started.md) · [Bus](docs/wiki/Bus.md) ·
-[Comm](docs/wiki/Comm.md) · [Versions and Compatibility](docs/wiki/Versions-and-Compatibility.md) ·
+[Comm](docs/wiki/Comm.md) · [Timers](docs/wiki/Timers.md) · [Versions and Compatibility](docs/wiki/Versions-and-Compatibility.md) ·
 [Troubleshooting](docs/wiki/Troubleshooting.md) ·
 [Reporting bugs](docs/wiki/Reporting-Bugs-and-Feedback.md) · [About](docs/wiki/About.md)
 

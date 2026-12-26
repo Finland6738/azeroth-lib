@@ -1,6 +1,6 @@
 # 0004. Small modules for the behaviour of the client
 
-- Status: Accepted (the owner's decision; no module is built yet). Amends point 3 of [ADR 0001](0001-independent-modules-next-to-ace3.md)
+- Status: Accepted (the owner's decision; the first module is in [ADR 0005](0005-timers-with-a-handle-of-the-library.md)). Amends point 3 of [ADR 0001](0001-independent-modules-next-to-ace3.md)
 - Date: 2026-12-26
 
 ## Context

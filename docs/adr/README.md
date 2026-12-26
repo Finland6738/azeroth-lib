@@ -8,4 +8,5 @@ rewritten: a new one replaces it, and the old one says so.
 | [0001](0001-independent-modules-next-to-ace3.md) | Independent modules next to Ace3, in the wire format of AceComm-3.0 | accepted (point 3 amended by 0004) |
 | [0002](0002-github-wiki-generated-from-docs-wiki.md) | The GitHub wiki is generated from `docs/wiki` | accepted |
 | [0003](0003-one-library-for-everybody-one-kit-for-the-owners-addons.md) | One library for everybody, one kit for the owner's addons | accepted (the kit does not exist yet) |
-| [0004](0004-small-modules-for-the-behaviour-of-the-client.md) | Small modules for the behaviour of the client (amends point 3 of 0001) | accepted (no module built yet) |
+| [0004](0004-small-modules-for-the-behaviour-of-the-client.md) | Small modules for the behaviour of the client (amends point 3 of 0001) | accepted (first module: 0005) |
+| [0005](0005-timers-with-a-handle-of-the-library.md) | Timers with a handle of the library | accepted (built, not yet checked in the game) |

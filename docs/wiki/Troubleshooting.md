@@ -11,5 +11,7 @@
 | Messages do not arrive, and `done` gets `0` | the other client does not have the prefix registered, or your check refuses the text | call `Comm:Stats(prefix)` on the other client: look at `received`, `expired`, `oversize` |
 | A listener of the bus does not run | `On` returned `false`, or `accept` holds the event back | look at `bus:DebugLines()` |
 | A listener fails and only the first error is shown | the same text goes to the game once | `bus.errorCount` and `bus.errors` have the others |
+| A call set with a key never runs | each `After` with that key starts the wait again | use [Within](https://github.com/Finland6738/azeroth-lib/wiki/Timers#one-call-for-many) |
+| `After` or `Every` returns `nil` | the client has no timers | run the function at once, or do without |
 
 Still stuck? [[Reporting Bugs and Feedback|Reporting-Bugs-and-Feedback]].
