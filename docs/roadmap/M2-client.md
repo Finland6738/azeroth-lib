@@ -6,10 +6,11 @@ the author of an addon an error report that can be posted in public (*Report*).
 **Exit criterion:** an addon using the three reads the client with no Lua error on every client checked, and always learns why
 an answer is missing; its error report names no account, path, character or realm.
 
-*State (2026-12-26): proposed. Nothing built.*
+*State (2026-12-26): started. The specification of Safe (M2.1) is [ADR 0006](../adr/0006-safe-calls-with-a-state.md); nothing is
+built yet.*
 
 **Why:** the clients of the game do not have the same functions, and the newest ones return *secret values* that raise an
-error when compared or joined. All six addons compared wrap this again, and the same fact about the client was fixed in one and
+error when compared. All six addons compared wrap this again, and the same fact about the client was fixed in one and
 not in another.
 
 ### M2.1 — Safe: specification
@@ -22,12 +23,16 @@ not in another.
   - whether the question "is it readable" gives back the value or yes and no;
   - what is assumed when the check for secrets itself fails.
 - Done when:
-  - [ ] An ADR says what the module promises and what it leaves to the addon. **No list of client functions** goes in.
+  - [x] An ADR says what the module promises and what it leaves to the addon
+    ([ADR 0006](../adr/0006-safe-calls-with-a-state.md)). **No list of client functions** goes in.
 
 ### M2.2 — Safe: the module
 - Branch: `step/m2-2-safe`
 - Depends on: M2.1
+- Scope: the seven functions of [ADR 0006](../adr/0006-safe-calls-with-a-state.md): `Find`, `Call`, `Get`, `IsSecret`, `Value`,
+  `Field`, `Copy`.
 - Done when:
+  - [ ] The tests listed in the ADR are written and pass, and the manual has the page of *Safe*.
   - [ ] Tests cover a missing function, a missing table on the path, an error, a secret among several results, `nil` in the middle
     and at the end of the results.
   - [ ] No function of the module raises, whatever it is given.
@@ -49,6 +54,7 @@ not in another.
   short log, and a report made of sections the addon adds. It shows no window: the text goes to the addon.
 - Done when:
   - [ ] Tests try every form of path the client writes, `WTF\Account\<name>` included, and none leaves a name.
+  - [ ] An error whose text is secret is counted, and its text is neither read nor kept.
   - [ ] The module does not replace the game's error handler.
 
 ### M2.5 — Manual and check in the game
@@ -56,6 +62,8 @@ not in another.
 - Depends on: M2.2 to M2.4
 - Done when:
   - [ ] The checks, added to the test addon, ran on at least two different clients of the game.
+  - [ ] The facts marked *not yet* in [ADR 0006](../adr/0006-safe-calls-with-a-state.md) were tried on a client that gives
+    secret values, `pcall` and `select` first.
 
 ### M2.6 — Adoption
 - Branch: one for each addon, in its repository
