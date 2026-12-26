@@ -27,7 +27,7 @@
 --     that falls behind runs once and not many times in a row;
 --   * a callback that raises stops neither its own repetition nor anything else; each distinct error text goes once to
 --     the game's error handler (never with quietErrors).
-local MAJOR, MINOR = "AzerothLib-Timers-1.0", 1
+local MAJOR, MINOR = "AzerothLib-Timers-1.0", 2
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -168,7 +168,23 @@ local function check(where, seconds, fn, key)
 	end
 end
 
-local function now() return GetTime and GetTime() or nil end
+-- What a function of the client answers: true and the answer, or false when it raises, when the answer is secret or when
+-- the client cannot say whether it is. It never raises.
+local function ask(fn)
+	local ok, answer = pcall(fn)
+	if ok and issecretvalue then
+		local told, secret = pcall(issecretvalue, answer)
+		ok = told and not secret
+	end
+	return ok, answer
+end
+
+-- the client's clock, or nil when it has none or does not say
+local function now()
+	if type(GetTime) ~= "function" then return nil end
+	local ok, time = ask(GetTime)
+	if ok then return time end
+end
 
 -- Asks the client for one call of handle.wake. True when the client did not refuse: what it returns says nothing, and
 -- taking a userdata for "no timer" once started a new ticker at every pass.
@@ -240,8 +256,8 @@ end
 -- true, false, or nil when the client does not say
 local function lockdown()
 	if type(InCombatLockdown) ~= "function" then return nil end
-	local ok, answer = pcall(InCombatLockdown)
-	if not ok or (issecretvalue and issecretvalue(answer)) then return nil end
+	local ok, answer = ask(InCombatLockdown)
+	if not ok then return nil end
 	return answer and true or false
 end
 

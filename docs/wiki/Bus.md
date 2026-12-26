@@ -146,6 +146,19 @@ later is known from then on.
 - **`Emit` makes no tables**, so it is fit for events that come often.
 - **`Emit` waits.** The listeners run before it returns, in the same frame. Only `EmitPaced` can take longer.
 
+## Tests outside the game
+
+The client's `xpcall` passes the arguments on to the function. That of plain Lua 5.1 drops them, so your listeners would get
+none. Give your mock client one that passes them, before it loads the module (*Comm* needs it too):
+
+```lua
+local plain = xpcall
+function xpcall(fn, handler, ...)
+    local n, args = select("#", ...), { ... }
+    return plain(function() return fn(unpack(args, 1, n)) end, handler)
+end
+```
+
 ## If your addon already has a bus
 
 Most addons have a small one. Before you replace it, look at these points:

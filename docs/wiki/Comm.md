@@ -24,7 +24,7 @@ end)
 | `Comm:Send(prefix, text, dist [, target [, prio [, done [, key]]]])` | sends; the prefix must be registered first. `done(result)` runs once. Returns a handle for `Cancel` |
 | `Comm:Cancel(handle)` | withdraws a message that [waits](#messages-that-wait). Returns `true`, or `false` when it is too late |
 | `Comm:Stats(prefix)` | a table with the [counters](#counters) of a prefix |
-| `Comm.Frame(text, limit)` | the pieces of a text, for your tests (called with a dot) |
+| `Comm.Frame(text, limit)` | the pieces of a text, for [a queue of yours](#if-your-addon-already-has-a-send-queue) or your tests (called with a dot). `limit` is the `wireLimit` of the prefix |
 
 - `dist` and `target` are those of the game's `SendAddonMessage`: `"GUILD"`, `"PARTY"`, `"RAID"`, `"WHISPER"` with a name…
 - `prio` is `"ALERT"`, `"NORMAL"` (used when missing) or `"BULK"`, the priorities of ChatThrottleLib.
@@ -43,6 +43,9 @@ end)
 | `"taken"` | the prefix is already registered with Comm, by you or by another addon |
 | `"client"` | this client cannot register prefixes |
 
+Do not ignore a `false`. `Send` raises an error for a prefix that Comm does not have, so after `"prefix"` or `"client"` it raises
+at every message. After `"taken"` it does not raise: your messages leave, but what arrives goes to the handler registered first.
+
 ### Results of Send
 
 | Result | Meaning |
@@ -51,7 +54,7 @@ end)
 | another number | the first refusal of the client, a value of `Enum.SendAddonMessageResult` |
 | `"nolib"` | ChatThrottleLib is not loaded |
 | `"error: …"` | ChatThrottleLib raised an error |
-| `"stalled"` | no answer for 120 seconds |
+| `"stalled"` | ChatThrottleLib answered nothing about it for 120 to 135 seconds. It may still send it later |
 | `"replaced"` | a newer message with the same key took its place: it did not leave |
 | `"cancelled"` | you called `Cancel` while it waited: it did not leave |
 
@@ -121,6 +124,9 @@ gets `"replaced"`. The key is any text you choose; messages without a key never 
 
 Set `maxBytes` near the longest message your addon really sends: it is what a stranger can make you keep in memory.
 
+Set `maxStreams` to the long messages that can be arriving together: one for each sender and distribution. A raid of 40 that
+answers on two distributions makes 80, more than 64. Each unfinished one can hold up to `maxBytes`.
+
 ### Counters
 
 `sent` and `refused` count your messages, `waited` those that had to wait for another one, `replaced` and `cancelled`
@@ -175,3 +181,18 @@ Use AceComm-3.0 if your messages are short, or if they all have one priority: yo
   the copies of its own prefixes, and touches nothing else.
 - **No checksum.** If a piece is lost on the way, a wrong text may come out, as with AceComm. Check what you receive.
 - **Secret values** are ignored on clients that have them.
+
+## If your addon already has a send queue
+
+Keep it, and put Comm below it: Comm cuts, hands over to ChatThrottleLib, tells the result and puts together what arrives.
+Look at these points:
+
+- **Give Comm a message only when it may leave.** One that waits in Comm leaves when its turn comes: your lockdown, the
+  lifetime of your messages and a queue you save do not reach it. So keep "one long message at a time for each destination" in
+  your own queue. `#Comm.Frame(text, limit) > 1` says that a text is long; `limit` is the `wireLimit` of your prefix, the option
+  of `Register` or else 255 minus the length of the prefix. A message of one piece without a key never waits in Comm.
+- **A key belongs to one prefix, distribution and target**, not to the whole addon. If a key of yours lets a message to a player
+  replace one to the guild, keep it in your queue and give Comm none.
+- **A refusal is known only when the whole message has been answered**, when `done` runs. If you send a refused message again
+  and your messages must stay in order, hold the later ones of its priority to its destination until then: ChatThrottleLib
+  would send them before your new try.

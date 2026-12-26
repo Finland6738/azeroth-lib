@@ -6,8 +6,8 @@ the real client, and other developers can embed a fixed version.
 **Exit criterion:** in the game, two long messages of different priorities sent together arrive whole on another client;
 an addon embeds the library from a tag; `v0.1.0` is out.
 
-*State (2026-12-26): started. M1.1 to M1.5 are merged and pass the offline tests, and the pre-release `v0.1.0-beta.1` for M1.6 is
-out. M1.6 has not started. `v0.1.0` is not released and nothing has run in the game yet.*
+*State (2026-12-26): M1.1 to M1.6 are done and pass the offline tests. Left are the owner's check in the game (M1.7) and the
+release (M1.R), after which the first addon moves from the tag `v0.1.0-beta.1` to `v0.1.0`. Nothing has run in the game yet.*
 
 **Why three modules:** after the first release names and functions are kept, so what *Bus* and *Comm* miss goes in now. *Timers*
 joins them because every addon needs it and the client's own handle is not safe to rely on
@@ -62,7 +62,10 @@ joins them because every addon needs it and the client's own handle is not safe 
 - Scope: Finland Dragon Credit Points replaces its bus, its timers and the lower part of its sending code
   ([adoption](adoption.md)). What was hard or unclear goes into the manual, or changes the module while that is still free.
 - Done when:
-  - [ ] The addon's own tests pass, and its old version and the new one still understand each other.
+  - [x] The addon's own tests pass, and its old version and the new one still understand each other. Commit `edf145f` of the
+    addon ([pull request 238](https://github.com/Finland6738/finland-dragon-credit-points/pull/238)): 1801 tests, and the two
+    versions understand each other with the real transport of 1.0.5. Not in a release of the addon yet, and not seen in the game.
+    What it found in the library went into *Comm* and *Timers* (`MINOR` 2) and into the manual.
 
 ### M1.7 — The check with two clients
 - Branch: `step/m1-7-ingame-check`

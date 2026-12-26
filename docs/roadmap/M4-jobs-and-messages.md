@@ -31,6 +31,8 @@ why the module is not needed.
   a limit to the queue, a pause between messages of a channel and a rate for each kind, a condition that holds it (lockdown,
   encounter, no group), a new try after a refusal, what is saved at logout and what is dropped at login. A limit on what one sender
   can make an addon decode. The module gets its sending function from the addon: it works with *Comm* and without it.
+- To decide: a function that *Comm* calls at each answered piece, `(refused)`. A queue learns of a refusal only when the whole
+  message is answered; the first addon does without it, and an optional argument can be added later without breaking anybody.
 - Done when:
   - [ ] An ADR says what belongs to *Comm*, to *Outbox* and to the addon.
 

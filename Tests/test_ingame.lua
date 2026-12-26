@@ -196,7 +196,7 @@ it("the checks of one client all pass on a client as the ADR says, and the fight
 	local n = lineCount(ns)
 	has(report, "== Checks of this client: " .. n .. " passed, 0 failed, 7 not run ==")
 	has(report, "Client: 1.60.1, build 70170")
-	has(report, "AzerothLib-Comm-1.0 1")
+	has(report, "AzerothLib-Comm-1.0 " .. select(2, C.LibStub:GetLibrary("AzerothLib-Comm-1.0")))
 	has(report, "C_Timer.NewTimer returns a userdata: userdata")
 	has(report, "fight something")
 	eq(Client.box.text, report, "the window opens with the report")

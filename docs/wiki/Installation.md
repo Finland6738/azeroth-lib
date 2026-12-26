@@ -68,6 +68,9 @@ Load the modules after the libraries they need and before your own files. In the
 With Ace3, the first two paths are usually `Libs\Ace3\LibStub\LibStub.lua` and
 `Libs\Ace3\AceComm-3.0\ChatThrottleLib.lua`.
 
+If your addon stops using AceComm-3.0, load only ChatThrottleLib: replace the line that includes `AceComm-3.0.xml` with the
+line of `ChatThrottleLib.lua`. The folder `AceComm-3.0` stays in your addon.
+
 ## Check that it works
 
 In the game:

@@ -239,7 +239,7 @@ it("a newer version goes on with the messages on their way", function()
 	local result
 	Comm:Send(P, long("a", 6000), "GUILD", nil, "BULK")
 	Comm:Send(P, long("b", 6000), "GUILD", nil, "ALERT", function(r) result = r end)
-	load(FILE, 2)
+	load(FILE, 99)
 	eq(LibStub("AzerothLib-Comm-1.0"), Comm)
 	Client.hear(P, "\003Ann", "GUILD", "Ann")
 	eq(got[1].text, "from Ann")
@@ -540,7 +540,7 @@ it("a newer version goes on with messages that lack the new fields", function()
 	-- what a copy before cancel and replace left behind: no counters of theirs, no key on its jobs
 	local stats = Comm.prefixes[P].stats
 	stats.replaced, stats.cancelled = nil, nil
-	load(FILE, 2)
+	load(FILE, 99)
 	eq(Comm:Stats(P).replaced, 0)
 	eq(Comm:Stats(P).cancelled, 0)
 	sendLong(Comm, log, "c", "BULK", "k")
@@ -555,5 +555,67 @@ it("a newer version goes on with messages that lack the new fields", function()
 	eq(table.concat(log, " "), "c:replaced e:cancelled b:cancelled a:0 d:0")
 	eq(Comm:Stats(P).replaced, 1)
 	eq(Comm:Stats(P).cancelled, 2)
+	assertIdle(Comm)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- A message of one piece that is never answered
+---------------------------------------------------------------------------------------------------------------------
+-- From now on ChatThrottleLib takes every piece and keeps the answer: returns the callbacks, one for each piece.
+local function silence()
+	local held = {}
+	ChatThrottleLib.SendAddonMessage = function(_, _, _, _, _, _, _, fn) held[#held + 1] = fn end
+	return held
+end
+
+it("a message of one piece that is never answered ends as stalled, once", function()
+	local Comm = newComm()
+	local log, held = {}, silence()
+	Comm:Send(P, "short", "GUILD", nil, "NORMAL", into(log, "s"))
+	Client.advance(Comm.STALL - 1)
+	eq(#log, 0, "not before its time")
+	Client.advance(Comm.SWEEP + 1)
+	eq(table.concat(log, " "), "s:stalled")
+	held[1](nil, true, 0)
+	eq(#log, 1, "a late answer does nothing")
+	eq(Comm:Stats(P).refused, 1)
+	eq(Comm:Stats(P).sent, 0)
+	assertIdle(Comm)
+end)
+
+it("one timer looks after every message not answered, and an answered one is left alone", function()
+	local Comm = newComm()
+	local log = {}
+	Client.advance(10)   -- ChatThrottleLib holds back for its first seconds
+	Comm:Send(P, "at once", "GUILD", nil, nil, into(log, "now"))
+	eq(#Client.timers, 0, "no timer for what is answered inside Send")
+	local held = silence()
+	Comm:Send(P, "late", "GUILD", nil, nil, into(log, "late"))
+	Comm:Send(P, "never", "GUILD", nil, nil, function(result)
+		log[#log + 1] = "never:" .. result
+		Comm:Send(P, "again", "GUILD", nil, nil, into(log, "again"))   -- from inside a look at what waits
+	end)
+	eq(#Client.timers, 1)
+	Client.advance(Comm.STALL / 2)
+	held[1](nil, true, 0)
+	Client.advance(Comm.STALL / 2 + Comm.SWEEP)
+	eq(table.concat(log, " "), "now:0 late:0 never:stalled")
+	Client.advance(Comm.STALL + Comm.SWEEP)
+	eq(table.concat(log, " "), "now:0 late:0 never:stalled again:stalled")
+	assertIdle(Comm)
+end)
+
+it("a newer version looks after its messages over a copy that watched no short one", function()
+	local Comm = newComm()
+	local log, held = {}, silence()
+	Comm:Send(P, "old", "GUILD", nil, nil, into(log, "old"))
+	-- what a copy of MINOR 1 leaves behind: no list of what is not answered, and no timer for it
+	Comm.unanswered, Comm.scheduled, Client.timers = nil, nil, {}
+	load(FILE, 99)
+	Comm:Send(P, "new", "GUILD", nil, nil, into(log, "new"))
+	held[1](nil, true, 0)
+	eq(table.concat(log, " "), "old:0", "the answer to the older copy reaches the newer code")
+	Client.advance(Comm.STALL + Comm.SWEEP)
+	eq(table.concat(log, " "), "old:0 new:stalled")
 	assertIdle(Comm)
 end)

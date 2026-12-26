@@ -481,6 +481,39 @@ it("without a clock everything still runs", function()
 	eq(said(log), "e w e")
 end)
 
+it("does without a clock that raises or answers a secret value", function()
+	local secret = {}   -- arithmetic on it raises, as on a secret value
+	env().issecretvalue = function(v) return v == secret end
+	local good = env().GetTime
+	local clocks = { raises = function() error("no", 0) end, secret = function() return secret end }
+	for name, clock in pairs(clocks) do
+		env().GetTime = good
+		local timers, log = newTimers(nil, name), {}
+		local before = timers:Every(0.45, say(log, "before"))   -- started while the clock answered
+		env().GetTime = clock
+		eq(timers:After(0.45, say(log, "after")) ~= nil, true, name)
+		local every = timers:Every(0.45, say(log, "every"))
+		timers:Within(0.45, say(log, "old"), "w")
+		timers:Within(0.1, say(log, "within"), "w")
+		Client.advance(1.1)
+		table.sort(log)
+		eq(said(log), "after before before every every within", name)
+		eq(before:Cancel(), true, name)
+		eq(every:Cancel(), true, name)
+		eq(timers.errorCount, 0, name)
+	end
+end)
+
+it("does not raise when the client cannot say whether an answer is secret", function()
+	env().issecretvalue = function() error("no", 0) end
+	local timers, log = newTimers(), {}
+	eq(timers:After(0.45, say(log, "after")) ~= nil, true)
+	timers:AfterCombat(say(log, "now"))   -- out of combat as far as anybody can say
+	Client.advance(1)
+	eq(said(log), "now after")
+	eq(timers.errorCount, 0)
+end)
+
 it("loads without frames, and refuses work in combat that it could not keep", function()
 	env().CreateFrame = nil
 	local timers, log = newTimers(), {}
@@ -543,7 +576,7 @@ it("a newer version goes on with the timers and the combat work of the older one
 	Client.advance(0.3)
 
 	local cancel, after, wake = once.Cancel, timers.After, LibStub("AzerothLib-Timers-1.0")._Wake
-	load(FILE, 2)
+	load(FILE, 99)
 	eq(once.Cancel ~= cancel and timers.After ~= after, true, "the new code serves what exists")
 	eq(LibStub("AzerothLib-Timers-1.0")._Wake ~= wake, true)
 	eq(#Client.frames, 2, "one frame of the library, one of ChatThrottleLib")
@@ -561,11 +594,11 @@ end)
 
 it("a newer version may load inside a callback and inside the end of combat", function()
 	local timers, log = newTimers(), {}
-	timers:Every(0.45, function() log[#log + 1] = "every" if #log == 1 then load(FILE, 2) end end)
+	timers:Every(0.45, function() log[#log + 1] = "every" if #log == 1 then load(FILE, 99) end end)
 	Client.advance(1.1)
 	eq(said(log), "every every")
 	fight(true)
-	timers:AfterCombat(function() load(FILE, 3) end)
+	timers:AfterCombat(function() load(FILE, 100) end)
 	timers:AfterCombat(say(log, "after"))
 	fight(false)
 	eq(log[3], "after")
