@@ -19,6 +19,7 @@ another: take the one you want and leave the rest. It works next to Ace3 and doe
 | Let the parts of my addon talk to each other | [Bus](https://github.com/Finland6738/azeroth-lib/wiki/Bus) |
 | Send long messages to other players' addons | [Comm](https://github.com/Finland6738/azeroth-lib/wiki/Comm) |
 | Run something later, or when combat ends | [Timers](https://github.com/Finland6738/azeroth-lib/wiki/Timers) |
+| Ask the client something without an error, secret values included | [Safe](https://github.com/Finland6738/azeroth-lib/wiki/Safe) |
 | Decide between Comm and AceComm-3.0 | [Comm or AceComm](https://github.com/Finland6738/azeroth-lib/wiki/Comm#comm-or-acecomm-30) |
 | Know what may change in the next version | [Versions and Compatibility](https://github.com/Finland6738/azeroth-lib/wiki/Versions-and-Compatibility) |
 | Fix something that does not work | [Troubleshooting](https://github.com/Finland6738/azeroth-lib/wiki/Troubleshooting) |
@@ -30,6 +31,7 @@ another: take the one you want and leave the rest. It works next to Ace3 and doe
 | [AzerothLib-Bus-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Bus) | events between the parts of one addon; an error in one listener does not stop the others | LibStub |
 | [AzerothLib-Comm-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Comm) | long addon messages that do not break each other, with limits on what others can make you store | LibStub, ChatThrottleLib |
 | [AzerothLib-Timers-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Timers) | delayed and repeated calls that can always be cancelled, and work kept until combat ends | LibStub |
+| [AzerothLib-Safe-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Safe) | calls to the client that say whether it ran, raised, was refused or gave secret values (names fixed only from `v0.2.0`) | LibStub |
 
 More modules are proposed in the [roadmap](https://github.com/Finland6738/azeroth-lib/blob/main/ROADMAP.md).
 

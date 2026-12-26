@@ -37,10 +37,12 @@ Libs/AzerothLib/
   LICENSE
   AzerothLib-Bus-1.0/     AzerothLib-Bus-1.0.lua, AzerothLib-Bus-1.0.xml
   AzerothLib-Comm-1.0/    AzerothLib-Comm-1.0.lua, AzerothLib-Comm-1.0.xml
+  AzerothLib-Safe-1.0/    AzerothLib-Safe-1.0.lua, AzerothLib-Safe-1.0.xml
   AzerothLib-Timers-1.0/  AzerothLib-Timers-1.0.lua, AzerothLib-Timers-1.0.xml
 ```
 
 The tests, the tools, the documents and the pictures of the repository stay out. You load only the modules you use.
+*Safe* is newer than `v0.1.0-beta.1`, and its names are fixed only from `v0.2.0`.
 
 ## By hand
 
@@ -62,6 +64,7 @@ Load the modules after the libraries they need and before your own files. In the
 	<Include file="Libs\AzerothLib\AzerothLib-Bus-1.0\AzerothLib-Bus-1.0.xml"/>
 	<Include file="Libs\AzerothLib\AzerothLib-Comm-1.0\AzerothLib-Comm-1.0.xml"/>
 	<Include file="Libs\AzerothLib\AzerothLib-Timers-1.0\AzerothLib-Timers-1.0.xml"/>
+	<Include file="Libs\AzerothLib\AzerothLib-Safe-1.0\AzerothLib-Safe-1.0.xml"/>
 </Ui>
 ```
 

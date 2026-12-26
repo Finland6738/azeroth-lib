@@ -23,8 +23,8 @@ local function versions(out)
 			tostring(date), tostring(interface), GetLocale and tostring(GetLocale()) or "?")
 	end
 	local parts = {}
-	for _, name in ipairs({ "AzerothLib-Bus-1.0", "AzerothLib-Comm-1.0", "AzerothLib-Timers-1.0", "AceComm-3.0",
-		"CallbackHandler-1.0" }) do
+	for _, name in ipairs({ "AzerothLib-Bus-1.0", "AzerothLib-Comm-1.0", "AzerothLib-Timers-1.0",
+		"AzerothLib-Safe-1.0", "AceComm-3.0", "CallbackHandler-1.0" }) do
 		local lib, minor = LibStub:GetLibrary(name, true)
 		parts[#parts + 1] = name .. " " .. (lib and tostring(minor) or "missing")
 	end

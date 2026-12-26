@@ -1,6 +1,6 @@
 # 0006. Safe calls with a state
 
-- Status: Accepted (to be built in step M2.2)
+- Status: Accepted (built in step M2.2)
 - Date: 2026-12-26
 
 ## Context
@@ -51,6 +51,7 @@ read on 2026-12-26. They say what should happen, not what was seen.
 addon and they are often kept in a local (`local Get = Safe.Get`). **None of them ever raises**, whatever it is given.
 
 `what` is a path (`"C_ChatInfo.SendAddonMessage"`) or a function, for example a method: `Safe.Call(frame.Hide, frame)`.
+Anything else is `"missing"`, a table with `__call` and a secret function included. Empty parts of a path are skipped.
 
 | Function | Returns |
 |---|---|
@@ -93,11 +94,12 @@ addon and they are often kept in a local (`local Get = Safe.Get`). **None of the
    a table of results had lost values in Accord). A secret among the results hides itself and nothing else.
 
 6. **No new table, so no second form for fast code.** Up to 40 results `Call` and `Get` go through the results as arguments; above, they may
-   use a table, so that a very long list cannot overflow the stack. [The numbers](#cost).
+   use a table, so that a very long list cannot overflow the stack. [The numbers](#cost). Lua cannot give back a table of more than
+   about 8,000 values: a longer list with a secret in it comes as `"secret"` with no results.
 
 7. **The function is looked up at each call; only the split path is remembered**, in one table for all addons (at most 500 paths; above,
-   split each time). A table of the client may load later, an addon may hook the function, a test may replace it. It costs 0.2 to 0.4 µs
-   for each call. Code that wants to save it passes the function, and so decides itself how long to trust it.
+   split each time). A table of the client may load later, an addon may hook the function, a test may replace it. It costs about
+   1.5 µs for each call. Code that wants to save it passes the function, and so decides itself how long to trust it.
 
 8. **Errors.** The caller learns the state and the text, only when the text is a readable string. The module never calls the game's
    error handler and keeps no text. It does not clean it either: a text may hold a path or a name, and whoever shows it must take them out
@@ -108,7 +110,7 @@ addon and they are often kept in a local (`local Get = Safe.Get`). **None of the
    count before and after.
    - **Any refusal announced during the call counts**, whatever addon it names, because the name can be wrong. If another addon hooked the
      function and its hook is refused, the answer is `"blocked"` although the call ran.
-   - `"blocked"` wins over the results and over `"error"`.
+   - `"blocked"` wins over the results and over `"error"`. The name is that of the last refusal announced.
    - **`"ok"` does not mean that it was done.** The module cannot know of a refusal announced after the call, of a call the client drops
      without an event, or of a request the server refuses. The event that confirms the action is the addon's to hear.
    - The game may still show its own message about the refusal.
@@ -118,8 +120,9 @@ addon and they are often kept in a local (`local Get = Safe.Get`). **None of the
     - Kept: texts, numbers, booleans and tables, under a key that is a text, a number or a boolean. Functions, userdata and other keys are
       skipped, and do not count as left out.
     - A secret value or key is left out, and the second result is `false`. A list may then have holes: go through it with `pairs`.
-    - Tables inside are copied down to 8 levels, and at most 20,000 entries in all (about 16 ms). Beyond, the rest is left out and the
-      second result is `false`. The addons need 4 levels; the limits are there for a frame passed by mistake.
+    - Tables inside are copied down to 8 levels, `t` being the first, and at most 20,000 entries are read in all, skipped ones included
+      (about 23 ms). Beyond, the rest is left out and the second result is `false`. The addons need 4 levels; the limits are there for a
+      frame passed by mistake.
     - A table met twice, or inside itself, is copied once and stays shared.
     - Metatables are neither copied nor followed. A table that raises while it is read gives what was read before, and `false`.
 
@@ -145,25 +148,27 @@ that raises as "cannot be read". If the game shows that a rule of point 3 is wro
 
 ## Cost
 
-Measured with Lua 5.1 on a computer, on a fake client, the best of five runs: **not in the game**. The checks and `type` of the fake
-client are Lua functions, so the real ones should cost less. "Tables" is how the wrappers of today do it.
+The module of step M2.2, measured with Lua 5.1 on a computer, on a fake client, the best of five runs: **not in the game**. The
+checks and `type` of the fake client are Lua functions, so the real ones should cost less.
 
-| One call | Tables | No table |
-|---|---|---|
-| by path, 1 result | 1.6 µs, 176 bytes | 1.1 µs, 0 bytes |
-| by function, 1 result | 1.2 µs, 176 bytes | 0.8 µs, 0 bytes |
-| by path, 5 results | 3.4 µs, 328 bytes | 2.7 µs, 0 bytes |
-| by path, 5 results, one secret | 3.4 µs, 320 bytes | 3.0 µs, 0 bytes |
+| One call | Cost |
+|---|---|
+| by path, 1 result | 2.9 µs, 0 bytes |
+| by function, 1 result | 1.3 µs, 0 bytes |
+| by path, 5 results | 4.9 µs, 0 bytes |
+| by path, 5 results, one secret | 5.9 µs, 0 bytes |
 
 | Alone | Cost |
 |---|---|
 | `pcall` and `IsSecret` written by hand, 1 result | 0.4 µs |
-| `Find`, one name / two names | 0.2 / 0.3 µs |
-| the same, splitting the path each time | 0.5 / 0.7 µs, 88 bytes |
-| `IsSecret` of a number / a table | 0.3 / 0.4 µs |
-| `Copy` of 8 fields / of 10,000 entries | 9 µs / 8 ms |
+| `Find`, one name / two names | 1.1 / 1.9 µs |
+| the same, splitting the path each time | 1.7 / 2.8 µs, about 180 bytes |
+| `IsSecret` of a number / a table | 0.4 / 0.5 µs |
+| `Copy` of 8 fields / of 10,000 entries | 12 µs / 12 ms |
 
-A thousand calls each second cost about one millisecond each second.
+A thousand calls each second cost about three milliseconds each second. Most of it is the checks: for a path of two names, the path,
+the table, the function and each result are asked about. Before the module was built, a form with a new table for each call, as in the
+wrappers of today, took 176 to 328 bytes and up to 0.7 µs more than a form without.
 
 ## How Prestige moves
 
@@ -228,6 +233,6 @@ type. Lua cannot stop `==` between a userdata and a text, nor a userdata used as
 - An addon can drop its own guards, its table of split paths and its copies. It keeps its list of functions.
 - A field that cannot be read and one that is not there look the same in `Field`: whoever must tell them apart uses `Copy`, or
   `IsSecret(t[key])` where indexing is known to work.
-- If the client refused secrets in `pcall` or `select`, `Call` would raise, and so would every wrapper of today. It is the first thing the test
-  addon must try, on a client that gives a secret (M2.5).
+- If the client refused secrets in `pcall` or `select`, the module would raise, and so would every wrapper of today. It is the first
+  thing the test addon must try, on a client that gives a secret (M2.5).
 - The names of the states and the order of what follows them cannot change after `v0.2.0`.

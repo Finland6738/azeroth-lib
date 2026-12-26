@@ -1,5 +1,6 @@
 -- The Lua examples of the documentation: all compile, and the addon of "Getting started" runs.
-local PAGES = { "README.md", "docs/wiki/Getting-Started.md", "docs/wiki/Bus.md", "docs/wiki/Comm.md", "docs/wiki/Timers.md" }
+local PAGES = { "README.md", "docs/wiki/Getting-Started.md", "docs/wiki/Bus.md", "docs/wiki/Comm.md", "docs/wiki/Timers.md",
+	"docs/wiki/Safe.md" }
 
 local function examples(page)
 	local out = {}
@@ -21,6 +22,7 @@ it("every example runs", function()
 			load("AzerothLib-Bus-1.0/AzerothLib-Bus-1.0.lua")
 			load("AzerothLib-Comm-1.0/AzerothLib-Comm-1.0.lua")
 			load("AzerothLib-Timers-1.0/AzerothLib-Timers-1.0.lua")
+			load("AzerothLib-Safe-1.0/AzerothLib-Safe-1.0.lua")
 			local E = getfenv(LibStub.GetLibrary)
 			E.print, E.SlashCmdList = function() end, {}
 			run(code, page .. " example " .. i)

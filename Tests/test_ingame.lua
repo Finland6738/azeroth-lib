@@ -20,7 +20,7 @@ local function loadOrder(toc)
 end
 
 local EVENTS = { CHAT_MSG_ADDON = true, PLAYER_REGEN_DISABLED = true, PLAYER_REGEN_ENABLED = true,
-	PLAYER_ENTERING_WORLD = true }
+	PLAYER_ENTERING_WORLD = true, ADDON_ACTION_BLOCKED = true, ADDON_ACTION_FORBIDDEN = true }
 local WIDGET = { "SetWidth", "SetHeight", "SetPoint", "SetFrameStrata", "EnableMouse", "SetAllPoints", "SetColorTexture",
 	"SetMultiLine", "SetAutoFocus", "SetMaxLetters", "SetFontObject", "SetScrollChild", "SetFocus", "HighlightText" }
 
@@ -128,8 +128,8 @@ it("loads in the order of its TOC with its own libraries, and sends nothing", fu
 	has(readFile(FOLDER .. "AzerothLibTest.toc"), "## Interface: 16001")
 	local C = client()
 	install(C)
-	for _, name in ipairs({ "AzerothLib-Bus-1.0", "AzerothLib-Comm-1.0", "AzerothLib-Timers-1.0", "AceComm-3.0",
-		"CallbackHandler-1.0" }) do
+	for _, name in ipairs({ "AzerothLib-Bus-1.0", "AzerothLib-Comm-1.0", "AzerothLib-Timers-1.0",
+		"AzerothLib-Safe-1.0", "AceComm-3.0", "CallbackHandler-1.0" }) do
 		eq(C.LibStub:GetLibrary(name, true) ~= nil, true, name)
 	end
 	eq(type(C.SlashCmdList.AZEROTHLIBTEST), "function")

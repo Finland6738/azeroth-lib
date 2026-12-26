@@ -6,8 +6,8 @@ the author of an addon an error report that can be posted in public (*Report*).
 **Exit criterion:** an addon using the three reads the client with no Lua error on every client checked, and always learns why
 an answer is missing; its error report names no account, path, character or realm.
 
-*State (2026-12-26): started. The specification of Safe (M2.1) is [ADR 0006](../adr/0006-safe-calls-with-a-state.md); nothing is
-built yet.*
+*State (2026-12-26): started. Safe is built as [ADR 0006](../adr/0006-safe-calls-with-a-state.md) says (M2.1, M2.2), with offline
+tests; it is in no release and has not run in the game.*
 
 **Why:** the clients of the game do not have the same functions, and the newest ones return *secret values* that raise an
 error when compared. All six addons compared wrap this again, and the same fact about the client was fixed in one and
@@ -32,10 +32,12 @@ not in another.
 - Scope: the seven functions of [ADR 0006](../adr/0006-safe-calls-with-a-state.md): `Find`, `Call`, `Get`, `IsSecret`, `Value`,
   `Field`, `Copy`.
 - Done when:
-  - [ ] The tests listed in the ADR are written and pass, and the manual has the page of *Safe*.
-  - [ ] Tests cover a missing function, a missing table on the path, an error, a secret among several results, `nil` in the middle
-    and at the end of the results.
-  - [ ] No function of the module raises, whatever it is given.
+  - [x] The tests listed in the ADR are written and pass, and the manual has the page of *Safe*
+    (`Tests/test_safe.lua`, one section for each of the groups 1 to 11; [Safe](../wiki/Safe.md)).
+  - [x] Tests cover a missing function, a missing table on the path, an error, a secret among several results, `nil` in the middle
+    and at the end of the results (groups 1 to 4).
+  - [x] No function of the module raises, whatever it is given (a test gives each function odd values of every type, with each
+    check for secrets present, missing, raising and answering nonsense).
 
 ### M2.3 — Client: specification and module
 - Branch: `step/m2-3-client`

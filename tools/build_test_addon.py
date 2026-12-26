@@ -3,7 +3,7 @@
 Usage: python tools/build_test_addon.py [destination]
 Without an argument the folder is build/AzerothLibTest, which git ignores. With one, such as the Interface/AddOns folder
 of a client, it is <destination>/AzerothLibTest. Files are written over, nothing is deleted.
-It holds the addon of Tests/ingame/AzerothLibTest, the three modules and the Ace3 files the tests use (read from the
+It holds the addon of Tests/ingame/AzerothLibTest, the modules and the Ace3 files the tests use (read from the
 folder in AZLIB_ACE3, or from Tests/.libs, where they are downloaded the first time).
 """
 import importlib.util

@@ -66,4 +66,4 @@ Type `/myaddon` in the game: everybody in the guild who runs the addon, you incl
 - **Give listeners an owner** when they belong to a window or a feature that can be turned off, and remove them together with
   [[OffOwner|Bus#owners]].
 
-Next: every function of [[Bus|Bus]], [[Comm|Comm]] and [[Timers|Timers]].
+Next: every function of [[Bus|Bus]], [[Comm|Comm]], [[Timers|Timers]] and [[Safe|Safe]].
