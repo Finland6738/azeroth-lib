@@ -6,7 +6,7 @@ the real client, and other developers can embed a fixed version.
 **Exit criterion:** in the game, two long messages of different priorities sent together arrive whole on another client;
 an addon embeds the library from a tag; `v0.1.0` is out.
 
-*State (2026-12-26): started. M1.1 is built and passes the offline tests; nothing has run in the game yet.*
+*State (2026-12-26): started. M1.1 and M1.2 are built and pass the offline tests; nothing has run in the game yet.*
 
 **Why three modules:** after the first release names and functions are kept, so what *Bus* and *Comm* miss goes in now. *Timers*
 joins them because every addon needs it and the client's own handle is not safe to rely on
@@ -27,7 +27,7 @@ joins them because every addon needs it and the client's own handle is not safe 
 - Branch: `step/m1-2-comm`
 - Scope: cancel a message that waits in its lane, or replace it with a newer one. What has already left is not taken back.
 - Done when:
-  - [ ] A replaced or cancelled message calls `done` once, with its own result, and the order of the others does not change.
+  - [x] A replaced or cancelled message calls `done` once, with its own result, and the order of the others does not change.
 
 ### M1.3 — Timers: specification and module
 - Branch: `step/m1-3-timers`

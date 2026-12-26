@@ -7,9 +7,12 @@
 --       fn(text, dist, sender) for every whole message
 --       opts = { maxBytes (65536), timeout (120 s without a piece), maxStreams (64), wireLimit (255 - #prefix) }
 --   Comm:Unregister(prefix)              -> true when it was registered
---   Comm:Send(prefix, text, dist, target, prio, done)      prio = "ALERT" | "NORMAL" | "BULK"
+--   Comm:Send(prefix, text, dist, target, prio, done, key) -> a handle for Cancel; prio = "ALERT" | "NORMAL" | "BULK"
 --       done(result) once, when the last piece has left: 0, else the first refusal of the client (a code), or a text
---       when the message did not reach the client ("nolib", "error: ...", "stalled")
+--       when the message did not reach the client ("nolib", "error: ...", "stalled") or was withdrawn while it waited
+--       ("replaced", "cancelled")
+--       key: a newer message with the same key, prefix, dist and target replaces the one that waits
+--   Comm:Cancel(handle)                  -> true when the message was waiting and will not leave, false when too late
 --   Comm.Frame(text, limit)              -> the pieces of a text
 --   Comm:Stats(prefix)                   -> a copy of the counters of a registered prefix
 --
@@ -17,7 +20,8 @@
 --   * a receiver puts together one message per prefix, distribution and sender, and the first piece of another one
 --     throws the waiting one away. ChatThrottleLib sends the pieces of different priorities in turns, so two long
 --     messages could cross and both be lost. Here a lane (prefix, distribution, target) carries one long message at a
---     time and the others wait, the highest priority first. Messages of one piece do not wait: they cross nothing;
+--     time and the others wait, the highest priority first. Messages of one piece do not wait: they cross nothing
+--     (except one with a key while an older one of that key is leaving: it goes next, so as not to arrive before it);
 --   * a message that never ends is forgotten after `timeout`, and one longer than `maxBytes` at once;
 --   * AceComm, when any addon loads it, keeps the pieces of every prefix, its own or not, and for ever. Its copies of the
 --     prefixes registered here are removed, unless somebody registered the same prefix with AceComm too.
@@ -42,6 +46,7 @@ lib.STALL = 120     -- seconds without an answer of ChatThrottleLib before a lan
 lib.prefixes = lib.prefixes or {}     -- prefix -> { fn, maxBytes, timeout, maxStreams, wireLimit, stats }
 lib.streams = lib.streams or {}       -- prefix \t dist \t sender -> { prefix, parts, bytes, at }
 lib.lanes = lib.lanes or {}           -- prefix \t dist \t target -> { key, active = job, waiting = { job, ... } }
+-- A job is also the handle Send returns. job.key is the caller's (lane.key is the name of the lane).
 lib.frame = lib.frame or CreateFrame("Frame")
 
 local function raise(err)
@@ -50,7 +55,13 @@ local function raise(err)
 end
 
 local function newStats()
-	return { sent = 0, refused = 0, waited = 0, received = 0, expired = 0, oversize = 0, crossed = 0, evicted = 0, orphans = 0 }
+	return { sent = 0, refused = 0, waited = 0, replaced = 0, cancelled = 0,
+		received = 0, expired = 0, oversize = 0, crossed = 0, evicted = 0, orphans = 0 }
+end
+
+-- a newer MINOR adds the counters an older one did not have
+for _, reg in pairs(lib.prefixes) do
+	for name, value in pairs(newStats()) do reg.stats[name] = reg.stats[name] or value end
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -71,7 +82,7 @@ function lib:Register(prefix, fn, opts)
 	return true
 end
 
--- The messages already given to Send still leave.
+-- The messages already given to Send still leave, and Cancel still works on those that wait.
 function lib:Unregister(prefix)
 	if not lib.prefixes[prefix] then return false end
 	for key, stream in pairs(lib.streams) do
@@ -124,10 +135,13 @@ local function pump(lane)
 	if not lane.active and lib.lanes[lane.key] == lane then lib.lanes[lane.key] = nil end
 end
 
+-- the results of a message withdrawn before it left, which are also the names of their counters
+local WITHDRAWN = { replaced = "replaced", cancelled = "cancelled" }
+
 local function finish(job, result)
 	if job.finished then return end
 	job.finished = true
-	count(job.prefix, result == 0 and "sent" or "refused")
+	count(job.prefix, result == 0 and "sent" or WITHDRAWN[result] or "refused")
 	if type(job.done) == "function" then xpcall(job.done, raise, result) end
 	local lane = job.lane
 	if lane and lane.active == job then
@@ -168,27 +182,83 @@ function lib._Dispatch(job)
 	settle(job)
 end
 
-function lib:Send(prefix, text, dist, target, prio, done)
+-- The message of `key` that waits in the lane, taken out of it, and the place it had.
+local function takeWaiting(lane, key)
+	for at, job in ipairs(lane.waiting) do
+		if job.key == key then return tremove(lane.waiting, at), at end
+	end
+end
+
+-- Puts `job` where it waits. A replacement of the same priority takes the place of `old`; anything else goes behind
+-- those of its priority. job.ahead marks a message of one piece that waits only for the older one of its key: it stays
+-- at the head, whatever arrives later.
+local function enter(lane, job, short, old, place)
+	local at
+	if short then
+		at, job.ahead = 1, true
+	elseif old and not old.ahead and old.prio == job.prio then
+		at = place
+	else
+		local head = lane.waiting[1] and lane.waiting[1].ahead and 2 or 1
+		at = #lane.waiting + 1
+		while at > head and RANK[lane.waiting[at - 1].prio] > RANK[job.prio] do at = at - 1 end
+	end
+	tinsert(lane.waiting, at, job)
+end
+
+function lib:Send(prefix, text, dist, target, prio, done, key)
 	local reg = lib.prefixes[prefix]
 	if not reg then error(MAJOR .. ": Send: the prefix is not registered", 2) end
 	if type(text) ~= "string" or type(dist) ~= "string" then error(MAJOR .. ": Send: text and dist must be strings", 2) end
+	if key ~= nil and type(key) ~= "string" then error(MAJOR .. ": Send: the key must be a string or nil", 2) end
 	local job = { prefix = prefix, pieces = lib.Frame(text, reg.wireLimit), dist = dist, target = target,
-		prio = RANK[prio] and prio or "NORMAL", done = done, answered = 0 }
-	if #job.pieces == 1 then return lib._Dispatch(job) end
+		prio = RANK[prio] and prio or "NORMAL", done = done, key = key, answered = 0 }
+	local short = #job.pieces == 1
+	local name = prefix .. "\t" .. dist .. "\t" .. lower(tostring(target or ""))
+	local lane = lib.lanes[name]
 
-	local key = prefix .. "\t" .. dist .. "\t" .. lower(tostring(target or ""))
-	local lane = lib.lanes[key]
-	if not lane then
-		lane = { key = key, prefix = prefix, waiting = {} }
-		lib.lanes[key] = lane
+	local old, place, leaving
+	if lane and key ~= nil then
+		old, place = takeWaiting(lane, key)
+		local active = lane.active
+		leaving = active and not active.finished and active.key == key
 	end
-	job.lane = lane
-	if lane.active then reg.stats.waited = reg.stats.waited + 1 end
-	local at = #lane.waiting + 1
-	while at > 1 and RANK[lane.waiting[at - 1].prio] > RANK[job.prio] do at = at - 1 end
-	tinsert(lane.waiting, at, job)
-	pump(lane)
-	lib._Schedule()
+
+	if short and not leaving then
+		lib._Dispatch(job)
+	else
+		if not lane then
+			lane = { key = name, prefix = prefix, waiting = {} }
+			lib.lanes[name] = lane
+		end
+		job.lane = lane
+		if lane.active then reg.stats.waited = reg.stats.waited + 1 end
+		enter(lane, job, short, old, place)
+		pump(lane)
+		lib._Schedule()
+	end
+	-- last: a `done` that calls Send again must find the newer message already in its place, or gone
+	if old then
+		old.pieces = nil
+		finish(old, "replaced")
+	end
+	return job
+end
+
+-- Withdraws a message that still waits. What was given to ChatThrottleLib is not taken back.
+function lib:Cancel(handle)
+	local lane = type(handle) == "table" and handle.lane
+	if not lane then return false end
+	for at, job in ipairs(lane.waiting) do
+		if job == handle then
+			-- the lane stays: something waits only while another message is active
+			tremove(lane.waiting, at)
+			job.pieces = nil
+			finish(job, "cancelled")
+			return true
+		end
+	end
+	return false
 end
 
 ---------------------------------------------------------------------------------------------------------------------

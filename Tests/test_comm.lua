@@ -247,3 +247,313 @@ it("a newer version goes on with the messages on their way", function()
 	eq(texts(got), "f8 a6000 b6000")
 	eq(result, 0)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- What waits can be cancelled or replaced
+---------------------------------------------------------------------------------------------------------------------
+-- A `done` that writes "name:result" in `log`.
+local function into(log, name) return function(result) log[#log + 1] = name .. ":" .. tostring(result) end end
+
+-- Sends a long message of `letter`, of `n` bytes.
+local function sendLong(Comm, log, letter, prio, key, n)
+	return Comm:Send(P, long(letter, n), "GUILD", nil, prio, into(log, letter), key)
+end
+
+-- No lane stays, and after the next sweep no timer either.
+local function assertIdle(Comm)
+	eq(next(Comm.lanes), nil, "a lane stayed")
+	Client.advance(Comm.SWEEP + 1)
+	eq(#Client.timers, 0, "a timer stayed")
+end
+
+it("cancels a message that waits, once, and the order of the others does not change", function()
+	local Comm, got = newComm()
+	local log = {}
+	local a = sendLong(Comm, log, "a", "BULK")
+	local b = sendLong(Comm, log, "b", "BULK")
+	local c = sendLong(Comm, log, "c", "BULK")
+	local d = sendLong(Comm, log, "d", "BULK")
+	eq(Comm:Cancel(c), true)
+	eq(table.concat(log, " "), "c:cancelled", "told at once")
+	eq(Comm:Cancel(c), false, "a second time")
+	eq(Comm:Cancel(a), false, "what is leaving is not taken back")
+	eq(Comm:Stats(P).waiting, 2)
+	Client.advance(60)
+	eq(texts(got), "a3000 b3000 d3000")
+	eq(table.concat(log, " "), "c:cancelled a:0 b:0 d:0")
+	for _, handle in ipairs({ a, b, c, d }) do eq(Comm:Cancel(handle), false, "after the end") end
+	eq(#log, 4)
+	local stats = Comm:Stats(P)
+	eq(stats.cancelled, 1)
+	eq(stats.sent, 3)
+	eq(stats.refused, 0)
+	eq(stats.replaced, 0)
+	assertIdle(Comm)
+end)
+
+it("gives a handle for a message of one piece too, which is always too late to cancel", function()
+	local Comm, got = newComm()
+	local log = {}
+	local handle = Comm:Send(P, "short", "GUILD", nil, "NORMAL", into(log, "s"))
+	eq(type(handle), "table")
+	eq(Comm:Cancel(handle), false)
+	eq(Comm:Cancel(nil), false)
+	eq(Comm:Cancel({}), false)
+	eq(Comm:Cancel("x"), false)
+	Client.advance(2)
+	eq(texts(got), "s5")
+	eq(table.concat(log, " "), "s:0")
+	eq(Comm:Stats(P).cancelled, 0)
+end)
+
+it("cancelling the only waiting message leaves no lane and no timer behind", function()
+	local Comm, got = newComm()
+	local log = {}
+	sendLong(Comm, log, "a", "BULK")
+	eq(Comm:Cancel(sendLong(Comm, log, "b", "BULK")), true)
+	Client.advance(30)
+	eq(texts(got), "a3000")
+	assertIdle(Comm)
+end)
+
+it("a newer message of the same key and priority takes the place of the one that waits", function()
+	local Comm, got = newComm()
+	local log = {}
+	sendLong(Comm, log, "a", "BULK", "k")       -- leaving: the one below does not touch it
+	sendLong(Comm, log, "b", "BULK", "k")
+	sendLong(Comm, log, "c", "BULK")
+	sendLong(Comm, log, "d", "BULK", "other")
+	local e = sendLong(Comm, log, "e", "BULK", "k")
+	eq(table.concat(log, " "), "b:replaced")
+	eq(type(e), "table")
+	eq(Comm:Stats(P).waiting, 3)
+	Client.advance(60)
+	eq(texts(got), "a3000 e3000 c3000 d3000")
+	eq(table.concat(log, " "), "b:replaced a:0 e:0 c:0 d:0")
+	eq(Comm:Stats(P).replaced, 1)
+	eq(Comm:Stats(P).sent, 4)
+	eq(Comm:Stats(P).refused, 0)
+	assertIdle(Comm)
+end)
+
+for _, case in ipairs({
+	{ from = "BULK", to = "NORMAL", order = "a3000 n3000 x3000 b3000 c3000" },   -- behind n, a newcomer of NORMAL
+	{ from = "NORMAL", to = "BULK", order = "a3000 n3000 b3000 x3000 c3000" },   -- behind b, a newcomer of BULK
+}) do
+	it("a replacement that goes from " .. case.from .. " to " .. case.to .. " goes where its priority puts it", function()
+		local Comm, got = newComm()
+		local log = {}
+		sendLong(Comm, log, "a", "BULK")
+		sendLong(Comm, log, "k", case.from, "k")
+		sendLong(Comm, log, "n", "NORMAL")
+		sendLong(Comm, log, "b", "BULK")
+		sendLong(Comm, log, "x", case.to, "k")
+		sendLong(Comm, log, "c", "BULK")
+		Client.advance(90)
+		eq(texts(got), case.order)
+		eq(Comm:Stats(P).replaced, 1)
+		assertIdle(Comm)
+	end)
+end
+
+it("a key counts only with the same prefix, distribution and target", function()
+	local Comm = newComm()
+	eq(Comm:Register("Other", function() end), true)
+	local log = {}
+	local function send(prefix, dist, target, name, key)
+		Comm:Send(prefix, long("x"), dist, target, "BULK", into(log, name), key)
+	end
+	for _, m in ipairs({ { P, "GUILD" }, { "Other", "GUILD" }, { P, "PARTY" }, { P, "WHISPER", "Ann" }, { P, "WHISPER", "Bob" } }) do
+		send(m[1], m[2], m[3], "active")
+		send(m[1], m[2], m[3], "plain")
+		send(m[1], m[2], m[3], "keyed", "k")
+	end
+	eq(#log, 0, "none replaced another")
+	send(P, "WHISPER", "ann", "newer", "k")   -- names do not differ by their case, as for the lanes
+	eq(table.concat(log, " "), "keyed:replaced")
+	eq(Comm:Stats(P).replaced, 1)
+	eq(Comm:Stats("Other").replaced, 0)
+	Client.advance(200)
+	eq(#log, 16)
+	assertIdle(Comm)
+end)
+
+it("a message of one piece replaces the long one that waits, and leaves at once", function()
+	local Comm, got = newComm()
+	local log = {}
+	sendLong(Comm, log, "a", "BULK")
+	sendLong(Comm, log, "o", "BULK", "k")
+	sendLong(Comm, log, "b", "BULK")
+	Comm:Send(P, "new", "GUILD", nil, "BULK", into(log, "s"), "k")
+	eq(Comm:Stats(P).waiting, 1)
+	Client.advance(60)
+	eq(texts(got), "a3000 n3 b3000", "the older text never leaves")
+	table.sort(log)
+	eq(table.concat(log, " "), "a:0 b:0 o:replaced s:0")
+	eq(Comm:Stats(P).replaced, 1)
+	eq(Comm:Stats(P).sent, 3)
+	assertIdle(Comm)
+end)
+
+it("a message of one piece does not arrive before an older one of its key that is leaving", function()
+	local Comm, got = newComm()
+	local log = {}
+	sendLong(Comm, log, "o", "BULK", "k", 6000)
+	sendLong(Comm, log, "b", "BULK")
+	local first = Comm:Send(P, "one", "GUILD", nil, "ALERT", into(log, "one"), "k")
+	eq(Comm:Stats(P).waiting, 2, "it waits for the older text")
+	Comm:Send(P, "two", "GUILD", nil, "ALERT", into(log, "two"), "k")
+	eq(Comm:Cancel(first), false, "replaced already")
+	sendLong(Comm, log, "c", "ALERT")   -- a later message of a higher priority does not push in front of it
+	Comm:Send(P, "plain", "GUILD", nil, "ALERT")
+	Comm:Send(P, "free", "GUILD", nil, "ALERT", nil, "other")
+	Client.advance(60)
+	eq(texts(got), "p5 f4 o6000 t3 c3000 b3000")
+	eq(table.concat(log, " "), "one:replaced o:0 two:0 c:0 b:0")
+	assertIdle(Comm)
+end)
+
+it("a waiting message of one piece can be cancelled, or replaced by a long one in its own turn", function()
+	local Comm, got = newComm()
+	local log = {}
+	sendLong(Comm, log, "o", "BULK", "k")
+	eq(Comm:Cancel(Comm:Send(P, "short", "GUILD", nil, "NORMAL", into(log, "s"), "k")), true)
+	eq(Comm:Stats(P).waiting, 0)
+	Comm:Send(P, "short", "GUILD", nil, "BULK", into(log, "s"), "k")
+	sendLong(Comm, log, "n", "NORMAL")
+	sendLong(Comm, log, "l", "BULK", "k")   -- long: it has no claim to the head of the queue
+	Client.advance(60)
+	eq(texts(got), "o3000 n3000 l3000")
+	eq(table.concat(log, " "), "s:cancelled s:replaced o:0 n:0 l:0")
+	assertIdle(Comm)
+end)
+
+it("`done` may send again with the same key", function()
+	local Comm, got = newComm()
+	local log = {}
+	sendLong(Comm, log, "a", "BULK", "k")
+	Comm:Send(P, long("b"), "GUILD", nil, "BULK", function(result)
+		log[#log + 1] = "b:" .. result
+		sendLong(Comm, log, "d", "BULK", "k")   -- the latest one wins: it replaces c, which is just in its place
+	end, "k")
+	sendLong(Comm, log, "c", "BULK", "k")
+	eq(table.concat(log, " "), "b:replaced c:replaced")
+	eq(Comm:Stats(P).waiting, 1)
+	Client.advance(60)
+	eq(texts(got), "a3000 d3000")
+	assertIdle(Comm)
+end)
+
+it("`done` of a cancelled message may cancel again and send again", function()
+	local Comm, got = newComm()
+	local log, first, other = {}, nil, nil
+	sendLong(Comm, log, "a", "BULK")
+	first = Comm:Send(P, long("b"), "GUILD", nil, "BULK", function(result)
+		log[#log + 1] = "b:" .. result
+		eq(Comm:Cancel(first), false)
+		eq(Comm:Cancel(other), true)
+		sendLong(Comm, log, "d", "BULK", "k")
+	end, "k")
+	other = sendLong(Comm, log, "c", "BULK")
+	eq(Comm:Cancel(first), true)
+	eq(table.concat(log, " "), "b:cancelled c:cancelled")
+	Client.advance(60)
+	eq(texts(got), "a3000 d3000")
+	eq(Comm:Stats(P).cancelled, 2)
+	eq(Comm:Stats(P).replaced, 0)
+	assertIdle(Comm)
+end)
+
+it("`done` of a message that has left may cancel and replace what waits on its lane", function()
+	local Comm, got = newComm()
+	local log, waiting = {}, {}
+	Comm:Send(P, long("a"), "GUILD", nil, "BULK", function()
+		eq(Comm:Cancel(waiting.b), true)
+		sendLong(Comm, log, "e", "BULK", "k")            -- replaces c
+		Comm:Send(P, "now", "GUILD", nil, "BULK", nil, "a")   -- its own key: the older text has left, no wait
+		eq(Comm:Stats(P).waiting, 1)
+	end, "a")
+	waiting.b = sendLong(Comm, log, "b", "BULK")
+	sendLong(Comm, log, "c", "BULK", "k")
+	Client.advance(60)
+	eq(texts(got), "a3000 n3 e3000")
+	eq(table.concat(log, " "), "b:cancelled c:replaced e:0")
+	assertIdle(Comm)
+end)
+
+it("`done` of a message that has left may cancel the last one that waits", function()
+	local Comm, got = newComm()
+	local log, waiting = {}, nil
+	Comm:Send(P, long("a"), "GUILD", nil, "BULK", function() eq(Comm:Cancel(waiting), true) end)
+	waiting = sendLong(Comm, log, "b", "BULK")
+	Client.advance(30)
+	eq(texts(got), "a3000")
+	eq(table.concat(log, " "), "b:cancelled")
+	assertIdle(Comm)
+end)
+
+it("cancels and replaces while ChatThrottleLib answers inside Send", function()
+	local Comm = newComm()
+	local log, handles = {}, {}
+	local real, held = ChatThrottleLib.SendAddonMessage, {}
+	ChatThrottleLib.SendAddonMessage = function(_, _, _, _, _, _, _, fn) held[#held + 1] = fn end
+	sendLong(Comm, log, "a", "BULK", nil, 300)
+	for _, name in ipairs({ "b", "c", "d" }) do handles[name] = sendLong(Comm, log, name, "BULK", name, 300) end
+	ChatThrottleLib.SendAddonMessage = function(_, _, _, _, _, _, _, fn)
+		if Comm:Cancel(handles.d) then sendLong(Comm, log, "e", "BULK", "c", 300) end   -- from inside a dispatch
+		fn(nil, true, 0)
+	end
+	for _, fn in ipairs(held) do fn(nil, true, 0) end
+	eq(table.concat(log, " "), "a:0 d:cancelled c:replaced b:0 e:0")
+	eq(next(Comm.lanes), nil)
+	ChatThrottleLib.SendAddonMessage = real
+end)
+
+it("unregistering leaves what waits, which can still be cancelled", function()
+	local Comm, got = newComm()
+	local log = {}
+	sendLong(Comm, log, "a", "BULK")
+	sendLong(Comm, log, "b", "BULK")
+	local c = sendLong(Comm, log, "c", "BULK")
+	eq(Comm:Unregister(P), true)
+	eq(Comm:Cancel(c), true)
+	eq(Comm:Register("Again", function() end), true)
+	Client.advance(60)
+	eq(table.concat(log, " "), "c:cancelled a:0 b:0")
+	eq(#got, 0, "nobody listens")
+	eq(#Client.sent > 0, true)
+	assertIdle(Comm)
+end)
+
+it("refuses a key that is not a text", function()
+	local Comm = newComm()
+	eq(pcall(Comm.Send, Comm, P, "x", "GUILD", nil, nil, nil, 5), false)
+	eq(pcall(Comm.Send, Comm, P, "x", "GUILD", nil, nil, nil, {}), false)
+	eq(#Client.sent, 0)
+end)
+
+it("a newer version goes on with messages that lack the new fields", function()
+	local Comm, got = newComm()
+	local log = {}
+	sendLong(Comm, log, "a", "BULK", nil, 6000)
+	sendLong(Comm, log, "b", "BULK", nil, 6000)
+	-- what a copy before cancel and replace left behind: no counters of theirs, no key on its jobs
+	local stats = Comm.prefixes[P].stats
+	stats.replaced, stats.cancelled = nil, nil
+	load(FILE, 2)
+	eq(Comm:Stats(P).replaced, 0)
+	eq(Comm:Stats(P).cancelled, 0)
+	sendLong(Comm, log, "c", "BULK", "k")
+	sendLong(Comm, log, "d", "BULK", "k")
+	eq(Comm:Cancel(sendLong(Comm, log, "e", "BULK")), true)
+	local old
+	for _, lane in pairs(Comm.lanes) do old = lane.waiting[1] end
+	eq(old.done ~= nil and old.key == nil, true)
+	eq(Comm:Cancel(old), true, "a job of the older copy")
+	Client.advance(90)
+	eq(texts(got), "a6000 d3000")
+	eq(table.concat(log, " "), "c:replaced e:cancelled b:cancelled a:0 d:0")
+	eq(Comm:Stats(P).replaced, 1)
+	eq(Comm:Stats(P).cancelled, 2)
+	assertIdle(Comm)
+end)
