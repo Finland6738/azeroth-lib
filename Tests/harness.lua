@@ -130,6 +130,7 @@ local function newClient()
 		return E.LibStub("AceComm-3.0")
 	end
 	E.readFile = readFile
+	E.newClient = newClient      -- another client, for a test with two
 	function E.eq(actual, expected, note)
 		if actual ~= expected then
 			local a, e = tostring(actual), tostring(expected)

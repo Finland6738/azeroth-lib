@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: AzerothLib Test
+## Notes: Checks of AzerothLib in the game, with /aztest. For its development, never distributed.
+## Author: Finland6738
+## Version: dev
+
+embeds.xml
+Core.lua
+Checks.lua
+Combat.lua
+Exchange.lua
+Report.lua
+Window.lua
+Commands.lua

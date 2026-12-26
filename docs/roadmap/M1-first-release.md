@@ -6,7 +6,7 @@ the real client, and other developers can embed a fixed version.
 **Exit criterion:** in the game, two long messages of different priorities sent together arrive whole on another client;
 an addon embeds the library from a tag; `v0.1.0` is out.
 
-*State (2026-12-26): started. M1.1, M1.2 and M1.3 are built and pass the offline tests; nothing has run in the game yet.*
+*State (2026-12-26): started. M1.1 to M1.4 are built and pass the offline tests; nothing has run in the game yet.*
 
 **Why three modules:** after the first release names and functions are kept, so what *Bus* and *Comm* miss goes in now. *Timers*
 joins them because every addon needs it and the client's own handle is not safe to rely on
@@ -45,7 +45,7 @@ joins them because every addon needs it and the client's own handle is not safe 
   alone, and one that sends long messages of every priority to a chosen player or to the guild and compares length and checksum
   on the other side. The result is text to copy, without names of characters or realms.
 - Done when:
-  - [ ] The test addon loads the modules as any addon would, and its logic passes in the offline tests.
+  - [x] The test addon loads the modules as any addon would, and its logic passes in the offline tests.
 
 ### M1.5 — The package
 - Branch: `step/m1-5-package`

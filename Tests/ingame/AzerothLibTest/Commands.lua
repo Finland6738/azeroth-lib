@@ -1,0 +1,70 @@
+-- /aztest. Every message this addon sends comes from one of these commands, or answers one after /aztest listen.
+local _, ns = ...
+
+local HELP = {
+	"/aztest check - the checks of this client, nothing is sent",
+	"/aztest report - the window with the text to copy",
+	"/aztest listen [off] - answer the test messages of others",
+	"/aztest send <where> - 1, 5 and 20 KB, one of each priority",
+	"/aztest two <where> - 20 KB and 5 KB of two priorities at once",
+	"/aztest queue <where> - one message replaced and one cancelled while they wait",
+	"/aztest probe <where> - single pieces around 255 bytes",
+	"/aztest use comm|ace - send and receive the test messages with Comm or with AceComm-3.0",
+	"/aztest reset - forget the results",
+	"<where> is: party, guild, raid, or whisper <name>",
+}
+
+local SEND = { send = ns.sendSizes, two = ns.sendTwo, queue = ns.sendQueue, probe = ns.sendProbe }
+
+local function help()
+	for _, line in ipairs(HELP) do ns.say(line) end
+end
+
+local commands = {}
+
+function commands.check()
+	local started = ns.runChecks(function()
+		ns.say("checks done; fight something, then type /aztest report for the combat lines")
+		ns.show(ns.report())
+	end)
+	ns.say(started and "checking, a few seconds..." or "the checks are already running")
+end
+
+function commands.report() ns.show(ns.report()) end
+
+function commands.listen(rest)
+	ns.listen(rest:lower() ~= "off")
+	ns.say(ns.exchange.listening and "answering test messages; /aztest listen off stops" or "not answering any more")
+end
+
+function commands.use(rest)
+	local name = rest:lower()
+	if name ~= "comm" and name ~= "ace" then return help() end
+	if ns.useEngine(name) then
+		ns.say("test messages now go with " .. (name == "ace" and "AceComm-3.0" or "AzerothLib Comm"))
+	end
+end
+
+function commands.reset()
+	ns.results = {}
+	ns.clearCombat()
+	ns.clearExchange()
+	ns.say("results forgotten")
+end
+
+local function handle(line)
+	local word, rest = (line or ""):match("^%s*(%S*)%s*(.-)%s*$")
+	word = word:lower()
+	if commands[word] then return commands[word](rest) end
+	local send = SEND[word]
+	if not send then return help() end
+	local dist, target = ns.parseWhere(rest)
+	if not dist then return ns.say("where? party, guild, raid, or whisper <name>") end
+	local ok, why = send(dist, target)
+	if ok then ns.say("sending to " .. dist .. "; /aztest report shows how it went") else ns.say(why) end
+end
+
+SLASH_AZEROTHLIBTEST1 = "/aztest"
+SlashCmdList.AZEROTHLIBTEST = handle
+
+ns.say("loaded: /aztest")

@@ -12,3 +12,6 @@ __pycache__/
 
 # Ace3 files for the tests, fetched by Tests/run_tests.py
 Tests/.libs/
+
+# The test addon, ready for the game: built by tools/build_test_addon.py
+build/

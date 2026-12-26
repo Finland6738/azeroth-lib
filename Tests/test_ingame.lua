@@ -1,0 +1,416 @@
+-- The test addon of the game (Tests/ingame/AzerothLibTest), loaded from the folder tools/build_test_addon.py makes,
+-- in the order of its TOC and with its own libraries: on one mock client, then on two that talk to each other.
+local FOLDER = "built/AzerothLibTest/"
+
+-- The Lua files the TOC lists, in the order the client loads them; an XML file stands for what it names.
+local function loadOrder(toc)
+	local out = {}
+	local function add(path)
+		if not path:match("%.xml$") then
+			out[#out + 1] = path
+			return
+		end
+		local folder = path:match("^(.*/)")
+		for file in readFile(path):gmatch('file="([^"]+)"') do add(folder .. file:gsub("\\", "/")) end
+	end
+	for line in readFile(FOLDER .. toc):gmatch("[^\r\n]+") do
+		if not line:match("^%s*#") then add(FOLDER .. line:gsub("\\", "/")) end
+	end
+	return out
+end
+
+local EVENTS = { CHAT_MSG_ADDON = true, PLAYER_REGEN_DISABLED = true, PLAYER_REGEN_ENABLED = true,
+	PLAYER_ENTERING_WORLD = true }
+local WIDGET = { "SetWidth", "SetHeight", "SetPoint", "SetFrameStrata", "EnableMouse", "SetAllPoints", "SetColorTexture",
+	"SetMultiLine", "SetAutoFocus", "SetMaxLetters", "SetFontObject", "SetScrollChild", "SetFocus", "HighlightText" }
+
+-- What the test addon asks of a client beyond the mock of the libraries. `name` is the player's.
+local function furnish(C, name)
+	local Client = C.Client
+	Client.printed = {}
+	C.print = function(text) Client.printed[#Client.printed + 1] = text end
+	C.SlashCmdList, C.UIParent, C.ChatFontNormal = {}, {}, {}
+	C.GetBuildInfo = function() return "1.60.1", "70170", "Oct 1 2026", 16001 end
+	C.GetLocale = function() return "enUS" end
+	C.UnitName = function() return name end
+	C.GetRealmName = function() return "Testrealm" end
+	C.GetGuildInfo = function() return "Testguild" end
+	local clock = 0
+	C.debugprofilestop = function() clock = clock + 1 return clock end
+	C.C_Timer.NewTicker = function(seconds, fn)
+		local off, handle = false, newproxy(true)
+		local function tick()
+			if off then return end
+			C.C_Timer.After(seconds, tick)
+			fn()
+		end
+		C.C_Timer.After(seconds, tick)
+		getmetatable(handle).__index = { Cancel = function() off = true end }
+		return handle
+	end
+	local create = C.CreateFrame
+	local function widget(frame)
+		for _, method in ipairs(WIDGET) do frame[method] = function() end end
+		function frame:SetText(text) self.text = text end
+		function frame:IsShown() return self.shown end
+		function frame:CreateTexture() return widget({}) end
+		frame.CreateFontString = frame.CreateTexture
+		return frame
+	end
+	C.CreateFrame = function(kind, _, _, template)
+		local frame = widget(create())
+		local register = frame.RegisterEvent
+		function frame:RegisterEvent(event)
+			if not EVENTS[event] then error("unknown event " .. event) end
+			register(self, event)
+			return true
+		end
+		if template == "SecureHandlerBaseTemplate" then
+			function frame:IsProtected() return true, true end
+		end
+		if kind == "EditBox" then Client.box = frame end
+		return frame
+	end
+end
+
+-- The table that is the global environment of this test's client (the test file sees it through a proxy).
+local function client() return getfenv(LibStub.GetLibrary) end
+
+-- Loads the built addon in the client C, which brings its own LibStub and ChatThrottleLib. Returns the addon's table.
+local function install(C, name)
+	furnish(C, name or "Ann Lee")
+	C.LibStub, C.ChatThrottleLib = nil, nil
+	local ns = {}
+	for _, path in ipairs(loadOrder("AzerothLibTest.toc")) do
+		setfenv(assert(loadstring(readFile(path), "@" .. path)), C)("AzerothLibTest", ns)
+	end
+	return ns
+end
+
+local function command(C, line) C.SlashCmdList.AZEROTHLIBTEST(line) end
+
+local function has(text, part, note)
+	if not text:find(part, 1, true) then error((note or "missing") .. ": " .. part .. "\n" .. text, 2) end
+end
+
+local function lacks(text, part)
+	if text:find(part, 1, true) then error("should not be there: " .. part .. "\n" .. text, 2) end
+end
+
+-- The line of the report that holds `part`.
+local function line(text, part)
+	for found in text:gmatch("[^\n]+") do
+		if found:find(part, 1, true) then return found end
+	end
+	error("no line with " .. part .. "\n" .. text, 2)
+end
+
+local function lineCount(ns)
+	local n = 0
+	for _, entry in ipairs(ns.lines) do if entry[2] then n = n + 1 end end
+	return n
+end
+
+local function fight(C, lockdownAtEnd)
+	C.Client.fire("PLAYER_REGEN_DISABLED")   -- the lockdown is not on yet
+	C.Client.lockdown = true
+	C.Client.advance(1)
+	C.Client.lockdown = lockdownAtEnd or false
+	C.Client.fire("PLAYER_REGEN_ENABLED")
+	C.Client.advance(0.5)
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Loading and the pure part
+---------------------------------------------------------------------------------------------------------------------
+it("loads in the order of its TOC with its own libraries, and sends nothing", function()
+	eq(readFile(FOLDER .. "AzerothLibTest.toc"), readFile(FOLDER .. "AzerothLibTest_Camelot.toc"), "the two TOC files")
+	has(readFile(FOLDER .. "AzerothLibTest.toc"), "## Interface: 16001")
+	local C = client()
+	install(C)
+	for _, name in ipairs({ "AzerothLib-Bus-1.0", "AzerothLib-Comm-1.0", "AzerothLib-Timers-1.0", "AceComm-3.0",
+		"CallbackHandler-1.0" }) do
+		eq(C.LibStub:GetLibrary(name, true) ~= nil, true, name)
+	end
+	eq(type(C.SlashCmdList.AZEROTHLIBTEST), "function")
+	eq(Client.registered.AzLibTest, true)
+	Client.advance(120)
+	eq(#Client.sent, 0)
+	has(Client.printed[1], "/aztest")
+	command(C, "")
+	command(C, "send nowhere")
+	eq(#Client.sent, 0, "a command with no place sends nothing")
+end)
+
+it("checksum, messages, names and places", function()
+	local ns = install(client())
+	local body = ns.body(2000, 7)
+	eq(#body, 2000)
+	eq(body, ns.body(2000, 7))
+	eq(body == ns.body(2000, 8), false)
+	local sum = ns.checksum(body)
+	eq(ns.checksum("x" .. body:sub(2)) == sum, false, "a byte changed")
+	eq(ns.checksum(body:sub(2)) == sum, false, "a byte lost")
+	eq(ns.checksum(body:sub(101) .. body:sub(1, 100)) == sum, false, "moved")
+
+	local high = ("z"):rep(5000)   -- a checksum above 2^31
+	eq(ns.checksum(high) > 2 ^ 31, true)
+	eq(ns.parse(ns.dataMessage("123", 4, high)).sum, ns.checksum(high))
+	local msg = ns.parse(ns.dataMessage("123", 4, body))
+	eq(msg.kind, "D")
+	eq(msg.n, 4)
+	eq(msg.length, 2000)
+	eq(msg.sum, sum)
+	eq(msg.body, body)
+	eq(ns.parse(ns.probeMessage("123", 5, 246)).length, 246)
+	eq(ns.parse("A:123:4:ok:2000:99:ace").engine, "ace")
+	eq(ns.parse("Q:123:4:255").length, 255)
+	for _, bad in ipairs({ "", "hello", "D:abc:1:1:1:x", "A:1:1:Bob:1:1:comm", "A:1:1:ok:1:1:Bob",
+		"Q:1:1:" .. ("9"):rep(400), "Q:1:1:5:Bob" }) do
+		eq(ns.parse(bad), nil, bad:sub(1, 40))
+	end
+
+	eq(ns.shape("Bea"), "no space, no hyphen")
+	eq(ns.shape("Bea Smith-Testrealm"), "with a space, with a hyphen")
+	ns.remember("Bea Smith-Testrealm")
+	eq(ns.scrub("no player Bea Smith-Testrealm, Bea, Testguild"), "no player <name>, <name>, <name>")
+
+	local dist, target = ns.parseWhere("whisper Bea Smith")
+	eq(dist, "WHISPER")
+	eq(target, "Bea Smith")
+	eq(ns.parseWhere("Party"), "PARTY")
+	eq(ns.parseWhere("guild"), "GUILD")
+	eq(ns.parseWhere("whisper"), nil)
+	eq(ns.parseWhere("party now"), nil)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- One client
+---------------------------------------------------------------------------------------------------------------------
+it("the checks of one client all pass on a client as the ADR says, and the fight completes them", function()
+	local C = client()
+	local ns = install(C)
+	command(C, "check")
+	Client.advance(5)
+	local report = ns.report()
+	local n = lineCount(ns)
+	has(report, "== Checks of this client: " .. n .. " passed, 0 failed, 7 not run ==")
+	has(report, "Client: 1.60.1, build 70170")
+	has(report, "AzerothLib-Comm-1.0 1")
+	has(report, "C_Timer.NewTimer returns a userdata: userdata")
+	has(report, "fight something")
+	eq(Client.box.text, report, "the window opens with the report")
+	eq(#Client.sent, 0, "the checks send nothing")
+
+	fight(C)
+	report = ns.report()
+	has(report, "== Checks of this client: " .. (n + 7) .. " passed, 0 failed, 0 not run ==")
+	has(report, "1 began, 1 ended")
+	Client.box.text = nil
+	command(C, "report")
+	eq(Client.box.text, ns.report())
+	command(C, "reset")
+	has(ns.report(), "0 passed, 0 failed, " .. (n + 7) .. " not run")
+end)
+
+it("a client that does otherwise is reported, not hidden", function()
+	local C = client()
+	C.C_Timer.NewTimer = function(seconds, fn)   -- a table that cannot really be cancelled
+		C.C_Timer.After(seconds, fn)
+		return { Cancel = function() end }
+	end
+	local ns = install(C)
+	C.C_Timer.NewTicker = nil
+	command(C, "check")
+	Client.advance(5)
+	fight(C, true)
+	local report = ns.report()
+	has(line(report, "NewTimer returns"), "[failed]")
+	has(line(report, "Cancel stops a NewTimer"), "[failed]")
+	has(line(report, "NewTicker returns"), "[not run]")
+	has(line(report, "off during PLAYER_REGEN_ENABLED"), "[failed]")
+	has(line(report, "a cancelled handle does not run"), "[passed]")
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Two clients
+---------------------------------------------------------------------------------------------------------------------
+-- Delivers to `to` what `from` sends. from.limit: bytes of a piece the server keeps; to.damage(text) -> text | nil.
+local function wire(from, to, name)
+	local send = from.C_ChatInfo.SendAddonMessage
+	from.C_ChatInfo.SendAddonMessage = function(prefix, text, dist, target)
+		text = text:sub(1, from.limit or 255)
+		local code = send(prefix, text, dist, target)
+		if code ~= 0 then return code end
+		local echo = table.remove(from.Client.inbox)
+		if dist ~= "WHISPER" then   -- guild and party come back to the sender too
+			echo[4] = name
+			table.insert(from.Client.inbox, echo)
+		end
+		if to.damage then text = to.damage(text) end
+		if text then table.insert(to.Client.inbox, { prefix, text, dist, name }) end
+		return code
+	end
+end
+
+-- Two clients with the addon. Ann is the one of the test, Bea the other.
+local function pair()
+	local A, B = client(), newClient()
+	local a, b = install(A, "Ann Lee"), install(B, "Bea Smith")
+	wire(A, B, "Ann Lee-Testrealm")
+	wire(B, A, "Bea Smith-Testrealm")
+	local function pass(seconds)
+		for _ = 1, seconds * 10 do
+			A.Client.advance(0.1)
+			B.Client.advance(0.1)
+		end
+		eq(B.Client.errors[1], nil)
+	end
+	return A, B, a, b, pass
+end
+
+local function noNames(text)
+	for _, name in ipairs({ "Ann", "Lee", "Bea", "Smith", "Testrealm", "Testguild" }) do lacks(text, name) end
+end
+
+it("two clients: every size, two at once, replaced and cancelled", function()
+	local A, B, a, b, pass = pair()
+	command(B, "listen")
+	command(A, "send whisper Bea Smith")
+	pass(1)
+	has(a.report(), "waiting for the one before")
+	pass(60)
+	command(A, "two guild")
+	pass(60)
+	command(A, "queue party")
+	pass(40)
+	local report = a.report()
+	for _, part in ipairs({ "1 KB ALERT to WHISPER", "5 KB NORMAL to WHISPER", "20 KB BULK to WHISPER",
+		"20 KB BULK, with the next to GUILD", "5 KB ALERT, with the one before to GUILD", "leaves first to PARTY",
+		"replaced while it waits", "the replacement", "cancelled while it waits" }) do
+		has(line(report, part), "[passed]")
+	end
+	has(line(report, "20 KB BULK to WHISPER"), "answer: whole, 20480 bytes, received with Comm")
+	has(line(report, "replaced while it waits"), "result replaced, no answer")
+	has(line(report, "cancelled while it waits"), "result cancelled, Cancel answered true")
+	has(report, "Results seen when sending: 0 (Success) x7")
+	has(report, "Sender name as the event gives it: with a space, with a hyphen")
+	has(report, "Whisper target typed: with a space, no hyphen")
+	noNames(report)
+
+	local other = b.report()
+	has(other, "== Received from others: 7 message(s), 0 not answered, 0 unreadable; answering now: yes ==")
+	has(line(other, "message 3 on WHISPER"), "20480 bytes, checksum right")
+	has(other, "unfinished now 0, expired 0, crossed 0, orphans 0")
+	noNames(other)
+	eq(#A.Client.sent > 100, true)
+end)
+
+it("two clients: a damaged message and a lost piece are found", function()
+	local A, B, a, b, pass = pair()
+	command(B, "listen")
+	local pieces = 0
+	B.damage = function(text)
+		if text:byte(1) ~= 2 then return text end
+		pieces = pieces + 1
+		if pieces == 1 then return text:sub(1, 100) .. "!" .. text:sub(102) end   -- in the 1 KB message
+		if pieces == 5 then return nil end                                       -- in the 5 KB one
+		return text
+	end
+	command(A, "send guild")
+	pass(60)
+	local report = a.report()
+	has(line(report, "1 KB ALERT"), "[failed]")
+	has(line(report, "1 KB ALERT"), "answer: damaged")
+	has(line(report, "5 KB NORMAL"), "[failed]")
+	has(line(report, "20 KB BULK"), "[passed]")
+	has(line(b.report(), "message 2 on GUILD"), "DAMAGED")
+end)
+
+it("two clients: nothing is answered before /aztest listen, and a stranger gets answers only", function()
+	local A, B, a, b, pass = pair()
+	command(A, "send whisper Bea Smith")
+	pass(120)
+	eq(#B.Client.sent, 0, "not listening: silent")
+	has(line(a.report(), "1 KB ALERT"), "no answer in 30 s")
+	has(b.report(), "answering now: no")
+	has(table.concat(B.Client.printed, " "), "/aztest listen")
+
+	command(B, "listen")
+	local hear = B.Client.hear
+	for _, text in ipairs({ "rubbish", "A:1:1:ok:1:1:comm", "Q:1:1:5", "D:1:1:x:y:Stranger", "\001D:1:1:9:9:half" }) do
+		hear("AzLibTest", text, "GUILD", "Zed-Elsewhere")
+	end
+	hear("AzLibTest", "P:77:1:pp", "OFFICER", "Zed-Elsewhere")
+	pass(5)
+	eq(#B.Client.sent, 0, "nothing to answer")
+	for i = 1, 50 do hear("AzLibTest", "P:77:" .. i .. ":pp", "WHISPER", "Zed-Elsewhere") end
+	pass(5)
+	eq(#B.Client.sent, 30, "answers only, and no more than 30 a minute")
+	for _, m in ipairs(B.Client.sent) do
+		eq(m.text:sub(1, 5), "Q:77:")
+		eq(m.target, "Zed-Elsewhere")
+	end
+	local report = b.report()
+	lacks(report, "Zed")
+	lacks(report, "Stranger")
+	noNames(report)
+	command(B, "listen off")
+	pass(60)
+	hear("AzLibTest", "P:77:99:pp", "WHISPER", "Zed-Elsewhere")
+	pass(1)
+	eq(#B.Client.sent, 30)
+end)
+
+it("two clients: the 255 bytes, with and without the prefix", function()
+	local A, B, a, _, pass = pair()
+	command(B, "listen")
+	command(A, "probe guild")
+	pass(15)
+	local report = a.report()
+	has(line(report, "what the 255 bytes count"), "the prefix is not counted")
+	has(line(report, "the longest piece Comm sends"), "[passed]")
+	has(line(report, "256 bytes of text"), "arrived with 255 bytes (cut)")
+
+	command(A, "reset")
+	A.limit = 255 - #"AzLibTest"
+	command(A, "probe whisper Bea Smith")
+	pass(15)
+	report = a.report()
+	has(line(report, "what the 255 bytes count"), "the prefix is counted")
+	has(line(report, "255 bytes of text"), "arrived with 246 bytes (cut)")
+	noNames(report)
+end)
+
+it("two clients: AceComm on either side", function()
+	local A, B, a, b, pass = pair()
+	command(B, "use ace")
+	command(B, "listen")
+	command(A, "send whisper Bea Smith")
+	pass(60)
+	local report = a.report()
+	for _, part in ipairs({ "1 KB ALERT", "5 KB NORMAL", "20 KB BULK" }) do
+		has(line(report, part), "[passed]")
+		has(line(report, part), "received with AceComm")
+	end
+	has(b.report(), "with: AceComm")
+
+	command(B, "use comm")
+	command(A, "use ace")
+	command(A, "reset")
+	command(A, "send guild")
+	pass(60)
+	report = a.report()
+	for _, part in ipairs({ "1 KB ALERT", "5 KB NORMAL", "20 KB BULK" }) do
+		has(line(report, part), "[passed]")
+		has(line(report, part), "sent with AceComm")
+	end
+	command(A, "queue guild")
+	has(table.concat(A.Client.printed, " "), "cannot withdraw")
+
+	command(A, "two guild")
+	pass(90)
+	report = a.report()
+	has(report, "[failed]", "AceComm sending two priorities at once loses one, as docs/adr/0001 says")
+	noNames(report)
+end)
