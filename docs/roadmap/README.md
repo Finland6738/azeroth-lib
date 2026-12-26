@@ -3,26 +3,47 @@
 One file per milestone; each file lists the **development steps** of that milestone. A step is one branch and one pull
 request. The short overview and the rules of every step are in [ROADMAP.md](../../ROADMAP.md).
 
+## The library
+
 | Milestone | File | Goal | Steps | Release | State |
 |---|---|---|---|---|---|
 | **M0** | [M0-foundations.md](M0-foundations.md) | Repository, tests, *Bus*, *Comm*, documentation | 4 | — | done |
-| **M1** | [M1-first-release.md](M1-first-release.md) | Check in the game, package, first release | 4 + R | `v0.1.0` | next |
-| **M2** | [M2-safe.md](M2-safe.md) | *Safe*: the client's functions without errors or secret values | 3 + R | `v0.2.0` | proposed |
-| **M3** | [M3-jobs.md](M3-jobs.md) | *Jobs*: long work spread over frames | 3 + R | `v0.3.0` | proposed |
-| **M4** | [M4-store.md](M4-store.md) | *Store*: saved variables with schema and migrations | 4 + R | `v0.4.0` | proposed |
-| **M5** | [M5-codec.md](M5-codec.md) | *Codec*, **feasibility first**: tables to checked text | 3 + R | `v0.5.0` | proposed |
+| **M1** | [M1-first-release.md](M1-first-release.md) | *Bus* and *Comm* completed, *Timers*, package, check in the game | 7 + R | `v0.1.0` | next |
+| **M2** | [M2-client.md](M2-client.md) | *Safe*, *Client*, *Report*: calls without errors, who the player is, error reports | 6 + R | `v0.2.0` | proposed |
+| **M3** | [M3-store.md](M3-store.md) | *Store*: saved variables with schema and migrations | 5 + R | `v0.3.0` | proposed |
+| **M4** | [M4-jobs-and-messages.md](M4-jobs-and-messages.md) | *Jobs*, *Outbox*, *Codec*: long work, waiting messages, damaged messages | 7 + R | `v0.4.0` | proposed |
+| **M5** | [M5-texts.md](M5-texts.md) | Language, text and hash, **feasibility first** | 3 + R | `v0.5.0` | proposed |
 | **M6** | [M6-stable.md](M6-stable.md) | Review, example addon, distribution | 4 + R | `v1.0.0` | proposed |
+
+## The kit and the owner's addons
+
+These pages concern the owner's six addons only ([ADR 0003](../adr/0003-one-library-for-everybody-one-kit-for-the-owners-addons.md)).
+The kit has its own repository and its own versions; until it exists its milestones are here.
+
+| Milestone | File | Goal | Steps | State |
+|---|---|---|---|---|
+| **F0** | [F0-urgent-fixes.md](F0-urgent-fixes.md) | Corrections that do not wait for the library | 6 | next |
+| **K1** | [K1-kit-tools.md](K1-kit-tools.md) | Repository, tools, workflows, mock client | 6 + R | proposed |
+| **K2** | [K2-kit-look.md](K2-kit-look.md) | Theme, motion, keys | 4 + R | proposed |
+| **K3** | [K3-kit-widgets.md](K3-kit-widgets.md) | Widgets, window, tables | 4 + R | proposed |
+| — | [adoption.md](adoption.md) | Which addon takes what, and in which order | — | — |
 
 ```mermaid
 flowchart LR
+  F0[F0 Urgent corrections]
   M0[M0 Foundations] --> M1[M1 First release]
-  M1 --> M2[M2 Safe] --> M3[M3 Jobs] --> M4[M4 Store] --> M5[M5 Codec] --> M6[M6 Stable = v1.0.0]
+  M1 --> M2[M2 The client] --> M6[M6 Stable = v1.0.0]
+  M1 --> M3[M3 Store] --> M6
+  M1 --> M4[M4 Long work and messages] --> M6
+  M1 --> M5[M5 Texts] --> M6
+  K1[K1 Tools and mock client] --> K2[K2 Theme, motion, keys] --> K3[K3 Widgets]
 ```
 
-M2 to M5 do not need each other: their order can change. The `R` step prepares the release: changelog, version, tag.
+M2 to M5 do not need each other, but M4 is easier after M2; the order written is the one proposed. F0, M1 and K1 can go on at the same
+time, because they are in different repositories. The `R` step prepares the release: changelog, version, tag.
 
 ## Where the proposals come from
 
-M2 to M5 are needs met again and again in existing addons, each time with a new copy of the same code. *Safe* and *Store*
-were written anew in every addon looked at, *Jobs* in three of them, *Codec* in two. The modules start from that code,
-without what ties it to one addon.
+M1 to M5 are needs met again and again in existing addons, each time with a new copy of the same code. On 2026-12-26 the six addons of
+the owner were compared: guarded calls and saved variables were written in every one, the event bus and timers in five, long work and
+messages in fewer. The modules start from that code, without what ties it to one addon.

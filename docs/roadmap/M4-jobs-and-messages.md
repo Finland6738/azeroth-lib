@@ -1,0 +1,66 @@
+# M4 — Long work and messages
+
+**Goal:** long work that does not freeze the game (*Jobs*), and messages that wait for the right moment to leave (*Outbox*) and are
+refused when they arrive damaged (*Codec*).
+
+**Exit criterion:** a job of one second of work never holds a frame longer than its limit plus one unit of work; a queued message
+survives a lockdown and a logout; a message with a piece missing, doubled or changed is refused with a reason, or the manual says
+why the module is not needed.
+
+*State (2026-12-26): proposed. Nothing built.*
+
+### M4.1 — Jobs: specification
+- Branch: `step/m4-1-jobs-spec`
+- Scope: how a job gives way (`yield()` between units of work), one queue for each addon with priorities, the limit per frame and in
+  combat, a condition that holds the queue, waiting some seconds inside a job, a key that replaces a waiting job with a newer one,
+  running at once when there is room, cancelling, errors. How several addons with the module share a frame. The limit of Lua 5.1: a
+  job cannot give way from inside a `pcall`.
+- Done when:
+  - [ ] An ADR chooses between one limit for each addon and one for all of them, with the reasons.
+
+### M4.2 — Jobs: the module
+- Branch: `step/m4-2-jobs`
+- Depends on: M4.1
+- Done when:
+  - [ ] Tests with a clock under control show the limit kept, the order of the jobs, the replacement by key and the cancelling.
+  - [ ] A job that raises does not stop the others, and the frame that drives them hides when nothing waits.
+
+### M4.3 — Outbox: specification
+- Branch: `step/m4-3-outbox-spec`
+- Scope: the queue that two addons keep above their sending code: a key that replaces a message, a time after which it is useless,
+  a limit to the queue, a pause between messages of a channel and a rate for each kind, a condition that holds it (lockdown,
+  encounter, no group), a new try after a refusal, what is saved at logout and what is dropped at login. A limit on what one sender
+  can make an addon decode. The module gets its sending function from the addon: it works with *Comm* and without it.
+- Done when:
+  - [ ] An ADR says what belongs to *Comm*, to *Outbox* and to the addon.
+
+### M4.4 — Outbox: the module
+- Branch: `step/m4-4-outbox`
+- Depends on: M4.3
+- Done when:
+  - [ ] Tests cover each rule of the specification, and an empty queue costs nothing: no timer runs.
+
+### M4.5 — Codec: is it needed?
+- Branch: `step/m4-5-codec-feasibility`
+- Scope: *Comm* has no checksum, so a lost piece gives a wrong text. Compare what exists: AceSerializer-3.0, LibSerialize with
+  LibDeflate, and the client's own `C_EncodingUtil`, which the addons compared already use. Size, time, how each one treats a
+  damaged text, and whether the size can be limited before the memory is used.
+- Done when:
+  - [ ] A table with measured numbers, and a decision: a small layer (version, checksum, limits on size and depth) over one of them,
+    or a page of the manual that says which to use and how.
+
+### M4.6 — Codec: the module
+- Branch: `step/m4-6-codec`
+- Depends on: M4.5, only if it says so
+- Done when:
+  - [ ] Tests take a byte or a piece out of a message at every position, and no damaged text is accepted.
+  - [ ] The texts of the addons' released versions can still be read.
+
+### M4.7 — Manual, check in the game, adoption
+- Branch: `step/m4-7-manual`, and one for each addon in its repository
+- Depends on: M4.2, M4.4 and M4.6
+- Done when:
+  - [ ] The longest frame with and without *Jobs* is measured in the game and written in the manual.
+  - [ ] The addons follow the order in [adoption](adoption.md).
+
+### M4.R — Release `v0.4.0`

@@ -27,7 +27,7 @@ and does not replace it.
 | **[AzerothLib-Bus-1.0](docs/wiki/Bus.md)** | Events between the parts of one addon: an error in one listener does not stop the others, and the listeners of a window go away together | LibStub |
 | **[AzerothLib-Comm-1.0](docs/wiki/Comm.md)** | Long addon messages that do not break each other, with limits on what others can make you store. Understands AceComm-3.0 and is understood by it | LibStub, ChatThrottleLib |
 
-Next on the [roadmap](ROADMAP.md): safe calls to the client, long work spread over frames, saved variables with migrations.
+Next on the [roadmap](ROADMAP.md): timers that can always be stopped, safe calls to the client, saved variables with migrations.
 
 ## Quick start
 

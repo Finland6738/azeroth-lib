@@ -3,24 +3,28 @@
 This page is the short version and the rules every step follows. **The development steps of each milestone are in
 [docs/roadmap/](docs/roadmap/README.md)**, one file per milestone.
 
-## Where things stand (2026-12-15)
+## Where things stand (2026-12-26)
 
 - **Built:** M0, the modules *Bus* and *Comm* with their offline tests. Nothing is released and nothing has run in the
   game client yet.
-- **Next:** M1, the check in the game and the first release, `v0.1.0`.
-- **Proposed:** M2 to M5, one new module each, and M6, `v1.0.0`. Their order and content may change until they start.
+- **Next:** M1, the first release, `v0.1.0`, with *Bus* and *Comm* completed and the new module *Timers*. In the owner's addons, the
+  urgent corrections F0.
+- **Proposed:** M2 to M5, the other modules, and M6, `v1.0.0`; K1 to K3, the kit of the owner's addons. Their order and content may
+  change until they start.
 
 ## Milestones
 
 | Milestone | Branch prefix | Content | Exit criterion | Release |
 |---|---|---|---|---|
 | **[M0 – Foundations](docs/roadmap/M0-foundations.md)** | `step/m0-…` | Repository, offline tests with the real ChatThrottleLib and AceComm-3.0, *Bus*, *Comm*, documentation | both modules pass their tests, the manual covers every function | — |
-| **[M1 – First release](docs/roadmap/M1-first-release.md)** | `step/m1-…` | A test addon for the game, the check with two clients, the package, the first addon that embeds the library | two long messages of different priorities arrive whole in the game | `v0.1.0` |
-| **[M2 – Safe](docs/roadmap/M2-safe.md)** | `step/m2-…` | Calls to client functions that may be missing, raise or return secret values | an addon reads the client without an error on every client checked | `v0.2.0` |
-| **[M3 – Jobs](docs/roadmap/M3-jobs.md)** | `step/m3-…` | Long work cut into slices, under a time limit for each frame | a job of one second never holds a frame longer than its limit | `v0.3.0` |
-| **[M4 – Store](docs/roadmap/M4-store.md)** | `step/m4-…` | Saved variables with a schema number, migrations and defaults | data of a newer version is never damaged by an older one | `v0.4.0` |
-| **[M5 – Codec](docs/roadmap/M5-codec.md)** | `step/m5-…` | **Feasibility first**: tables to checked text and back, for Comm | a damaged message is refused, never read wrong | `v0.5.0`, or a documented *not needed* |
+| **[M1 – First release](docs/roadmap/M1-first-release.md)** | `step/m1-…` | What *Bus* and *Comm* miss, *Timers*, a test addon, the package, the first addon that embeds the library, the check with two clients | two long messages of different priorities arrive whole in the game | `v0.1.0` |
+| **[M2 – The client](docs/roadmap/M2-client.md)** | `step/m2-…` | *Safe*: calls that may be missing, raise or return secret values; *Client*: who the player is and what is restricted; *Report*: errors without personal data | an addon reads the client without an error on every client checked | `v0.2.0` |
+| **[M3 – Store](docs/roadmap/M3-store.md)** | `step/m3-…` | Saved variables with a schema number, migrations and defaults | data of a newer version is never damaged by an older one | `v0.3.0` |
+| **[M4 – Long work and messages](docs/roadmap/M4-jobs-and-messages.md)** | `step/m4-…` | *Jobs*: work cut into slices; *Outbox*: messages that wait for the right moment; *Codec*, **feasibility first** | a job of one second never holds a frame longer than its limit; a damaged message is refused | `v0.4.0` |
+| **[M5 – Texts and languages](docs/roadmap/M5-texts.md)** | `step/m5-…` | **Feasibility first**: language chosen by the player, texts with accents, hashes | a module in use, or a documented *not needed* | `v0.5.0`, if needed |
 | **[M6 – Stable](docs/roadmap/M6-stable.md)** | `step/m6-…` | Review of every public function, a complete example addon, distribution | checked in the game on every client named as supported | `v1.0.0` |
+
+The kit and the work in the owner's addons are in [docs/roadmap/](docs/roadmap/README.md#the-kit-and-the-owners-addons).
 
 **Versions:** the milestone N is released as `v0.N.0`; fixes raise only the last number. The tag of the repository and
 the `MINOR` of a module are separate numbers ([Versions](docs/wiki/Versions-and-Compatibility.md)).
@@ -36,3 +40,6 @@ the `MINOR` of a module are separate numbers ([Versions](docs/wiki/Versions-and-
 5. What was released stays: a change that would break an addon needs a new name, not a new `MINOR`.
 6. A change of code updates `CHANGELOG.md`, and `docs/wiki/` when a developer can see it.
 7. What was not checked in the game is said, in the pull request and in the manual.
+8. A pull request of documents only runs the documentation checks and not the tests.
+9. Code that comes from an addon is moved only after its history was checked for other authors
+   ([ADR 0003](docs/adr/0003-one-library-for-everybody-one-kit-for-the-owners-addons.md)).

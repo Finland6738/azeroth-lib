@@ -1,0 +1,65 @@
+# M2 — The client
+
+**Goal:** ask the client something without an error (*Safe*), know who the player is and what is restricted now (*Client*), and give
+the author of an addon an error report that can be posted in public (*Report*).
+
+**Exit criterion:** an addon using the three reads the client with no Lua error on every client checked, and always learns why
+an answer is missing; its error report names no account, path, character or realm.
+
+*State (2026-12-26): proposed. Nothing built.*
+
+**Why:** the clients of the game do not have the same functions, and the newest ones return *secret values* that raise an
+error when compared or joined. All six addons compared wrap this again, and the same fact about the client was fixed in one and
+not in another.
+
+### M2.1 — Safe: specification
+- Branch: `step/m2-1-safe-spec`
+- Scope: find a function by its path (`"C_ChatInfo.SendAddonMessage"`), call it and get a state before the values (done, missing,
+  raised, secret), ask if a value is secret, read a value or nothing, copy the readable part of a table, notice a protected call
+  that was refused without an error. One form without new tables, for code that runs often. The wrappers of today disagree, so
+  the ADR settles:
+  - the names of the states;
+  - whether the question "is it readable" gives back the value or yes and no;
+  - what is assumed when the check for secrets itself fails.
+- Done when:
+  - [ ] An ADR says what the module promises and what it leaves to the addon. **No list of client functions** goes in.
+
+### M2.2 — Safe: the module
+- Branch: `step/m2-2-safe`
+- Depends on: M2.1
+- Done when:
+  - [ ] Tests cover a missing function, a missing table on the path, an error, a secret among several results, `nil` in the middle
+    and at the end of the results.
+  - [ ] No function of the module raises, whatever it is given.
+
+### M2.3 — Client: specification and module
+- Branch: `step/m2-3-client`
+- Scope: `AzerothLib-Client-1.0`, two parts only:
+  - **who:** name, surname, realm, a key of the player and of the guild that works when the client gives no realm, comparing a
+    sender with the player;
+  - **what is restricted:** combat, chat lockdown, the restrictions the client reports, and an event when they change.
+- Done when:
+  - [ ] An ADR lists each fact about the client with its source, and says what happens when the client does not answer.
+  - [ ] Tests run on a mock client with and without a realm, with and without a surname.
+  - [ ] An addon can go on using the keys it has already saved.
+
+### M2.4 — Report: specification and module
+- Branch: `step/m2-4-report`
+- Scope: `AzerothLib-Report-1.0`: the last errors with their count, removal of paths, account names and the names the addon gives, a
+  short log, and a report made of sections the addon adds. It shows no window: the text goes to the addon.
+- Done when:
+  - [ ] Tests try every form of path the client writes, `WTF\Account\<name>` included, and none leaves a name.
+  - [ ] The module does not replace the game's error handler.
+
+### M2.5 — Manual and check in the game
+- Branch: `step/m2-5-manual`
+- Depends on: M2.2 to M2.4
+- Done when:
+  - [ ] The checks, added to the test addon, ran on at least two different clients of the game.
+
+### M2.6 — Adoption
+- Branch: one for each addon, in its repository
+- Depends on: M2.2 to M2.4
+- Scope: the order and the parts in [adoption](adoption.md).
+
+### M2.R — Release `v0.2.0`
