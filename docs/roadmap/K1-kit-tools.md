@@ -25,10 +25,10 @@ move there and this page points to it.*
 
 ### K1.3 — The workflows
 - Depends on: K1.2
-- Scope: reusable workflows for tests, documentation, wiki and release. **A change of documents only runs the documentation checks and
-  not the tests.** A pull request that raises the tags of the library and of the kit in each addon.
+- Scope: reusable workflows for documentation, wiki and release. **No workflow runs the tests:** they run on the computer of who
+  works, before the merge. A pull request that raises the tags of the library and of the kit in each addon.
 - Done when:
-  - [ ] A documents-only pull request shows green without a test run, also where a check is required.
+  - [ ] No workflow of an addon runs the tests, and no check that does not run is required.
 
 ### K1.4 — The mock client
 - Depends on: K1.1

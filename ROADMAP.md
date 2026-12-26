@@ -31,7 +31,8 @@ the `MINOR` of a module are separate numbers ([Versions](docs/wiki/Versions-and-
 
 ## Rules for every step
 
-1. One step is one branch and one pull request, merged when the checks are green.
+1. One step is one branch and one pull request, merged when the tests and the checks pass on the computer of who works: no workflow
+   runs the tests.
 2. A module enters only when it is useful to addons of different kinds, works alone, and keeps no data of the addon that
    uses it ([ADR 0001](docs/adr/0001-independent-modules-next-to-ace3.md)).
 3. If a library in common use already does the job well, the result of the step is to say so, not to write another one.
@@ -40,6 +41,6 @@ the `MINOR` of a module are separate numbers ([Versions](docs/wiki/Versions-and-
 5. What was released stays: a change that would break an addon needs a new name, not a new `MINOR`.
 6. A change of code updates `CHANGELOG.md`, and `docs/wiki/` when a developer can see it.
 7. What was not checked in the game is said, in the pull request and in the manual.
-8. A pull request of documents only runs the documentation checks and not the tests.
+8. A pull request of documents only needs the documentation checks and not the tests.
 9. Code that comes from an addon is moved only after its history was checked for other authors
    ([ADR 0003](docs/adr/0003-one-library-for-everybody-one-kit-for-the-owners-addons.md)).

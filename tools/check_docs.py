@@ -1,4 +1,4 @@
-"""Documentation checks run by CI and before every pull request.
+"""Documentation checks, run before every pull request.
 
   1. Every relative link in a Markdown file points to an existing file (anchors are not checked).
   2. Every page of docs/wiki/ is listed in docs/wiki/_Sidebar.md; every link to a wiki page and its anchor exists; no
