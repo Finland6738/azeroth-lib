@@ -2,35 +2,63 @@
 
 Usage: python -X utf8 Tests/run_tests.py [filter]     filter: only the tests whose "file > test" holds this text
 ChatThrottleLib and AceComm-3.0 are the real ones, of the tag the addons pin. They are read from the folder named by
-AZLIB_ACE3, or from Tests/.libs, where they are downloaded the first time.
+AZLIB_ACE3, or from Tests/.libs/<tag>, where they are downloaded the first time. ACE3_TAG below is the one place that
+names the version: tools/check_docs.py fails when a document names another.
 The test addon is built in a temporary folder by tools/build_test_addon.py: its tests read it as "built/...".
 Exit code: 0 all passed, 1 a test failed or none ran, 2 the tests could not start.
 """
+import http.client
 import importlib.util
 import os
 import sys
 import tempfile
+import time
+import urllib.error
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-ACE3_URL = "https://raw.githubusercontent.com/WoWUIDev/Ace3/Release-r1403/"
+ACE3_TAG = "Release-r1403"
+ACE3_URL = f"https://raw.githubusercontent.com/WoWUIDev/Ace3/{ACE3_TAG}/"
 ACE3_FILES = ["LibStub/LibStub.lua", "CallbackHandler-1.0/CallbackHandler-1.0.lua", "AceComm-3.0/ChatThrottleLib.lua",
               "AceComm-3.0/AceComm-3.0.lua"]
+
+
+def fetch(url, waits=(2, 4, 8)):
+    """The bytes at url. A failure that may pass (network, 429, 5xx) is tried again after each of the waits, in seconds."""
+    for wait in (*waits, None):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response:
+                return response.read()
+        except (OSError, http.client.HTTPException) as error:
+            permanent = isinstance(error, urllib.error.HTTPError) and error.code < 500 and error.code != 429
+            if permanent or wait is None:
+                raise
+            print(f"{url}: {error}; trying again in {wait} s", file=sys.stderr)
+            time.sleep(wait)
+
+
+def save(path, data):
+    """Writes path whole or not at all."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    handle, part = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".part")
+    try:
+        with os.fdopen(handle, "wb") as f:
+            f.write(data)
+        os.replace(part, path)
+    finally:
+        if os.path.exists(part):
+            os.remove(part)
 
 
 def ace3_folder():
     if os.environ.get("AZLIB_ACE3"):
         return os.environ["AZLIB_ACE3"]
-    folder = os.path.join(HERE, ".libs")
+    folder = os.path.join(HERE, ".libs", ACE3_TAG)
     for name in ACE3_FILES:
         path = os.path.join(folder, name)
         if not os.path.isfile(path):
-            with urllib.request.urlopen(ACE3_URL + name, timeout=60) as response:
-                data = response.read()
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "wb") as f:
-                f.write(data)
+            save(path, fetch(ACE3_URL + name))
     return folder
 
 

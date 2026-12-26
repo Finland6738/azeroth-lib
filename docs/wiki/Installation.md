@@ -11,25 +11,45 @@ This page is for addon developers. Players install nothing: the library comes in
 
 They are not included in AzerothLib. If your addon already embeds AceComm-3.0, you have both.
 
-## Copy the folders
-
-1. Download the [repository](https://github.com/Finland6738/azeroth-lib).
-2. Copy the folders of the modules you want, for example `AzerothLib-Bus-1.0`, into `Libs/AzerothLib/` of your addon.
-   Copy [LICENSE](https://github.com/Finland6738/azeroth-lib/blob/main/LICENSE) too.
-3. [Load them](#load-the-modules).
-
 ## With the BigWigs packager
 
-There is no tag yet, so this works from the first release on. In the `.pkgmeta` of your addon:
+Name a tag of the repository in the `.pkgmeta` of your addon:
 
 ```yaml
 externals:
-  MyAddon/Libs/AzerothLib:
+  Libs/AzerothLib:
     url: https://github.com/Finland6738/azeroth-lib
-    tag: v0.1.0
+    tag: <tag>
 ```
 
-Always name a tag: without one you get whatever is on `main` that day.
+For `<tag>` write one of the [tags](https://github.com/Finland6738/azeroth-lib/tags) of the repository. A version looks like
+`vX.Y.Z`; one that ends in `-alpha`, `-beta` or `-rc` (with an optional number, as in `-beta.1`) is a pre-release: it is
+embedded in the same way, and what it offers may still change. Always name a tag: without one you get whatever is on the main
+branch that day.
+
+The path is that of the folder inside your addon. If your `.pkgmeta` uses `move-folders`, so that your other externals begin
+with the name of the package, write this one like them.
+
+What arrives, whatever the tag:
+
+```
+Libs/AzerothLib/
+  LICENSE
+  AzerothLib-Bus-1.0/     AzerothLib-Bus-1.0.lua, AzerothLib-Bus-1.0.xml
+  AzerothLib-Comm-1.0/    AzerothLib-Comm-1.0.lua, AzerothLib-Comm-1.0.xml
+  AzerothLib-Timers-1.0/  AzerothLib-Timers-1.0.lua, AzerothLib-Timers-1.0.xml
+```
+
+The tests, the tools, the documents and the pictures of the repository stay out. You load only the modules you use.
+
+## By hand
+
+1. Download `AzerothLib-<tag>.zip` from the [releases](https://github.com/Finland6738/azeroth-lib/releases). It holds one folder,
+   `AzerothLib`, with what is listed above. While there is no release, download the
+   [repository](https://github.com/Finland6738/azeroth-lib) instead.
+2. Copy into `Libs/AzerothLib/` of your addon the folders of the modules you want, for example `AzerothLib-Bus-1.0`, and
+   `LICENSE`.
+3. [Load them](#load-the-modules).
 
 ## Load the modules
 

@@ -78,10 +78,12 @@ Ideas and questions go to the [discussions](https://github.com/Finland6738/azero
 python -m pip install lupa==2.8
 python -X utf8 Tests/run_tests.py
 python -X utf8 tools/check_docs.py
+python -X utf8 tools/release.py
 ```
 
 The tests run the modules in Lua 5.1 on a small mock client, with the real ChatThrottleLib and AceComm-3.0: downloaded the first
-time into `Tests/.libs`, or read from the folder in `AZLIB_ACE3`.
+time into `Tests/.libs`, or read from the folder in `AZLIB_ACE3`. `tools/release.py` checks that the package holds only the
+modules and the licence; a pushed tag `v*` makes a release from it.
 
 ## Licence
 

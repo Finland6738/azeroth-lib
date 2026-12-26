@@ -1,4 +1,6 @@
-# Read by the packager of the addons that embed this repository: what stays out of their zip.
+# Read by the packager of the addons that embed this repository: what stays out of their zip. tools/release.py reads it
+# too, for the zip of a release, and fails when something else than the modules and LICENSE would be shipped.
+# What begins with a dot, and what git does not track, stays out without being listed.
 package-as: AzerothLib
 
 ignore:

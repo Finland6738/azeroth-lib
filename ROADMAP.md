@@ -7,7 +7,7 @@ This page is the short version and the rules every step follows. **The developme
 
 - **Built:** M0, the modules *Bus*, *Comm* and *Timers*, and the test addon for the game, with their offline tests. Nothing is
   released and nothing has run in the game client yet.
-- **Next:** the rest of M1, the first release, `v0.1.0`: the package, the first addon that embeds the library, the check in the
+- **Next:** the rest of M1, the first release, `v0.1.0`: the first addon that embeds the library, the check in the
   game. In the owner's addons, the urgent corrections F0.
 - **Proposed:** M2 to M5, the other modules, and M6, `v1.0.0`; K1 to K3, the kit of the owner's addons. Their order and content may
   change until they start.

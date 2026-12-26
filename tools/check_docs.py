@@ -7,6 +7,8 @@
   3. docs/adr/README.md lists every ADR, and docs/roadmap/README.md and ROADMAP.md every milestone file.
   4. Privacy: no email address (except noreply ones) and no personal path.
   5. Text files use LF line endings.
+  6. Where a version of Ace3 is named (r1234), it is the one of ACE3_TAG in Tests/run_tests.py. The changelog, the
+     roadmap and the ADRs tell what was true when written and are not checked.
 
 Usage: python -I -X utf8 tools/check_docs.py      (exit code 0 = all good, 1 = problems, listed one per line)
 """
@@ -186,6 +188,21 @@ def check_text_files(files, problems):
             problems.append(f"{path}: personal path -> {m.group(0)}")
 
 
+def check_ace3_version(files, problems):
+    match = re.search(r'^ACE3_TAG = "Release-(r\d+)"', read("Tests/run_tests.py").decode("utf-8"), re.M)
+    if not match:
+        problems.append("Tests/run_tests.py: no ACE3_TAG")
+        return
+    for path in files:
+        if path == "CHANGELOG.md" or path.startswith(("docs/roadmap/", "docs/adr/")) or path == "tools/check_docs.py":
+            continue
+        if not path.endswith(TEXT_EXT):
+            continue
+        for found in re.findall(r"\br\d{4}\b", read(path).decode("utf-8", errors="replace")):
+            if found != match.group(1):
+                problems.append(f"{path}: names Ace3 {found}, the tests use {match.group(1)} (Tests/run_tests.py)")
+
+
 def check_milestones(problems):
     folder = os.path.join(ROOT, "docs", "roadmap")
     files = {f for f in os.listdir(folder) if re.match(r"^M\d+-.+\.md$", f)}
@@ -204,6 +221,7 @@ def main():
     check_adr_index(problems)
     check_text_files(files, problems)
     check_milestones(problems)
+    check_ace3_version(files, problems)
     for p in problems:
         print(p)
     print(f"{len(files)} files checked, {len(problems)} problem(s).")

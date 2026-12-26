@@ -6,7 +6,8 @@ the real client, and other developers can embed a fixed version.
 **Exit criterion:** in the game, two long messages of different priorities sent together arrive whole on another client;
 an addon embeds the library from a tag; `v0.1.0` is out.
 
-*State (2026-12-26): started. M1.1 to M1.4 are built and pass the offline tests; nothing has run in the game yet.*
+*State (2026-12-26): started. M1.1 to M1.5 are built and pass the offline tests; the tag `v0.1.0-beta.1` for M1.6 is created after
+M1.5 is merged. Nothing is released and nothing has run in the game yet.*
 
 **Why three modules:** after the first release names and functions are kept, so what *Bus* and *Comm* miss goes in now. *Timers*
 joins them because every addon needs it and the client's own handle is not safe to rely on
@@ -53,7 +54,7 @@ joins them because every addon needs it and the client's own handle is not safe 
   licence, and not the tests and the documents; a release workflow that makes a zip from a tag; the version of Ace3 used by the
   tests written in one place, its download tried again when it fails. A tag `v0.1.0-beta.1` for M1.6.
 - Done when:
-  - [ ] The zip of a sample addon holds only what `.pkgmeta` promises.
+  - [x] The zip of a sample addon holds only what `.pkgmeta` promises.
 
 ### M1.6 — The first addon
 - Branch: in the addon's repository
