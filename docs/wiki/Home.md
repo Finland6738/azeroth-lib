@@ -21,6 +21,8 @@ another: take the one you want and leave the rest. It works next to Ace3 and doe
 | Send long messages to other players' addons | [Comm](https://github.com/Finland6738/azeroth-lib/wiki/Comm) |
 | Hold messages until they may leave, and keep them over a logout | [A send queue](https://github.com/Finland6738/azeroth-lib/wiki/Send-Queue) |
 | Read the tables that other players send, or a text that a player pastes, and refuse a damaged one | [Texts from other players](https://github.com/Finland6738/azeroth-lib/wiki/Texts-From-Others) |
+| Translate my addon, and let the player choose the language | [Languages](https://github.com/Finland6738/azeroth-lib/wiki/Languages) |
+| Search, cut and write in capitals texts with accents | [Letters and accents](https://github.com/Finland6738/azeroth-lib/wiki/Letters-And-Accents) |
 | Run something later, or when combat ends | [Timers](https://github.com/Finland6738/azeroth-lib/wiki/Timers) |
 | Ask the client something without an error, secret values included | [Safe](https://github.com/Finland6738/azeroth-lib/wiki/Safe) |
 | Know who the player is, with a key for my saved data, and what is restricted now | [Client](https://github.com/Finland6738/azeroth-lib/wiki/Client) |

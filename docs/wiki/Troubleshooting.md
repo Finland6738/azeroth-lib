@@ -12,6 +12,8 @@
 | Every message arrives twice | the prefix is registered with Comm and with AceComm | keep one |
 | Messages do not arrive, and `done` gets `0` | the other client does not have the prefix registered, or your check refuses the text | call `Comm:Stats(prefix)` on the other client: look at `received`, `expired`, `oversize` |
 | A message arrives, and its table is wrong or cannot be read | a piece was lost, or it was made by hand | refuse it before you use it: [Texts from other players](https://github.com/Finland6738/azeroth-lib/wiki/Texts-From-Others) |
+| `ATTIVITà`, or a search that does not find `Élodie` | `string.upper` and `string.lower` only know A to Z | ask the client: [Letters and accents](https://github.com/Finland6738/azeroth-lib/wiki/Letters-And-Accents) |
+| Some texts stay in English after the player chose a language | they were read while the files load | read them when you draw: [Languages](https://github.com/Finland6738/azeroth-lib/wiki/Languages#the-rules) |
 | A listener of the bus does not run | `On` returned `false`, or `accept` holds the event back | look at `bus:DebugLines()` |
 | A listener fails and only the first error is shown | the same text goes to the game once | `bus.errorCount` and `bus.errors` have the others |
 | A call set with a key never runs | each `After` with that key starts the wait again | use [Within](https://github.com/Finland6738/azeroth-lib/wiki/Timers#one-call-for-many) |

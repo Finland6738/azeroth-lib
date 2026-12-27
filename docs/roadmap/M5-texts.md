@@ -5,7 +5,8 @@ by the player, texts with accents, hashes.
 
 **Exit criterion:** each of the three is a released module, or a documented *not needed*.
 
-*State (2026-12-27): the next step is M5.1, **feasibility first**. Nothing built.*
+*State (2026-12-27): closed with no module ([ADR 0014](../adr/0014-no-module-for-languages-letters-and-hashes.md)): a page for languages, a page for letters, nothing for hashes. The lines
+for the game are written and not run yet ([M6.3](M6-stable.md)). The next step is M6.1.*
 
 ### M5.1 — Which ones are needed?
 - Branch: `step/m5-1-feasibility`
@@ -15,17 +16,16 @@ by the player, texts with accents, hashes.
   - **text:** cut, length and lower case of UTF-8, search without accents;
   - **hash:** SHA-256 and a fast hash, on a client whose `bit` library is not complete.
 - Done when:
-  - [ ] An ADR says for each: a module, a page of the manual, or nothing, with the reasons.
+  - [x] An ADR says for each: a module, a page of the manual, or nothing, with the reasons: [ADR 0014](../adr/0014-no-module-for-languages-letters-and-hashes.md).
 
 ### M5.2 — The modules chosen
-- Branch: `step/m5-2-<module>`, one for each
-- Depends on: M5.1
-- Done when:
-  - [ ] Tests with texts in Latin, Cyrillic, Chinese and Korean; hashes compared with published examples.
+**Not needed:** none was chosen.
 
 ### M5.3 — Manual and checks for the game
-- Branch: `step/m5-3-manual`
-- Depends on: M5.2
+Done with M5.1.
+- Done when:
+  - [x] The manual has [Languages](../wiki/Languages.md) and [Letters and accents](../wiki/Letters-And-Accents.md); every example runs in the tests, with texts in Latin, Greek, Cyrillic, Chinese and Korean.
+  - [x] The test addon asks the client in the same command as the others: [M5](../checklists/M5.md).
 
 ### M5.R — Release
-Only if a module was built; with the other milestones, after the check of [M6.3](M6-stable.md).
+None: no module was built. The pages come out with the release after [M6.3](M6-stable.md).

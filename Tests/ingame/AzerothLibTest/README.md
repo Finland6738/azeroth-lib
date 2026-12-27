@@ -4,8 +4,8 @@ The test addon of AzerothLib: it checks in the game what the offline tests only 
 library; never distributed. Its report holds no names of characters, realms, guilds or accounts, so it can be pasted in public.
 
 The lines to run before a release, in one session with one client: the checklists of [M1](../../../docs/checklists/M1.md)
-(*Bus*, *Comm*, *Timers*), [M2](../../../docs/checklists/M2.md) (*Safe*, *Client*, *Report*), [M3](../../../docs/checklists/M3.md) (*Store*)
-and [M4](../../../docs/checklists/M4.md) (*Jobs*, *Comm*, the texts of other players).
+(*Bus*, *Comm*, *Timers*), [M2](../../../docs/checklists/M2.md) (*Safe*, *Client*, *Report*), [M3](../../../docs/checklists/M3.md) (*Store*),
+[M4](../../../docs/checklists/M4.md) (*Jobs*, *Comm*, the texts of other players) and [M5](../../../docs/checklists/M5.md) (letters and languages).
 
 ## Build and install
 
@@ -123,7 +123,7 @@ Some questions need a `/reload` or a login in the middle: what comes back from t
 |---|---|
 | `/aztest session` | starts these checks, out of combat. **Type it once, then do what the line `NEXT:` in the chat says**: `/reload`, or log out and in. After each start the addon goes on by itself, and at the end shows the report |
 | `/aztest session report` | what is known so far |
-| `/aztest store`, `/aztest jobs`, `/aztest comm`, `/aztest texts` | the same for one part only, by its key: for what must be run again |
+| `/aztest store`, `/aztest jobs`, `/aztest comm`, `/aztest texts`, `/aztest letters` | the same for one part only, by its key: for what must be run again |
 | `/aztest hands` | optional: the game ended by force, and a file that cannot be read. [M3](../../../docs/checklists/M3.md) says what to do |
 | `/aztest reset` | also forgets these checks, and empties their variables |
 

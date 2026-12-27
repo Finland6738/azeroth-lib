@@ -17,6 +17,8 @@
 **How to**
 - [[A send queue|Send-Queue]]
 - [[Texts from other players|Texts-From-Others]]
+- [[Languages|Languages]]
+- [[Letters and accents|Letters-And-Accents]]
 
 **Reference**
 - [[Versions and Compatibility|Versions-and-Compatibility]]

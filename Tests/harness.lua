@@ -19,8 +19,9 @@
 --                           the game saw no refusal, ChatThrottleLib tries again by itself
 --   Client.countWhispers    true: with perPrefix, whispers count too, as Warcraft Wiki says of instances
 --   loadEncoding([how])     gives the client C_EncodingUtil, which it does not have by itself, and returns it (Tests/encoding.lua)
+--   loadIntl([how])         the same for C_Intl (Tests/intl.lua)
 --   eq(actual, expected [, note])
-local readFile, log, files, filter, encoding = ...
+local readFile, log, files, filter, encoding, intl = ...
 local realXpcall, realUnpack = xpcall, unpack
 
 local function newClient()
@@ -152,6 +153,7 @@ local function newClient()
 		return E.LibStub("AceComm-3.0")
 	end
 	E.loadEncoding = function(how) return encoding(E, how) end
+	E.loadIntl = function(how) return intl(E, how) end
 	E.readFile = readFile
 	E.newClient = newClient      -- another client, for a test with two
 	function E.eq(actual, expected, note)

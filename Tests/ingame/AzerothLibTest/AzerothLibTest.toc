@@ -26,5 +26,6 @@ M3Hands.lua
 M4Jobs.lua
 M4Comm.lua
 M4Texts.lua
+M5Letters.lua
 All.lua
 Commands.lua

@@ -1376,6 +1376,7 @@ local function computer(opts)
 		pc.ns = install(C, "Zorvah", function(E)
 			modern(E)
 			E.loadEncoding()
+			E.loadIntl()
 			E.time = function() return 1000 * pc.starts end
 			-- a clock that goes with the time of the client, and a little at each look
 			local looks = 0
@@ -1479,7 +1480,7 @@ it("session: one command and what NEXT says, over the files, and every check of 
 	eq(failures(report), "")
 	eq(lines(report, "not run"), 1, report)
 	has(line(report, "written again after one that could not be read"), "every file could be read")
-	has(report, "== Module checks: 34 passed, 0 failed, 0 not run ==")
+	has(report, "== Module checks: 38 passed, 0 failed, 0 not run ==")
 	has(report, "checks over several starts: session")
 	for _, part in ipairs({ "ADDON_LOADED, account, after a /reload", "ADDON_LOADED, account, after a login",
 		"ADDON_LOADED, character, after a /reload", "ADDON_LOADED, character, after a login" }) do
@@ -1534,7 +1535,7 @@ it("session: an infinite number that spoils the file of the character is found, 
 	eq(pc.hows, "reload reload login reload reload reload reload reload")
 	local report = pc.report
 	eq(failures(report), "")
-	has(report, "== Module checks: 34 passed, 0 failed, 0 not run ==")
+	has(report, "== Module checks: 38 passed, 0 failed, 0 not run ==")
 	has(line(report, "a file with all of these together"), "no: the variable was not there, another one of the same file was not there either")
 	has(line(report, "an infinite number:"), "THE FILE COULD NOT BE READ")
 	has(line(report, "an infinite number below 0"), "THE FILE COULD NOT BE READ")
@@ -1569,7 +1570,7 @@ it("session: a client without secrets, ADDONS_UNLOADING, AceDB and a clock says 
 	has(line(report, "AceDB reads newer data"), "[not run]")
 	has(line(report, "with AceDB used it, after a /reload"), "[not run]")
 	has(line(report, "with AceDB used it, after a login"), "AceDB-3.0 does not open here")
-	has(report, "== Module checks: 24 passed, 0 failed, 10 not run ==")
+	has(report, "== Module checks: 28 passed, 0 failed, 10 not run ==")
 	noneOf(report)
 end)
 
@@ -1876,6 +1877,59 @@ it("texts: the test addon runs the code of the manual, word for word", function(
 	local code = page:match("(local U, METHOD.-)\n\n%-%- What one player")
 	eq(#code > 3000, true)
 	has(readFile("Tests/ingame/AzerothLibTest/M4Texts.lua"), code)
+end)
+
+-- The part of letters and languages alone: it needs no other start, and sends nothing.
+local function lettersAlone(setup)
+	local pc = computer({ setup = setup })
+	pc.start("login")
+	command(pc.C, "letters")
+	pc.C.Client.advance(5)
+	has(said(pc.C), "the checks are finished")
+	eq(#pc.C.Client.sent, 0)
+	return pc, pc.ns.session.report()
+end
+
+it("letters: every line on a client with C_Intl", function()
+	local pc, report = lettersAlone()
+	eq(failures(report), "")
+	has(report, "== Module checks: 4 passed, 0 failed, 0 not run ==")
+	eq(lines(report, "not run"), 0, report)
+	has(line(report, "the texts for 1, 2, 5 and 21 in Russian"), "[passed]")
+	has(line(report, "1, 2, 5, 21 in ru_RU"), "one few many one; one few many one; other other other other; one other other other; other other other other")
+	has(line(report, "1000 names"), "1000 found")
+	has(line(report, "capitals of istanbul"), "İSTANBUL, ΕΛΛΑΔΑ")
+	has(line(report, "strlenutf8 of 7"), ": 7")
+	pc.kill()
+	onPurpose(pc, 0)
+end)
+
+it("letters: a client without C_Intl, or whose functions give nothing or raise, is told of", function()
+	local _, report = lettersAlone(function(E) E.C_Intl = nil end)
+	eq(failures(report), "")
+	has(report, "== Module checks: 1 passed, 0 failed, 3 not run ==")
+	has(line(report, "cut at any byte"), "[passed]")
+	has(line(report, "ru_RU, ru-RU"), "raises; raises")
+	-- functions that give nothing: the letters stay as they were, and the checks say so
+	_, report = lettersAlone(function(E) E.loadIntl({ silent = true }) end)
+	has(line(report, "looks at no capital and no accent"), "[failed]")
+	has(line(report, "small letters and capitals"), "[failed]")
+	has(line(report, "cut at any byte"), "[passed]")
+	-- plurals that follow another rule than the one the manual counts on
+	_, report = lettersAlone(function(E)
+		local real = E.C_Intl.CreateLocaleContext
+		E.C_Intl.CreateLocaleContext = function() return real("en_US") end
+	end)
+	has(line(report, "the texts for 1, 2, 5 and 21 in Russian"), "[failed]")
+	_, report = lettersAlone(function(E) E.C_Intl.FoldCase = function() error("not for addons") end end)
+	has(line(report, "looks at no capital and no accent"), "[failed]")
+	has(line(report, "1000 names"), "client:")
+end)
+
+it("letters: the test addon runs the code of the manual, word for word", function()
+	local code = readFile("docs/wiki/Letters-And-Accents.md"):match("```lua\n(.-)```")
+	eq(#code > 1000, true)
+	has(readFile("Tests/ingame/AzerothLibTest/M5Letters.lua"), code)
 end)
 
 -- The part of Comm alone: it needs no other start.

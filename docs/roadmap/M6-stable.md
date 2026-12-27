@@ -5,7 +5,7 @@
 **Exit criterion:** every module was checked in the game on every client the manual names as supported, and used by at
 least one released addon.
 
-*State (2026-12-26): proposed. Nothing built. It does not wait for the kit: the two have their own versions.*
+*State (2026-12-27): the next step is M6.1. Nothing built. It does not wait for the kit: the two have their own versions.*
 
 ### M6.1 — Review of the public functions
 - Branch: `step/m6-1-review`

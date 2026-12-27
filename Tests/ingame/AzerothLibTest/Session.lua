@@ -1,6 +1,6 @@
 -- /aztest session: checks that go on over a /reload and a login, from one command. After each start the addon does its part
 -- by itself and says in one line, "NEXT: ...", what the player does. What it knows is in the saved variable of the reports.
--- The checks are in parts, one for each module: M3Store.lua, M4Jobs.lua, M4Comm.lua and M4Texts.lua. A new one calls ns.session.add and changes
+-- The checks are in parts, one for each module: M3Store.lua, M4Jobs.lua, M4Comm.lua, M4Texts.lua and M5Letters.lua. A new one calls ns.session.add and changes
 -- nothing here; README.md says how ("A new part of the session").
 local ADDON, ns = ...
 local m2 = ns.m2

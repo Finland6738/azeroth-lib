@@ -8,6 +8,7 @@ names the version: tools/check_docs.py fails when a document names another.
 The test addon is built in a temporary folder by tools/build_test_addon.py: its tests read it as "built/...".
 A file of the first release is read from its tag, as "v0.1.0/...": the tests load the modules of today over it.
 Tests/encoding.lua is the C_EncodingUtil of the mock client; the zlib and the Base64 in it are those of Python.
+Tests/intl.lua is its C_Intl; the letters are those of the Unicode of Python.
 Exit code: 0 all passed, 1 a test failed or none ran, 2 the tests could not start.
 """
 import base64
@@ -20,6 +21,7 @@ import sys
 import tempfile
 import time
 import traceback
+import unicodedata
 import urllib.error
 import urllib.request
 import zlib
@@ -109,6 +111,16 @@ def from_base64(text):
         return None
 
 
+def letters(change):
+    """change, a function on texts, for the bytes of Lua. None for bytes that are no UTF-8."""
+    def changed(data, *more):
+        try:
+            return change(data.decode("utf-8"), *(m.decode() for m in more)).encode("utf-8")
+        except UnicodeDecodeError:
+            return None
+    return changed
+
+
 def python_tests(ace3, only):
     """The tests of the tools, in Tests/test_*.py: each function test_... gets the folder of Ace3."""
     passed = failed = 0
@@ -165,8 +177,10 @@ def run(lua51, ace3, built, argv):
     load = lua.eval(b"function(src, name) return assert(loadstring(src, name)) end")
     harness = load(read_file(b"Tests/harness.lua"), b"@Tests/harness.lua")
     encoding = load(read_file(b"Tests/encoding.lua"), b"@Tests/encoding.lua")(zip_bytes, unzip_bytes, base64.b64encode, from_base64)
+    intl = load(read_file(b"Tests/intl.lua"), b"@Tests/intl.lua")(
+        letters(str.lower), letters(str.upper), letters(str.casefold), letters(lambda text, form: unicodedata.normalize(form, text)))
     only = argv[0] if argv else ""
-    passed, failed = harness(read_file, log, lua.table_from([t.encode() for t in tests]), only.encode(), encoding)
+    passed, failed = harness(read_file, log, lua.table_from([t.encode() for t in tests]), only.encode(), encoding, intl)
     more_passed, more_failed = python_tests(ace3, only)
     passed, failed = passed + more_passed, failed + more_failed
     print(f"{passed} passed, {failed} failed")
