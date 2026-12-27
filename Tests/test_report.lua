@@ -676,6 +676,7 @@ it("log: a full ring makes no table", function()
 	for _ = 1, 100 do report:Log("warm") end
 	collectgarbage("collect")
 	collectgarbage("stop")
+	for _ = 1, 100 do report:Log("the same line") end      -- the collection may have made the stack of Lua smaller
 	local before = collectgarbage("count")
 	for _ = 1, 2000 do report:Log("the same line") end
 	local grown = collectgarbage("count") - before

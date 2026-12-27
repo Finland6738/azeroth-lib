@@ -7,6 +7,7 @@ Languages, letters and hashes ([ADR 0014](docs/adr/0014-no-module-for-languages-
 - There is no module for them. The new page of the manual *Languages* says when AceLocale-3.0 or LibLocaleOverride is enough, and has the code for many languages chosen by the player with only two kept in memory, plurals and numbers included. The new page
   *Letters and accents* has a search without accents, capitals, and a cut that leaves no half letter, with the client's `C_Intl`. Hashes are not needed: the decision says what they protect from.
 - The test addon asks the client about them with `/aztest session`, with no `/reload` more and nothing sent. The lines are in `docs/checklists/M5.md`.
+- Tests: they run in three processes at once, in less than half the time; `python -X utf8 Tests/run_tests.py test_comm` runs one file, and `-j 1` uses one process.
 - Tests: `C_Intl` for the mock client, and the code of both pages as it is written there, in Latin, Greek, Cyrillic, Chinese and Korean.
 
 Texts of other players ([ADR 0013](docs/adr/0013-no-codec-and-a-page-on-texts-of-other-players.md)). Not checked in the game yet.

@@ -167,22 +167,25 @@ local function newClient()
 	return E
 end
 
-local passed, failed = 0, 0
+-- The tests are collected here and run one at a time by Tests/run_tests.py, which shares them among processes: so the list has the
+-- same order in each of them, and a test must not need one that ran before it.
+local names, run = {}, {}
 for _, file in ipairs(files) do
-	local tests = {}
-	local collect = assert(loadstring(readFile("Tests/" .. file), "@Tests/" .. file))
-	local env = setmetatable({ it = function(name, fn) tests[#tests + 1] = { name = name, fn = fn } end }, { __index = _G })
-	setfenv(collect, env)()
-	for _, test in ipairs(tests) do
-		local name = file .. " > " .. test.name
-		if name:lower():find(filter:lower(), 1, true) then
+	local env = setmetatable({}, { __index = _G })
+	env.it = function(name, fn)
+		name = file .. " > " .. name
+		if not name:lower():find(filter:lower(), 1, true) then return end
+		names[#names + 1] = name
+		run[#run + 1] = function()
 			local E = newClient()
 			setmetatable(env, { __index = E })   -- the test and the helpers of its file see this client
-			local ok, err = realXpcall(test.fn, function(e) return debug.traceback(tostring(e), 2) end)
+			local ok, err = realXpcall(fn, function(e) return debug.traceback(tostring(e), 2) end)
 			if ok and E.Client.errors[1] then ok, err = false, "an error reached the game: " .. E.Client.errors[1] end
 			if ok and E.Client.cut then ok, err = false, "a piece of more than 255 bytes was given to the client" end
-			if ok then passed = passed + 1 else failed = failed + 1 log("FAIL " .. name .. "\n  " .. tostring(err)) end
+			if not ok then log("FAIL " .. name .. "\n  " .. tostring(err)) end
+			return ok
 		end
 	end
+	setfenv(assert(loadstring(readFile("Tests/" .. file), "@Tests/" .. file)), env)()
 end
-return passed, failed
+return names, function(i) return run[i]() end

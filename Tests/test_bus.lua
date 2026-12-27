@@ -396,9 +396,9 @@ it("Emit creates no table, nested and in slices too", function()
 			bus:Emit("NOBODY", 1)
 		end
 	end
-	round()   -- the stack grows once
 	collectgarbage("collect")
 	collectgarbage("stop")
+	round()   -- the stack grows once; after the collection, which may make it smaller
 	local before = collectgarbage("count")
 	round()
 	local after = collectgarbage("count")

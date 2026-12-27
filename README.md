@@ -92,7 +92,8 @@ python -X utf8 tools/check_docs.py
 python -X utf8 tools/release.py
 ```
 
-The tests run the modules in Lua 5.1 on a small mock client, with the real ChatThrottleLib, AceComm-3.0 and AceDB-3.0:
+The tests run in three processes at once: `-j 1` uses one, and a word after the command runs only what holds it, such as `test_comm` for one file.
+They run the modules in Lua 5.1 on a small mock client, with the real ChatThrottleLib, AceComm-3.0 and AceDB-3.0:
 downloaded the first time into `Tests/.libs`, or read from the folder in `AZLIB_ACE3`. `tools/release.py` checks that the package holds only the
 modules and the licence; a pushed tag `v*` makes a release from it.
 

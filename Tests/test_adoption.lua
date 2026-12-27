@@ -326,6 +326,7 @@ it("Threatwarden: reading in a fight makes no garbage", function()
 	end
 	pass()
 	collectgarbage() collectgarbage("stop")
+	pass()          -- the collection may have made the stack of Lua smaller: this makes it as large as it needs
 	local before = collectgarbage("count")
 	pass()
 	local made = collectgarbage("count") - before
