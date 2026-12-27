@@ -1,7 +1,7 @@
 -- What is kept for the coordinating session while the owner plays with the example addon on: its report at every logout and /reload,
 -- the checks of M2 once in each kind of instance and after a boss, and after each loading screen whether Client told that the guild
--- was gone. Only after /aztest go, until /aztest reset. The example knows nothing of it: its report is asked with its own command,
--- and read from its window.
+-- was gone. Meter.lua keeps how long the frames are. Only after /aztest go, until /aztest reset. The example knows nothing of it:
+-- its report is asked with its own command, and read from its window.
 local _, ns = ...
 local m2 = ns.m2
 local Client = LibStub("AzerothLib-Client-1.0")
@@ -214,6 +214,7 @@ end
 
 function play.begin()
 	ns.db().play = { began = ns.stamp("").build }
+	ns.meter.start()
 	told()
 	watch()
 end
@@ -221,7 +222,8 @@ end
 function play.on() return on() end
 function play.stop()
 	local saved = ns.db()
-	saved.play, saved.example, saved.played, saved.loading, looked, asked = nil, nil, nil, nil, {}, false
+	saved.play, saved.example, saved.played, saved.loading, saved.meter, looked, asked = nil, nil, nil, nil, nil, {}, false
+	ns.meter.stop()
 end
 
 -- A run that is not over keeps the report of the example too: its part of the checks reads it at the next start.
@@ -250,6 +252,7 @@ function events.PLAYER_ENTERING_WORLD()
 		entered = true
 		if active() then ns.hearErrors() end
 		if on() then
+			ns.meter.start()
 			ns.later(8, told)
 			local left = WANTED * 60 - played()
 			if left > 0 then ns.later(left + 1, told) end      -- so that the player knows when the half hour is over

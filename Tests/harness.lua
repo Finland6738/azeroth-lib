@@ -59,6 +59,7 @@ local function newClient()
 		function frame:Show() self.shown = true end
 		function frame:Hide() self.shown = false end
 		function frame:SetScript(name, fn) self.scripts[name] = fn end
+		function frame:GetScript(name) return self.scripts[name] end
 		function frame:RegisterEvent(event) self.events[event] = true return true end
 		function frame:UnregisterAllEvents() self.events = {} end
 		Client.frames[#Client.frames + 1] = frame

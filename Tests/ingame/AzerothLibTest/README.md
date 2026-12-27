@@ -51,6 +51,11 @@ It opens no window, and says one line `NEXT:` at a time; typed again it only rep
 at each exit it asks the example addon for its report with its own command and saves it (the last 12), it runs `/aztest m2` once in each kind of instance and after a boss,
 and after each change of map it checks that *Client* did not tell a player in a guild that there is none (kept as `loading`, with what came at the loading screen).
 Its line `NEXT:` says what is still missing: a loading screen, or minutes until half an hour with the example addon on.
+
+`Meter.lua` measures the frames meanwhile (kept as `meter`, the last 12 starts): how many took over 20, 50, 100 and 250 ms, away from and near a loading screen, in a fight, in an instance, and the longest.
+In a frame it only adds to numbers: no table and no text is made. Of the two addons it keeps what the client's `C_AddOnProfiler` says, and after each frame over 50 ms how much of it they had in the frame before.
+A module's own frames and timers count to the addon whose copy is in use, here the example, which loads first. Where the client has no profiler, the entry points of the two addons are timed instead: the handlers
+of the test addon, the events of the example and the scripts of the modules' frames. What a module does from a timer of its own, before it tells anybody, is not seen then.
 While `go` or the play lasts, an error handler is put in front of the game's: it keeps the errors that name a file of AzerothLib, without names (the first 20), and passes every one on.
 
 After the game is closed, this reads the file:

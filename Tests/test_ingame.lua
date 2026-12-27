@@ -106,7 +106,8 @@ local function client() return getfenv(LibStub.GetLibrary) end
 local function install(C, name, setup, edit)
 	furnish(C, name or "Ann Lee")
 	if setup then setup(C) end
-	C.LibStub, C.ChatThrottleLib = nil, nil
+	-- as in the game, where LibStub is one for all: the modules an addon loaded before are the ones the next one gets
+	if not C.exampleNs then C.LibStub, C.ChatThrottleLib = nil, nil end
 	local ns = {}
 	for _, path in ipairs(loadOrder("AzerothLibTest.toc")) do
 		local source = readFile(path)
@@ -1388,14 +1389,16 @@ local function written(value, infinite, inside)
 end
 
 -- The example addon, which the client loads before the test addon: their names are in that order.
-local function example(C)
+local function example(C, edit)
 	C.date = function() return "2026-12-27" end
 	C.GetRealZoneText = function() return "Testvale" end
 	C.C_AddOns = { GetAddOnMetadata = function() return "1.0.0" end }
 	C.LibStub, C.ChatThrottleLib = nil, nil
 	local ns = {}
 	for _, path in ipairs(loadOrder("AzerothLibExample.toc", EXAMPLE)) do
-		setfenv(assert(loadstring(readFile(path), "@" .. path)), C)("AzerothLibExample", ns)
+		local source = readFile(path)
+		if edit then source = edit(path, source) end
+		setfenv(assert(loadstring(source, "@" .. path)), C)("AzerothLibExample", ns)
 	end
 	C.exampleNs = ns
 end
@@ -1418,7 +1421,7 @@ local function computer(opts)
 			local looks = 0
 			E.debugprofilestop = function() looks = looks + 1 return E.Client.time * 1000 + looks / 1000 end
 			if opts.setup then opts.setup(E, pc) end
-			if opts.example then example(E) end
+			if opts.example then example(E, opts.edit) end
 		end, opts.edit)
 		pc.ns.storeRecords, pc.ns.jobsUnits = opts.records or 20, opts.units or 8
 		pc.ns.textsMembers = opts.members
@@ -2407,6 +2410,102 @@ it("go: a loading screen of a character with no guild is not counted, and a logi
 	has(line(db.loading.last.text, "never makes Listen"), "[not run] module:")
 end)
 
+-- The client's profiler. `last`: what each addon took in the frame before, set by the test.
+local function profiler(last, enabled)
+	return { setup = function(E)
+		local names = { "SessionAverageTime", "RecentAverageTime", "EncounterAverageTime", "LastTime", "PeakTime", "CountTimeOver1Ms",
+			"CountTimeOver5Ms", "CountTimeOver10Ms", "CountTimeOver50Ms", "CountTimeOver100Ms" }
+		E.Enum.AddOnProfilerMetric = {}
+		for i, name in ipairs(names) do E.Enum.AddOnProfilerMetric[name] = i - 1 end
+		local function value(of, id) return id == 3 and (last[of] or 0) or id end
+		E.C_AddOnProfiler = {
+			IsEnabled = function() return enabled ~= false end,
+			GetAddOnMetric = function(name, id) return value(name, id) end,
+			GetOverallMetric = function(id) return value("all", id) end,
+			GetApplicationMetric = function(id) return value("game", id) end,
+		}
+		E.C_CVar = { GetCVar = function(name) return name == "maxFPSBk" and "30" or "0" end }
+		E.UpdateAddOnMemoryUsage = function() end
+		E.GetAddOnMemoryUsage = function(name) return name == "AzerothLibTest" and 2048 or 512 end
+	end }
+end
+
+local function draw(pc, ms, times)
+	local frame = pc.ns.meter.frame
+	for _ = 1, times or 1 do frame.scripts.OnUpdate(frame, ms / 1000) end
+end
+
+it("go: the frames while playing are counted, with the profiler's word after the long ones, and kept at the exit", function()
+	local last = {}
+	local pc = played(profiler(last))
+	pc.wait(20)      -- out of the time after a loading screen
+	pc.ns.meter.clear()
+	local C = pc.C
+	draw(pc, 16, 100)
+	draw(pc, 30, 3)
+	last.AzerothLibExample, last.AzerothLibTest, last.all = 40, 0.5, 45
+	draw(pc, 60)
+	last.AzerothLibExample, last.AzerothLibTest, last.all = 6, 0, 20
+	draw(pc, 70)
+	last.AzerothLibExample, last.all = 0, 0
+	C.Client.fire("PLAYER_REGEN_DISABLED")
+	draw(pc, 300)
+	C.Client.fire("PLAYER_REGEN_ENABLED")
+	C.Client.fire("PLAYER_LEAVING_WORLD")
+	draw(pc, 4000)
+	C.Client.fire("PLAYER_ENTERING_WORLD", false, false)
+	draw(pc, 120)
+	pc.stop()
+	local list = pc.db().meter
+	local kept = list[#list]
+	eq(kept.how, "profiler")
+	eq(kept.frames, 108)
+	eq(table.concat(kept.over, " "), "8 5 3 2")
+	eq(table.concat(kept.near, " "), "2 2 2 1")
+	eq(table.concat(kept.fight, " "), "1 1 1 1")
+	eq(kept.worst, 300)
+	eq(kept.worstNear, 4000)
+	eq(kept.asked.frames, 5)
+	eq(kept.asked.part, 2)      -- 40.5 ms of 60, and 6 ms of 70
+	eq(kept.asked.most, 1)
+	eq(kept.asked.all, 1)
+	eq(kept.asked.ours, 40.5)
+	eq(kept.addons.AzerothLibExample[1], 0)      -- SessionAverageTime
+	eq(kept.addons.AzerothLibTest[6], 9)         -- CountTimeOver100Ms
+	has(kept.text, "frames over 50 ms: 5; of those at or near a loading screen 2, in a fight 1")
+	has(kept.text, "in the background 30")
+	has(kept.text, "half of the frame or more in 1 (most in one: 40.5 ms)")
+	has(kept.text, "[fact] profiler: the whole game:")
+	has(kept.text, "memory of AzerothLibTest at the exit: 2048 KB")
+	has(kept.text, "the example: what their own frames")
+	noneOf(kept.text)
+end)
+
+for _, case in ipairs({ { "this client has no C_AddOnProfiler" }, { "the profiler is switched off on this client", profiler({}, false) } }) do
+	it("go: without the profiler the entry points of the two addons are timed: " .. case[1], function()
+		local pc = played(case[2])
+		pc.wait(20)
+		pc.ns.meter.clear()
+		local C = pc.C
+		-- the example takes 80 ms at a change of zone
+		C.GetRealZoneText = function() C.Client.time = C.Client.time + 0.08 return "Elsewhere" end
+		C.Client.fire("ZONE_CHANGED_NEW_AREA")
+		draw(pc, 90)
+		draw(pc, 90)
+		pc.stop()
+		local list = pc.db().meter
+		local kept = list[#list]
+		eq(kept.how, "timed")
+		eq(kept.why, case[1])
+		eq(kept.asked.frames, 2)
+		eq(kept.asked.most, 1, "the frame of the change of zone, and not the next")
+		eq(kept.longestCall >= 80, true, kept.longestCall)
+		eq(kept.slow[3] >= 1, true)
+		has(kept.text, "[fact] profiler: none: " .. case[1])
+		noneOf(kept.text)
+	end)
+end
+
 it("go: the minutes with the example on are those of all the starts, also of the ones that are no longer kept", function()
 	local pc = played()
 	-- 14 starts of 130 s are 30 minutes, and the checks before them a few more; the 12 that are kept hold only 26
@@ -2424,6 +2523,7 @@ it("go: the minutes with the example on are those of all the starts, also of the
 	pc.stop()
 	eq(pc.db().played, nil)
 	eq(pc.db().loading, nil)
+	eq(pc.db().meter, nil)
 end)
 
 -- while Jobs is measured, among the messages of Comm, and in the middle of /aztest all

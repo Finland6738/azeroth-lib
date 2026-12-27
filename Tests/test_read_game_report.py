@@ -109,6 +109,46 @@ def test_a_name_that_is_left_is_found_and_not_written(ace3):
     assert read(saved(example="== Errors: none ==\nQuillmanes"))[0] == 0, "a part of a longer word does not count"
 
 
+def lua(value):
+    """A value as the client writes it."""
+    if isinstance(value, dict):
+        return "{\n" + "".join(f'["{key}"] = {lua(v)},\n' for key, v in value.items()) + "}"
+    if isinstance(value, list):
+        return "{\n" + "".join(f"{lua(v)},\n" for v in value) + "}"
+    return quoted(value) if isinstance(value, str) else str(value)
+
+
+def frames(**more):
+    kept = {"text": "frames", "seconds": 700, "frames": 1000, "measured": 600, "over": [40, 9, 3, 1], "near": [5, 2, 1, 1],
+            "fight": [7, 1, 0, 0], "inside": [3, 0, 0, 0], "worst": 180, "worstNear": 2300,
+            "asked": {"frames": 9, "part": 2, "most": 1, "all": 4}}
+    return {**kept, **more}
+
+
+def test_the_frames_are_said_in_plain_words(ace3):
+    code, out = read(saved())
+    assert code == 0 and "Frames while the owner played: NOT MEASURED." in out, out
+    share = [0.2, 40.5, 30, 12, 2, 0]
+    profiled = frames(how="profiler", addons={"AzerothLibExample": share, "AzerothLibTest": [0.1, 9, 3, 1, 0, -1]},
+                      all=[1, 90, 80, 40, 6, 2], game=[9, 2400, 900, 500, 30, 8])
+    code, out = read(saved(more=f'["meter"] = {lua([profiled, frames(worst=900, how="profiler")])},\n'))
+    assert code == 0, out
+    assert "Frames while the owner played: 2000 in 20 minute(s), 2 start(s)." in out, out
+    assert "over 50 ms: 18 (at or near a loading screen 4, in a fight 2, in an instance 0)" in out, out
+    assert "the longest: 900 ms away from loading screens, 2300 ms at or near one" in out, out
+    assert "Of 18 frame(s) over 50 ms, the two addons had 5 ms or more in 4 and half of the frame or more in 2 (the client's profiler)" in out, out
+    assert "All addons together had half of the frame or more in 8 of them." in out, out
+    assert "AzerothLibExample took over 5 ms in 30 frame(s), over 50 ms in 2, over 100 ms in 0." in out, out
+    assert "AzerothLibTest took over 5 ms in 3 frame(s), over 50 ms in 0, over 100 ms in 0." in out, out
+    assert "the whole game took over 5 ms in 900 frame(s), over 50 ms in 30, over 100 ms in 8." in out, out
+    assert "could not be used" not in out and "frames 2, 11 min after the start" in out, out
+    timed = frames(how="timed", why="this client has no C_AddOnProfiler", longestCall=12.5)
+    code, out = read(saved(more=f'["meter"] = {lua([timed])},\n'))
+    assert code == 0, out
+    assert "could not be used (this client has no C_AddOnProfiler)" in out and "(their entry points only)" in out, out
+    assert "Their longest call took 12.5 ms." in out and "All addons together" not in out, out
+
+
 def test_nothing_there(ace3):
     try:
         read(None)

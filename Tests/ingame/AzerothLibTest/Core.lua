@@ -196,9 +196,13 @@ local function after(where, ok, ...)
 	pcall(ns.caught, where, ...)
 end
 
--- fn as it is, with its errors caught.
+-- fn as it is, with its errors caught. While ns.timed is set (Meter.lua, on a client without a profiler), its time is taken.
 function ns.guard(where, fn)
-	return function(...) return after(where, pcall(fn, ...)) end
+	return function(...)
+		local timed = ns.timed
+		if timed then return after(where, timed(pcall, fn, ...)) end
+		return after(where, pcall(fn, ...))
+	end
 end
 
 function ns.later(seconds, fn) C_Timer.After(seconds, ns.guard("a timer", fn)) end

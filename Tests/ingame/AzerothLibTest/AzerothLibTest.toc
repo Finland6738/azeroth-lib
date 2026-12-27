@@ -6,6 +6,7 @@
 ## SavedVariables: AzerothLibTestDB, AzerothLibTestPlain, AzerothLibTestUp, AzerothLibTestNewer, AzerothLibTestFails, AzerothLibTestAce
 ## SavedVariablesPerCharacter: AzerothLibTestCharPlain, AzerothLibTestCharUp, AzerothLibTestCharNewer, AzerothLibTestCharHand, AzerothLibTestCharOdd
 
+Before.lua
 embeds.xml
 Core.lua
 Checks.lua
@@ -22,6 +23,7 @@ M2Report.lua
 M2.lua
 Errors.lua
 Play.lua
+Meter.lua
 Session.lua
 M3Store.lua
 M3Hands.lua
