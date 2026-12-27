@@ -2,6 +2,7 @@
 local _, ns = ...
 
 local HELP = {
+	"/aztest go - everything, from one command: type it once, then do what the line NEXT says",
 	"/aztest all - everything one client can check, about 6 minutes, in one report; /aztest all report shows it again",
 	"/aztest solo - only the messages, sent to your guild and read back by this client",
 	"/aztest check - the checks of this client, nothing is sent",
@@ -28,6 +29,8 @@ local function help()
 end
 
 local commands = {}
+
+function commands.go() ns.go() end
 
 function commands.check()
 	local started = ns.runChecks(function()
@@ -78,6 +81,7 @@ function commands.reset()
 	ns.solo.reset()
 	ns.clearAll()
 	ns.session.forget()
+	ns.play.stop()
 	ns.say("results forgotten")
 end
 

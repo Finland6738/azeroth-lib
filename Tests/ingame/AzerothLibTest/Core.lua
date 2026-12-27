@@ -147,12 +147,15 @@ function ns.db()
 	return AzerothLibTestDB
 end
 
+-- Seconds since the addon loaded.
+function ns.age() return GetTime() - loaded end
+
 -- A text to save, with the build of the client and the seconds since the addon loaded.
 function ns.stamp(text)
 	local version, build, _, interface
 	if GetBuildInfo then version, build, _, interface = GetBuildInfo() end
 	return { text = text, build = ("%s %s %s"):format(tostring(version), tostring(build), tostring(interface)),
-		seconds = math.floor(GetTime() - loaded) }
+		seconds = math.floor(ns.age()) }
 end
 
 ---------------------------------------------------------------------------------------------------------------------

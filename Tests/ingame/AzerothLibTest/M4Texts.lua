@@ -200,7 +200,7 @@ local steps = {}
 
 steps[#steps + 1] = { T.back, function(state)
 	local wrong = {}
-	for i, data in ipairs({ members(40), {}, { 1, 2, 3 }, { { { { { { { 8 } } } } } } }, { a = -1, b = 0.1, c = 2 ^ 40, d = "\0\255|", e = false } }) do
+	for i, data in ipairs({ members(ns.textsMembers or 40), {}, { 1, 2, 3 }, { { { { { { { 8 } } } } } } }, { a = -1, b = 0.1, c = 2 ^ 40, d = "\0\255|", e = false } }) do
 		local text, why = write(data)
 		local back, whyNot = read(text)
 		if not same(back, data) then wrong[#wrong + 1] = ("%d (%s, %s)"):format(i, tostring(why), tostring(whyNot)) end
@@ -256,7 +256,7 @@ steps[#steps + 1] = { T.form, function(state)
 end }
 
 steps[#steps + 1] = { T.size, function(state)
-	local data = members(120)
+	local data = members(ns.textsMembers or 120)
 	local cbor = U.SerializeCBOR(data)
 	local small = U.CompressString(cbor, METHOD.Deflate)
 	local rest = U.EncodeBase64(small)

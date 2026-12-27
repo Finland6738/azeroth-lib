@@ -3,7 +3,7 @@
 The test addon of AzerothLib: it checks in the game what the offline tests only show on a mock client. For the development of the
 library; never distributed. Its report holds no names of characters, realms, guilds or accounts, so it can be pasted in public.
 
-The lines to run before a release, in one session with one client: the checklists of [M1](../../../docs/checklists/M1.md)
+**What the owner runs is [one page, M6](../../../docs/checklists/M6.md): one command, `/aztest go`, then a while of play.** What each line answers is in the checklists of [M1](../../../docs/checklists/M1.md)
 (*Bus*, *Comm*, *Timers*), [M2](../../../docs/checklists/M2.md) (*Safe*, *Client*, *Report*), [M3](../../../docs/checklists/M3.md) (*Store*),
 [M4](../../../docs/checklists/M4.md) (*Jobs*, *Comm*, the texts of other players) and [M5](../../../docs/checklists/M5.md) (letters and languages).
 
@@ -35,7 +35,29 @@ The number goes into the built copy only, next to that of Forever. It changes wi
 Then start the game, or `/reload` if it runs. The chat says `AzLibTest: loaded: /aztest`. For the checks with a second player,
 they install it too.
 
-## Everything one client can check
+## The whole session: `/aztest go`
+
+Everything one client can check, over the starts it needs. It is [`/aztest session`](#checks-over-several-starts) with the parts of `Go.lua`:
+
+| Part | What it does |
+|---|---|
+| `whole` | `/aztest all` with its fight, without the window. A `/reload` in the middle makes it begin again, three times at most |
+| `example` | the [example addon](../../../docs/wiki/Example-Addon.md): it is on, it finds its diary again after a `/reload` and a login, its report has no error |
+| `again` | `/aztest m2` after a `/reload`; the text that *Report* made is saved, if no name of the player was found in it |
+| `cut` | a long message leaves while the player types `/reload`; after it a short one must arrive whole, once |
+| `errors` | the errors of the library that reached the game's handler, and those of the test addon |
+
+It opens no window, and says one line `NEXT:` at a time; typed again it only repeats that line. **When the checks are finished the owner plays**, and `Play.lua` goes on by itself until `/aztest reset`:
+at each exit it asks the example addon for its report with its own command and saves it (the last 12), and it runs `/aztest m2` once in each kind of instance and after a boss.
+While `go` or the play lasts, an error handler is put in front of the game's: it keeps the errors that name a file of AzerothLib, without names (the first 20), and passes every one on.
+
+After the game is closed, this reads the file:
+
+```
+python -I -X utf8 tools/read_game_report.py "<the folder of the game>"
+```
+
+## Everything in one start: `/aztest all`
 
 Out of combat, with a character in a guild: `/aztest all`, then fight anything for a few seconds. It runs, one after the other,
 `/aztest check`, `/aztest m2` and `/aztest solo`, records the fight, runs `/aztest m2` once more, and after about 6 minutes
@@ -43,11 +65,11 @@ opens one window with everything. `/aztest all report` shows it again.
 
 ## Where a report goes
 
-Each report of `all`, `solo`, `check`, `report`, `m2`, `session` and `hands` is kept in the saved variable `AzerothLibTestDB`, with the build of the
+Each report of `go`, `all`, `solo`, `check`, `report`, `m2`, `session` and `hands` is kept in the saved variable `AzerothLibTestDB`, with the build of the
 client and the seconds since the addon loaded: the latest of each and the one before. The chat says `report ready: …` with its
 counts and its bytes. **The next `/reload` or logout writes it to disk**, in the folder of the game:
 `WTF\Account\<your account's folder>\SavedVariables\AzerothLibTest.lua`. Nothing of `/aztest m2 text`, which may hold names,
-is saved.
+is saved by that command; `/aztest go` saves that text, as `made`, when it was searched for the player's names and none was found.
 
 The window is the second way: select all (`Ctrl+A`), copy (`Ctrl+C`), paste it where you keep the results. It writes the sign
 `|` twice, so that the client shows it instead of reading a code; the saved file holds it once. If the box holds less than it
@@ -56,7 +78,7 @@ visible are saved with the report, as `window`: an empty window can then be expl
 
 **Errors.** The client hides Lua errors by default. What the addon's own code raises (commands, timers, events, the window) is
 caught, said once in the chat as `an error of the test addon`, and kept without names in the saved variable, under `errors`
-(the last 20), and at the end of the reports made afterwards. The game's error handler is not replaced. Errors in the library
+(the last 20), and at the end of the reports made afterwards. The game's error handler is not touched, but by `/aztest go`. With the other commands, errors in the library
 itself show only with `/console scriptErrors 1`.
 
 ## The commands
@@ -76,9 +98,6 @@ when nothing comes back, and sends nothing when you are in no guild. A `/reload`
 
 A line says `[passed]`, `[failed]`, `[not run]` or `[fact]`, with what was observed. `[failed]` on a line about the client means
 the client does not do what the library's documents say: that is a result too.
-
-A line says `[passed]`, `[failed]` or `[not run]`, with what was observed. `[failed]` on a line about the client means the client
-does not do what the library's documents say: that is a result too.
 
 ## With a second player
 
@@ -132,7 +151,7 @@ What is known, and what comes next, is in `AzerothLibTestDB.run`, saved at each 
 *Store* is in variables of its own, emptied at the end. Values that may spoil a file are only in the file of the character, which holds no report.
 The checks of *Jobs* hold the game for half a second at the command, on purpose, and are in the same `/reload` and login.
 
-One error is raised on purpose after the first `/reload`: with `/console scriptErrors 1` a window says `on purpose: a step of the checks of Store`.
+Two errors are raised on purpose: with `/console scriptErrors 1` a window says `on purpose: the answer to a message raises` at the command, and `on purpose: a step of the checks of Store` after the first `/reload`.
 
 ### A new part of the session
 
@@ -172,13 +191,15 @@ session.add({
 - `session.check(state, title, ok, expected, came)`, `session.fact(state, title, value)`, `session.skip(state, title, why)` write a line; a failure is not taken back
   by a later start. **No names in them**: use `ns.m2.outline(text)` for a text of the client or of an error.
 - `work` runs again at every start until `needs` says `nil`. After a `/reload` too early `begin` may run twice.
-- A part that raises or never calls `done` gets a `[failed]` line, and the others go on. `optional = true` keeps it out of `/aztest session`.
+- A part that raises or never calls `done` gets a `[failed]` line, and the others go on. `optional = true` keeps it out of `/aztest session` and `/aztest go`, `guided = true` only out of the first.
+  `limit = false`: it may wait for the player as long as it takes. A fight that is on when `begin` or `work` is due ends first.
+- `session.tell(text)` says a line `NEXT:` while the part works.
 - The function `computer` in `Tests/test_ingame.lua` plays a whole session, with the files written and read again as text.
 
 ## Safety
 
-It sends only when you type a command, or, after `/aztest listen`, as a short answer to a test message (at most 30 a minute).
-`/aztest listen off` stops. `/aztest solo`, and so `/aztest all`, sends about 110 KB of test messages to your guild, at the
+It sends only when you type a command, in what that command begins (`/aztest go` goes on over the starts), or, after `/aztest listen`, as a short answer to a test message (at most 30 a minute).
+`/aztest listen off` stops. `/aztest go` sends about 180 KB in all, over some minutes; in the play after it, one short message for each `/aztest m2` it runs. `/aztest solo`, and so `/aztest all`, sends about 110 KB of test messages to your guild, at the
 pace ChatThrottleLib and the client allow, under prefixes of its own: nobody sees them, and the clients of others ignore them. `/aztest m2` sends one short message, under a prefix of its own, on the addon channel of your guild
 and of your group, which nobody sees. No report holds what others send: of a test message of M1 it keeps numbers only, of a sender
 of the message of `/aztest m2` or of a link in a system message, the form (letters written as `A` and `a`). Somebody who reads your

@@ -20,6 +20,8 @@ M2Safe.lua
 M2Client.lua
 M2Report.lua
 M2.lua
+Errors.lua
+Play.lua
 Session.lua
 M3Store.lua
 M3Hands.lua
@@ -28,4 +30,5 @@ M4Comm.lua
 M4Texts.lua
 M5Letters.lua
 All.lua
+Go.lua
 Commands.lua

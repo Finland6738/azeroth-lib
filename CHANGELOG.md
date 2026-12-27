@@ -8,6 +8,8 @@ The last small gaps, found while the example addon was written ([ADR 0009](docs/
   enough for a report, where each addon copied about twenty lines; those of the manual left a surname in a report while the realm could not be read.
 - AzerothLib-Comm-1.0 (`MINOR` 3): the option `onError` of `Register` gets the errors of the callback, and of the `done` of the messages of that prefix. They still go to the game's error handler each
   time; without the option nothing changes.
+- One page for the only session in the game before the release, [M6](docs/checklists/M6.md), and one command of the test addon that leads through it, `/aztest go`: all the checks, a `/reload` in the middle of a
+  message, the example addon, and what it reports while the owner plays. `tools/read_game_report.py` reads the result from the saved file. The checks of *Comm* look at `onError` too.
 - The manual says what a listener of *Client* may not hear about a surname that comes late, and that `Fill` of *Store* does not look under keys such as dates.
 
 A complete example addon, in `Examples/AzerothLibExample` (M6.2). Not checked in the game yet.

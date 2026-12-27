@@ -1,20 +1,22 @@
 -- The test addon of the game (Tests/ingame/AzerothLibTest), loaded from the folder tools/build_test_addon.py makes,
 -- in the order of its TOC and with its own libraries: on one mock client, then on two that talk to each other.
 local FOLDER = "built/AzerothLibTest/"
+local EXAMPLE = "built/AzerothLibExample/"
 
 -- The Lua files the TOC lists, in the order the client loads them; an XML file stands for what it names.
-local function loadOrder(toc)
+local function loadOrder(toc, folder)
+	folder = folder or FOLDER
 	local out = {}
 	local function add(path)
 		if not path:match("%.xml$") then
 			out[#out + 1] = path
 			return
 		end
-		local folder = path:match("^(.*/)")
-		for file in readFile(path):gmatch('file="([^"]+)"') do add(folder .. file:gsub("\\", "/")) end
+		local base = path:match("^(.*/)")
+		for file in readFile(path):gmatch('file="([^"]+)"') do add(base .. file:gsub("\\", "/")) end
 	end
-	for line in readFile(FOLDER .. toc):gmatch("[^\r\n]+") do
-		if not line:match("^%s*#") then add(FOLDER .. line:gsub("\\", "/")) end
+	for line in readFile(folder .. toc):gmatch("[^\r\n]+") do
+		if not line:match("^%s*#") then add(folder .. line:gsub("\\", "/")) end
 	end
 	return out
 end
@@ -23,9 +25,9 @@ local EVENTS = { CHAT_MSG_ADDON = true, PLAYER_REGEN_DISABLED = true, PLAYER_REG
 	PLAYER_ENTERING_WORLD = true, ADDON_ACTION_BLOCKED = true, ADDON_ACTION_FORBIDDEN = true,
 	PLAYER_LOGIN = true, ADDON_RESTRICTION_STATE_CHANGED = true, PLAYER_GUILD_UPDATE = true, GUILD_ROSTER_UPDATE = true,
 	INITIAL_CLUBS_LOADED = true, ENCOUNTER_START = true, ENCOUNTER_END = true, CHAT_MSG_SYSTEM = true,
-	ADDON_LOADED = true, PLAYER_LOGOUT = true, ADDONS_UNLOADING = true }
+	ADDON_LOADED = true, PLAYER_LOGOUT = true, ADDONS_UNLOADING = true, ZONE_CHANGED_NEW_AREA = true, PLAYER_LEVEL_UP = true, PLAYER_DEAD = true }
 local WIDGET = { "SetWidth", "SetHeight", "SetPoint", "SetFrameStrata", "EnableMouse", "SetAllPoints", "SetColorTexture",
-	"SetMultiLine", "SetAutoFocus", "SetMaxLetters", "SetFontObject", "SetScrollChild", "SetFocus", "HighlightText",
+	"SetMultiLine", "SetAutoFocus", "SetMaxLetters", "SetFontObject", "SetFocus", "ClearFocus", "HighlightText",
 	"SetCursorPosition", "SetVerticalScroll" }
 
 -- What the test addon asks of a client beyond the mock of the libraries. `name` is the player's.
@@ -59,12 +61,15 @@ local function furnish(C, name)
 		for _, method in ipairs(WIDGET) do frame[method] = function() end end
 		function frame:SetText(text) self.text = text end
 		function frame:IsShown() return self.shown end
+		function frame:SetScrollChild(child) self.child = child end
+		function frame:GetScrollChild() return self.child end
 		function frame:CreateTexture() return widget({}) end
 		frame.CreateFontString = frame.CreateTexture
 		return frame
 	end
 	C.CreateFrame = function(kind, frameName, _, template)
 		local frame = widget(create())
+		if frameName then C[frameName] = frame end      -- as the client does
 		if frameName == "AzerothLibTestWindow" then Client.window = frame end
 		local register = frame.RegisterEvent
 		function frame:RegisterEvent(event)
@@ -79,7 +84,7 @@ local function furnish(C, name)
 			Client.box = frame
 			-- a single "|" starts a code: the game may refuse the whole text of one it cannot read
 			function frame:SetText(text)
-				self.setWhileShown = Client.window.shown
+				self.setWhileShown = Client.window and Client.window.shown
 				self.text = text:gsub("||", ""):find("|", 1, true) and "" or text
 			end
 			function frame:GetText() return self.text end
@@ -1381,9 +1386,22 @@ local function written(value, infinite, inside)
 	return "{\n" .. table.concat(out, "\n") .. "\n}"
 end
 
+-- The example addon, which the client loads before the test addon: their names are in that order.
+local function example(C)
+	C.date = function() return "2026-12-27" end
+	C.GetRealZoneText = function() return "Testvale" end
+	C.C_AddOns = { GetAddOnMetadata = function() return "1.0.0" end }
+	C.LibStub, C.ChatThrottleLib = nil, nil
+	local ns = {}
+	for _, path in ipairs(loadOrder("AzerothLibExample.toc", EXAMPLE)) do
+		setfenv(assert(loadstring(readFile(path), "@" .. path)), C)("AzerothLibExample", ns)
+	end
+	C.exampleNs = ns
+end
+
 -- A computer with the two files of the test addon. pc.start(how) starts a client and the player waits; pc.stop() closes it
--- in the normal way. opts: setup(E), edit(path, source), infinite = what the client writes for an infinite number,
--- records = of the large data.
+-- in the normal way. opts: example = true for the example addon too, setup(E), edit(path, source), infinite = what the client writes for an infinite number,
+-- records = of the large data, members = of the invented guild of M4Texts.
 local function computer(opts)
 	opts = opts or {}
 	local pc = { files = { SavedVariables = "", SavedVariablesPerCharacter = "" }, starts = 0, errors = {}, chat = {} }
@@ -1399,14 +1417,17 @@ local function computer(opts)
 			local looks = 0
 			E.debugprofilestop = function() looks = looks + 1 return E.Client.time * 1000 + looks / 1000 end
 			if opts.setup then opts.setup(E, pc) end
+			if opts.example then example(E) end
 		end, opts.edit)
 		pc.ns.storeRecords, pc.ns.jobsUnits = opts.records or 20, opts.units or 8
+		pc.ns.textsMembers = opts.members
 		pc.readable = {}
 		for field, text in pairs(pc.files) do
 			local chunk = loadstring(text)      -- nil: a file that cannot be read
 			pc.readable[field] = chunk ~= nil and pcall(setfenv(chunk, C))
 		end
 		C.Client.fire("ADDON_LOADED", "AnotherAddon")
+		if opts.example then C.Client.fire("ADDON_LOADED", "AzerothLibExample") end
 		C.Client.fire("ADDON_LOADED", "AzerothLibTest")
 		C.Client.fire("PLAYER_LOGIN")
 		C.Client.fire("PLAYER_ENTERING_WORLD", how == "login", how == "reload")
@@ -1423,7 +1444,9 @@ local function computer(opts)
 		if not opts.noUnloading then C.Client.fire("ADDONS_UNLOADING", false) end
 		for field in pairs(pc.files) do
 			local out = {}
-			for _, name in ipairs(declared(field)) do
+			local names = declared(field)
+			if opts.example and field == "SavedVariables" then names[#names + 1] = "AzerothLibExampleDB" end
+			for _, name in ipairs(names) do
 				local text = written(C[name], opts.infinite or "inf", {})
 				if text then out[#out + 1] = name .. " = " .. text end
 			end
@@ -1497,7 +1520,7 @@ it("session: one command and what NEXT says, over the files, and every check of 
 	eq(failures(report), "")
 	eq(lines(report, "not run"), 1, report)
 	has(line(report, "written again after one that could not be read"), "every file could be read")
-	has(report, "== Module checks: 38 passed, 0 failed, 0 not run ==")
+	has(report, "== Module checks: 39 passed, 0 failed, 0 not run ==")
 	has(report, "checks over several starts: session")
 	for _, part in ipairs({ "ADDON_LOADED, account, after a /reload", "ADDON_LOADED, account, after a login",
 		"ADDON_LOADED, character, after a /reload", "ADDON_LOADED, character, after a login" }) do
@@ -1515,7 +1538,7 @@ it("session: one command and what NEXT says, over the files, and every check of 
 	has(line(report, "time to copy 182,000"), " ms")
 	has(line(report, "time to migrate 182,000"), " ms")
 	noneOf(report)
-	onPurpose(pc, 1)
+	onPurpose(pc, 2)
 	-- nothing of the invented data stays in the files, and no name goes in them
 	local _, E = pc.saved()
 	for name in pairs(E) do eq(name, "AzerothLibTestDB") end
@@ -1552,7 +1575,7 @@ it("session: an infinite number that spoils the file of the character is found, 
 	eq(pc.hows, "reload reload login reload reload reload reload reload")
 	local report = pc.report
 	eq(failures(report), "")
-	has(report, "== Module checks: 38 passed, 0 failed, 0 not run ==")
+	has(report, "== Module checks: 39 passed, 0 failed, 0 not run ==")
 	has(line(report, "a file with all of these together"), "no: the variable was not there, another one of the same file was not there either")
 	has(line(report, "an infinite number:"), "THE FILE COULD NOT BE READ")
 	has(line(report, "an infinite number below 0"), "THE FILE COULD NOT BE READ")
@@ -1587,7 +1610,7 @@ it("session: a client without secrets, ADDONS_UNLOADING, AceDB and a clock says 
 	has(line(report, "AceDB reads newer data"), "[not run]")
 	has(line(report, "with AceDB used it, after a /reload"), "[not run]")
 	has(line(report, "with AceDB used it, after a login"), "AceDB-3.0 does not open here")
-	has(report, "== Module checks: 28 passed, 0 failed, 10 not run ==")
+	has(report, "== Module checks: 29 passed, 0 failed, 10 not run ==")
 	noneOf(report)
 end)
 
@@ -1737,7 +1760,8 @@ it("session: a saved state that is damaged is forgotten", function()
 		command(pc.C, "session")
 		pc.C.Client.advance(8)
 		eq(pc.next(), "type /reload")
-		eq(pc.C.Client.errors[1], nil)
+		pc.kill()
+		onPurpose(pc, 1)
 	end
 	-- begun, and the rest is missing: the part breaks, says so, and the run ends
 	local pc = computer()
@@ -1964,7 +1988,7 @@ it("comm: a short message passes a long one, on a client that limits the prefix,
 	for _, limited in ipairs({ false, true }) do
 		local pc, report = commAlone({ setup = function(E) E.Client.perPrefix = limited end })
 		eq(failures(report), "")
-		has(report, "== Module checks: 3 passed, 0 failed, 0 not run ==")
+		has(report, "== Module checks: 4 passed, 0 failed, 0 not run ==")
 		eq(lines(report, "not run"), 0)
 		has(line(report, "are sent"), "long 0 (Success), short 0 (Success)")
 		has(line(report, "a whisper to yourself while"), "came back after 0.")
@@ -1972,15 +1996,16 @@ it("comm: a short message passes a long one, on a client that limits the prefix,
 		local last = tonumber(line(report, "when the long one came back"):match("([%d.]+) s"))
 		eq(last > 14, limited, "seconds: " .. last)
 		noneOf(report)
+		has(line(report, "reaches onError"), "1 time(s)")
 		pc.kill()
-		onPurpose(pc, 0)
+		onPurpose(pc, 1)
 	end
 end)
 
 it("comm: with no guild it sends nothing, and with no echo it ends and says so", function()
 	local pc, report = commAlone({ setup = function(E) E.IsInGuild = function() return false end end })
 	eq(#pc.C.Client.sent, 0)
-	eq(lines(report, "not run"), 6)
+	eq(lines(report, "not run"), 7)
 	has(line(report, "are sent"), "you are in no guild")
 	pc, report = commAlone({ setup = function(E)
 		E.C_ChatInfo.SendAddonMessage = function() return 0 end
@@ -2134,4 +2159,349 @@ it("hands: an older copy of the file that comes back is told", function()
 	pc.start("reload")
 	pc.stop()
 	has(line((pc.saved("hands")), "its file cannot be read"), "an older copy of the file")
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- /aztest go: the one session in the game (docs/checklists/M6.md), as the owner plays it, with the example addon on
+---------------------------------------------------------------------------------------------------------------------
+local FIGHT_NEXT = "fight anything for a few seconds"
+
+-- opts as for `computer`. limited: the client limits each prefix, as WoW Forever seems to; the messages then take twice the time.
+local function owner(opts)
+	opts = opts or {}
+	opts.example = opts.example == nil or opts.example
+	if not opts.limited then opts.members = 5 end      -- the first test has them all; the others look at what the owner does
+	local setup = opts.setup
+	opts.setup = function(E, pc)
+		E.Client.perPrefix = opts.limited
+		-- the handler of the game can be replaced, as in the client
+		local handler = E.geterrorhandler()
+		E.geterrorhandler = function() return handler end
+		E.seterrorhandler = function(fn) handler = fn end
+		if setup then setup(E, pc) end
+	end
+	local pc = computer(opts)
+	pc.typed, pc.actions, pc.seconds = {}, {}, 0
+	-- what the owner does, counted
+	function pc.type(line)
+		pc.typed[#pc.typed + 1] = line
+		if line:find("^/azexample") then pc.C.SlashCmdList.AZEXAMPLE(line:match(" (.*)$") or "") else command(pc.C, line:match(" (.*)$")) end
+	end
+	function pc.wait(seconds) pc.seconds = pc.seconds + seconds pc.C.Client.advance(seconds) end
+	function pc.fight(seconds)
+		pc.actions[#pc.actions + 1] = "fight"
+		pc.C.Client.fire("PLAYER_REGEN_DISABLED")
+		pc.C.Client.lockdown = true
+		pc.wait(seconds or 6)
+		pc.C.Client.lockdown = false
+		pc.C.Client.fire("PLAYER_REGEN_ENABLED")
+		pc.wait(1)
+	end
+	function pc.again(how, seconds)
+		pc.actions[#pc.actions + 1] = how
+		pc.stop()
+		pc.start(how, 0.1)
+		pc.wait(seconds or 1)
+	end
+	function pc.has(text) return said(pc.C):find(text, 1, true) ~= nil end
+	-- waits until the line NEXT is another one, at most `limit` seconds; returns it
+	function pc.untilNext(old, limit)
+		for _ = 1, limit or 600 do
+			local ok, text = pcall(pc.next)
+			if ok and text ~= old then return text end
+			pc.wait(1)
+		end
+		error("no other line NEXT than: " .. tostring(old) .. "\n" .. said(pc.C), 2)
+	end
+	-- does what each line NEXT says, from the present one, until the checks are finished
+	function pc.obey()
+		local old, tries = nil, 0
+		while not pc.has("the checks are finished") do
+			tries = tries + 1
+			assert(tries < 30, "it never ends")
+			local text = pc.untilNext(old)
+			old = text
+			if text:find(FIGHT_NEXT, 1, true) then pc.wait(15) pc.fight()
+			elseif text == "type /reload" then pc.wait(5) pc.again("reload") old = nil
+			elseif text:find("^log out to the list") then pc.wait(5) pc.again("login") old = nil
+			else assert(text:find("wait", 1, true), "what does the owner do with: " .. text) end
+			if old == nil then while not (pcall(pc.next)) do pc.wait(1) end end
+		end
+	end
+	function pc.db()
+		local E = {}
+		setfenv(assert(loadstring(pc.files.SavedVariables)), E)()
+		return E.AzerothLibTestDB
+	end
+	function pc.report(key) return pc.db()[key].last.text end
+	return pc
+end
+
+-- The file after a session: nothing failed, and no name in it.
+local function allWell(pc, modules)
+	local report = pc.report("go")
+	eq(failures(report), "")
+	has(report, ("== Module checks: %d passed, 0 failed, 0 not run =="):format(modules or 51))
+	for _, key in ipairs({ "go", "all", "m2" }) do noneOf(pc.report(key)) end
+	-- the text of Report holds real errors: what must not be there is the player, the realm, the guild and the account
+	for _, name in ipairs({ "zorvah", "quillmane", "ashen", "tidewardens", "murkfen", "grimwald", "pemberton" }) do lacks(pc.report("made"):lower(), name) end
+	return report
+end
+
+it("go: one command, a fight, three /reload and one logout; then play, and the file holds it all", function()
+	local pc = owner({ limited = true })
+	pc.start("login", 1)
+	pc.type("/aztest go")
+	pc.obey()
+	eq(table.concat(pc.actions, " "), "fight reload reload login reload")
+	eq(#pc.typed, 1)
+	-- the numbers of docs/checklists/M6.md, without the loading screens
+	eq(pc.seconds > 7 * 60 and pc.seconds < 9 * 60, true, pc.seconds .. " s")
+	has(said(pc.C), "the checks are finished: 51 passed, 0 failed, 0 not run. All is well.")
+	has(pc.next(), "play as you like")
+	eq(pc.C.Client.window, nil, "no window takes the keyboard")
+
+	-- typed once more, it says where one is and begins nothing
+	pc.type("/aztest go")
+	has(pc.next(), "play as you like")
+	eq(pc.ns.session.running(), false)
+
+	-- play: a fight, a dungeon with a boss, a logout, and the next day
+	pc.fight(20)
+	pc.C.IsInInstance = function() return true, "party" end
+	pc.C.Client.fire("PLAYER_ENTERING_WORLD", false, false)
+	pc.wait(25)
+	pc.C.Client.fire("ENCOUNTER_START", 1, "x", 1, 5)
+	pc.C.Client.lockdown = true
+	pc.C.Client.fire("ENCOUNTER_END", 1, "x", 1, 5, 1)
+	pc.wait(5)
+	pc.C.Client.lockdown = false
+	pc.C.Client.fire("PLAYER_REGEN_ENABLED")
+	pc.wait(10)
+	pc.again("login", 15)
+	has(pc.next(), "play as you like")
+	pc.wait(600)
+	pc.type("/azexample report")
+	pc.wait(3)
+	has(said(pc.C), "the report of the example is there")
+	has(pc.next(), "quit the game")
+	pc.stop()
+
+	local report, db = allWell(pc), pc.db()
+	has(line(report, "a message was leaving at the /reload"), ": yes")
+	has(line(report, "times /aztest all was begun"), ": 1")
+	has(line(report, "no error of the library reached the game"), "0 of the library; 1 raised by the checks, 0 of others")
+	has(db["instance party"].last.text, "== Module checks:")
+	has(db["after a boss"].last.text, "== Module checks:")
+	-- one report of the example for each exit since the command
+	eq(#db.example, 6)
+	for _, entry in ipairs(db.example) do
+		has(entry.text, "== Errors: none ==")
+		noneOf(entry.text)
+	end
+	has(db.example[6].text, "days kept: 1")
+	eq(#db.game.list, 0)
+	for _, name in ipairs({ "Zorvah", "Quillmane", "Tidewardens" }) do lacks(pc.files.SavedVariables:gsub("AzerothLibExampleDB = %b{}", ""), name) end
+	eq(#pc.typed, 3)
+	onPurpose(pc, 2)
+end)
+
+-- while Jobs is measured, among the messages of Comm, and in the middle of /aztest all
+for _, case in ipairs({ { "reload", 4 }, { "login", 8 }, { "reload", 120 }, { "killed", 120 } }) do
+	local stop, after = case[1], case[2]
+	it(("go: stopped after %d s (%s), it goes on and ends well"):format(after, stop), function()
+		local pc = owner()
+		pc.start("login", 1)
+		pc.type("/aztest go")
+		pc.wait(after)
+		if stop == "killed" then
+			-- nothing was written: the command is typed once more
+			pc.kill()
+			pc.start("login", 5)
+			eq(pcall(pc.next), false)
+			pc.type("/aztest go")
+		else
+			pc.again(stop, 5)
+		end
+		pc.obey()
+		pc.stop()
+		local report = allWell(pc)
+		has(line(report, "times /aztest all was begun"), after == 120 and stop ~= "killed" and ": 2" or ": 1")
+	end)
+end
+
+it("go: stopped at every start, the messages are left out after three times and it still ends", function()
+	local pc = owner()
+	pc.start("login", 1)
+	pc.type("/aztest go")
+	for _ = 1, 4 do
+		pc.wait(60)
+		pc.again("reload", 5)
+	end
+	pc.obey()
+	pc.stop()
+	local report = pc.report("go")
+	eq(failures(report), "")
+	has(line(report, "what must pass in /aztest all passed"), "[not run]")
+	has(table.concat(pc.chat, "\n"), "2 not run. It is written down: go on all the same.")
+end)
+
+for _, at in ipairs({ 3, 30 }) do
+	it(("go: a fight at a bad moment, after %.1f s, makes it wait, and is no fault"):format(at), function()
+		local pc = owner()
+		pc.start("login", 1)
+		pc.type("/aztest go")
+		pc.wait(at)
+		pc.fight(8)
+		pc.obey()
+		pc.stop()
+		allWell(pc)
+	end)
+end
+
+it("go: a fight just after each start, while the checks are due, only makes them wait", function()
+	local pc = owner()
+	pc.start("login", 1)
+	pc.C.Client.lockdown = true
+	pc.type("/aztest go")
+	has(pc.next(), "end the fight, then type /aztest go again")
+	pc.C.Client.lockdown = false
+	pc.type("/aztest go")
+	local old
+	while not pc.has("the checks are finished") do
+		local text = pc.untilNext(old)
+		old = text
+		if text:find(FIGHT_NEXT, 1, true) then pc.fight()
+		elseif text == "type /reload" or text:find("^log out") then
+			pc.again(text == "type /reload" and "reload" or "login", 1)
+			pc.fight(20)
+			old = nil
+			while not pcall(pc.next) do pc.wait(1) end
+		end
+	end
+	pc.stop()
+	allWell(pc)
+end)
+
+it("go: no fight, and the command typed again: the line NEXT is said again, and it waits", function()
+	local pc = owner()
+	pc.start("login", 1)
+	pc.type("/aztest go")
+	pc.type("/aztest go")
+	has(pc.next(), "stand still in a quiet place")
+	pc.wait(60)
+	pc.type("/aztest go")
+	has(pc.next(), FIGHT_NEXT)
+	pc.wait(900)
+	has(pc.next(), "that is all that is missing here")
+	pc.type("/aztest go")
+	has(said(pc.C), "already checking. NEXT: fight anything for a few seconds: that is all")
+	pc.fight()
+	eq(pc.untilNext("fight anything for a few seconds: that is all that is missing here"), "type /reload")
+	pc.obey()
+	pc.stop()
+	allWell(pc)
+	eq(select(2, table.concat(pc.chat, "\n"):gsub("the checks have begun", "")), 1)
+end)
+
+it("go: a character with no guild is told before anything begins; without the messages it ends too", function()
+	local pc = owner({ setup = function(E) E.IsInGuild = function() return false end end })
+	pc.start("login", 1)
+	pc.type("/aztest go")
+	eq(pcall(pc.next), false, "the client may not know the guild yet")
+	pc.wait(16)
+	has(pc.next(), "log in with a character that is in a guild")
+	eq(#pc.C.Client.sent, 0)
+	pc.type("/aztest go")
+	pc.obey()
+	pc.stop()
+	local report = pc.report("go")
+	eq(failures(report), "")
+	for _, part in ipairs({ "both come back from the guild", "nothing that must pass in /aztest all was left out", "in the middle of a message the next one" }) do
+		has(line(report, part), "[not run]")
+	end
+end)
+
+it("go: a check that fails is written down, and the owner goes on all the same", function()
+	-- a defect put in Jobs, and an error of the library that reaches nobody but the game
+	local pc = owner({ edit = function(path, source)
+		if path:find("AzerothLib-Jobs-1.0.lua", 1, true) then return (source:gsub("local LIMIT = 4%f[%D]", "local LIMIT = 40", 1)) end
+		return source
+	end })
+	pc.start("login", 1)
+	pc.type("/aztest go")
+	pc.wait(5)
+	pc.C.geterrorhandler()("Interface/AddOns/AzerothLibTest/Libs/AzerothLib/AzerothLib-Bus-1.0/AzerothLib-Bus-1.0.lua:9: Zorvah is nil")
+	local stack = pc.C.debugstack
+	pc.C.debugstack = function() return "[Interface/AddOns/Other/Other.lua]:9: in function <Interface/AddOns/Other/Other.lua:1>" end
+	pc.C.geterrorhandler()("Interface/AddOns/Other/Other.lua:9: nothing")
+	pc.C.debugstack = stack
+	pc.obey()
+	has(said(pc.C), "failed")
+	has(said(pc.C), "It is written down: go on all the same.")
+	has(pc.next(), "play as you like")
+	pc.stop()
+	local report = pc.report("go")
+	has(line(report, "no error of the library reached the game"), "[failed]")
+	has(line(report, "no error of the library reached the game"), "came 1 of the library, the first: ")
+	has(line(report, "no error of the library reached the game"), "1 of others")
+	noneOf(report)
+	eq(#pc.db().game.list, 1)
+	eq(#pc.errors, 4, "the handler of the game got them all")
+	pc.errors = {}
+end)
+
+it("go: without the example addon, or when it has an error, the report says so", function()
+	local pc = owner({ example = false })
+	pc.start("login", 1)
+	pc.type("/aztest go")
+	pc.obey()
+	pc.stop()
+	has(line(pc.report("go"), "the example addon is on"), "[failed]")
+	eq(pc.db().example, nil)
+
+	pc = owner()
+	pc.start("login", 1)
+	pc.type("/aztest go")
+	pc.wait(2)
+	pc.C.exampleNs.report:Error("a listener broke")
+	pc.obey()
+	pc.stop()
+	has(line(pc.report("go"), "no error in the report the example addon made before it, after a /reload"), "[failed]")
+end)
+
+it("go: reset ends it and the play, and it can begin again", function()
+	local pc = owner()
+	pc.start("login", 1)
+	pc.type("/aztest go")
+	pc.obey()
+	pc.type("/aztest reset")
+	pc.stop()
+	eq(pc.db().play, nil)
+	pc.start("login", 15)
+	eq(pcall(pc.next), false)
+	pc.type("/aztest go")
+	pc.obey()
+	pc.stop()
+	allWell(pc)
+end)
+
+it("go: the line NEXT is said again each minute while it holds, and a creature that dies at once is not a fight", function()
+	local pc = owner()
+	pc.start("login", 1)
+	pc.type("/aztest go")
+	eq(pc.untilNext("stand still in a quiet place and wait, about a minute. The game stops for a moment: that is on purpose"):find("wait", 1, true), 1)
+	pc.wait(20)
+	local function times(text) return select(2, said(pc.C):gsub(text, "")) end
+	local before = times("NEXT: " .. FIGHT_NEXT)
+	pc.fight(0.5)
+	has(pc.next(), FIGHT_NEXT)
+	pc.wait(125)
+	eq(times("NEXT: " .. FIGHT_NEXT) - before, 2)
+	pc.fight()
+	has(pc.next(), "the fight was seen")
+	pc.wait(65)
+	eq(times("NEXT: " .. FIGHT_NEXT) - before, 2, "an old line is not said again")
+	pc.kill()
+	onPurpose(pc, 1)
 end)

@@ -142,8 +142,8 @@ local function count(text, status)
 	return n
 end
 
--- A report is ready: saved, said in the chat, and shown. key: "all", "solo", "check", "report" or "m2".
-function ns.publish(key, text)
+-- Saves a report without a word, for /aztest go. Returns its text, and as pcall does whether it was saved, and the entry.
+function ns.keep(key, text)
 	text = readable(text)
 	if ns.errors[1] then
 		local lines = { text, "", fmt("== Errors of the test addon: %d ==", #ns.errors) }
@@ -152,7 +152,12 @@ function ns.publish(key, text)
 		end
 		text = table.concat(lines, "\n")
 	end
-	local saved, entry = pcall(save, key, text)
+	return text, pcall(save, key, text)
+end
+
+-- A report is ready: saved, said in the chat, and shown. key: "all", "solo", "check", "report" or "m2".
+function ns.publish(key, given)
+	local text, saved, entry = ns.keep(key, given)
 	ns.say(fmt("report ready: %d passed, %d failed, %d not run, %d bytes; %s", count(text, "passed"),
 		count(text, "failed"), count(text, "not run"), #text,
 		saved and "saved at the next /reload" or "NOT SAVED: " .. ns.scrub(entry)))

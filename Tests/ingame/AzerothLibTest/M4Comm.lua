@@ -1,6 +1,6 @@
 -- The part of Comm (docs/adr/0012, "To check in the game") in /aztest session: a long BULK message to the guild and, right
 -- behind it, a short ALERT one, both read back from the guild; then a whisper to oneself while the long one is still
--- leaving. 28 short addon messages that no player sees, and no start of the game is needed.
+-- leaving. 28 short addon messages that no player sees, and no start of the game is needed. The answer to the short one raises, on purpose.
 local _, ns = ...
 local m2, session = ns.m2, ns.session
 local Comm = LibStub("AzerothLib-Comm-1.0")
@@ -18,6 +18,7 @@ local T = {
 	sent = title("module: a long BULK message and a short ALERT one behind it are sent"),
 	whole = title("module: both come back from the guild, whole and once"),
 	first = title("module: the short one comes back before the long one"),
+	told = title("module: an error in the answer to a message reaches onError"),
 	short = title("client: when the short one came back"),
 	long = title("client: when the long one came back"),
 	whisper = title("client: a whisper to yourself while the long one leaves"),
@@ -25,6 +26,8 @@ local T = {
 
 -- of this run, in memory only: { long, short, whisper = { text, result, at, n } }
 local now, registered
+local told = 0           -- calls of onError with the error raised here
+local PLANNED = "on purpose: the answer to a message raises"
 
 local function heard(text, dist, sender)
 	if not now then return end
@@ -55,16 +58,21 @@ function part.begin(state, done)
 	end
 	if not m2.yes(IsInGuild) then return skip("you are in no guild") end
 	if not registered then
-		local ok, why = Comm:Register(PREFIX, ns.guard("a message received", heard))
+		local ok, why = Comm:Register(PREFIX, ns.guard("a message received", heard), { onError = function(err, prefix)
+			if err == PLANNED and prefix == PREFIX then told = told + 1 end
+		end })
 		if not ok then return skip("Comm did not register the prefix: " .. why) end
 		registered = true
 	end
 	local run = ("%d:%d:"):format(math.random(100000, 999999), math.floor(GetTime() * 1000) % 10000)
 	local from = GetTime()
 	local long, short = { text = run .. ns.body(SIZE, 7), n = 0 }, { text = run .. "short", n = 0 }
-	now = { long = long, short = short }
+	now, told = { long = long, short = short }, 0
 	Comm:Send(PREFIX, long.text, "GUILD", nil, "BULK", function(result) long.result, long.left = result, GetTime() end)
-	Comm:Send(PREFIX, short.text, "GUILD", nil, "ALERT", function(result) short.result = result end)
+	Comm:Send(PREFIX, short.text, "GUILD", nil, "ALERT", function(result)
+		short.result = result
+		error(PLANNED, 0)
+	end)
 
 	local function look()
 		local whisper = now.whisper
@@ -76,6 +84,7 @@ function part.begin(state, done)
 		session.check(state, T.whole, long.n == 1 and short.n == 1, "each once", ("long %d, short %d"):format(long.n, short.n))
 		session.check(state, T.first, short.at and long.at and short.at < long.at, "the short one first",
 			("short after %s, long after %s"):format(after(short, from), after(long, from)))
+		session.check(state, T.told, told == 1, "once", told .. " time(s)")
 		session.fact(state, T.short, after(short, from))
 		session.fact(state, T.long, ("%s, %d bytes"):format(after(long, from), #long.text))
 		session.fact(state, T.whisper, whisper and ("came back after %s; the answer %s"):format(after(whisper, whisper.from), answer(whisper))

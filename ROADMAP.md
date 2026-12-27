@@ -29,7 +29,9 @@ This page is the short version and the rules every step follows. **The developme
   of the manual says in the same form what is promised ([side by side](docs/STRUCTURE.md#side-by-side)). Not checked in the game; the checks are in the same commands.
 - **Built** (M6.2): a small addon that uses every module, [AzerothLib Example](docs/wiki/Example-Addon.md), in `Examples/`, with its tests and a
   page of the manual. It was not tried in the game.
-- **Next:** M6.3, one checklist for the game, then the release with the owner's yes.
+- **Everything planned before the gate is built.** The last small gaps are closed: `Client.Names`, and `onError` in *Comm* ([ADR 0009](docs/adr/0009-what-the-addons-need-before-the-names-are-kept.md#added-at-the-gate-m63)).
+- **Next: the owner's session in the game** (M6.3), with [one page](docs/checklists/M6.md) and one command, `/aztest go`; then the release with the owner's yes. What it cannot prove is
+  [on that page](docs/checklists/M6.md#what-stays-not-proved).
 - **One check in the game, at the end** (the owner's decision, 2026-12-27): what is built after `v0.1.0` is checked in one session, when the
   whole library is written ([M6.3](docs/roadmap/M6-stable.md)). There is no release before it.
 - **The library first, the addons after** (the owner's decision, 2026-12-27): no other addon moves to the library before the library is

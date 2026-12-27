@@ -5,7 +5,7 @@
 **Exit criterion:** every module was checked in the game on every client the manual names as supported, and used by at
 least one released addon.
 
-*State (2026-12-27): M6.1 is done and M6.2 is built, not tried in the game; the next step is M6.3. They do not wait for the kit: the two have their own versions.*
+*State (2026-12-27): M6.1 is done, M6.2 is built, and M6.3 is ready for the owner: the next thing is their session in the game ([one page](../checklists/M6.md)). They do not wait for the kit: the two have their own versions.*
 
 ### M6.1 — Review of the public functions
 - Branch: `step/m6-1-review`
@@ -33,12 +33,14 @@ least one released addon.
 - **The only session in the game** since `v0.1.0`: one checklist, `docs/checklists/M6.md`, takes the lines of all the modules, in the order that
   asks for the fewest `/reload` and the least time. What fails is corrected, and only that is run again.
 - Done when:
-  - [ ] Every module planned is built, or a written decision says it is not needed.
-  - [ ] All the tests pass, with each older released copy of a module loaded before the new one.
+  - [x] The last small gaps are closed ([ADR 0009](../adr/0009-what-the-addons-need-before-the-names-are-kept.md#added-at-the-gate-m63)), and the checklist and its one command are written and played offline.
+  - [x] Every module planned is built, or a written decision says it is not needed: eight modules; no *Outbox*, no *Codec*, no languages and letters ([ADR 0012](../adr/0012-no-outbox-and-few-pieces-at-a-time.md),
+    [0013](../adr/0013-no-codec-and-a-page-on-texts-of-other-players.md), [0014](../adr/0014-no-module-for-languages-letters-and-hashes.md)).
+  - [x] All the tests pass, with each older released copy of a module loaded before the new one, and after it.
   - [ ] Every check of the test addon passed in the game on WoW Forever with the version to be used, all modules in one session.
   - [ ] The example addon (M6.2) stayed on during normal play, a dungeon included if one happens, with no error in its report.
-  - [ ] No known defect of a module is open, or it is written with what it can cause.
-  - [ ] What is **not** proved is listed in plain words: another player receiving messages, group and raid, clients with realms, retail and
+  - [ ] No known defect of a module is open, or it is written with what it can cause. *None is known before the session.*
+  - [x] What is **not** proved is [listed in plain words](../checklists/M6.md#what-stays-not-proved): another player receiving messages, group and raid, clients with realms, retail and
     Classic, unless they were checked by then.
   - [ ] The version is released, with the owner's yes to the tag.
 
