@@ -19,13 +19,13 @@ Name a tag of the repository in the `.pkgmeta` of your addon:
 externals:
   Libs/AzerothLib:
     url: https://github.com/Finland6738/azeroth-lib
-    tag: <tag>
+    tag: v0.1.0
 ```
 
-For `<tag>` write one of the [tags](https://github.com/Finland6738/azeroth-lib/tags) of the repository. A version looks like
-`vX.Y.Z`; one that ends in `-alpha`, `-beta` or `-rc` (with an optional number, as in `-beta.1`) is a pre-release: it is
-embedded in the same way, and what it offers may still change. Always name a tag: without one you get whatever is on the main
-branch that day.
+`v0.1.0` is the version to take; a newer one is among the [tags](https://github.com/Finland6738/azeroth-lib/tags) of the
+repository. A version looks like `vX.Y.Z`; one that ends in `-alpha`, `-beta` or `-rc` (with an optional number, as in
+`-beta.1`) is a pre-release: it is embedded in the same way, and what it offers may still change. Always name a tag: without
+one you get whatever is on the main branch that day.
 
 The path is that of the folder inside your addon. If your `.pkgmeta` uses `move-folders`, so that your other externals begin
 with the name of the package, write this one like them.
@@ -44,13 +44,13 @@ Libs/AzerothLib/
 ```
 
 The tests, the tools, the documents and the pictures of the repository stay out. You load only the modules you use.
-*Safe*, *Client* and *Report* are newer than `v0.1.0-beta.1`, and their names are fixed only from `v0.2.0`.
+*Safe*, *Client* and *Report* are in `v0.1.0`, but their names are fixed only from `v0.2.0`.
 
 ## By hand
 
-1. Download `AzerothLib-<tag>.zip` from the [releases](https://github.com/Finland6738/azeroth-lib/releases). It holds one folder,
-   `AzerothLib`, with what is listed above. For what is newer than the last release, download the
-   [repository](https://github.com/Finland6738/azeroth-lib) instead.
+1. Download `AzerothLib-v0.1.0.zip`, or the zip of a newer version, from the
+   [releases](https://github.com/Finland6738/azeroth-lib/releases). It holds one folder, `AzerothLib`, with what is listed
+   above. For what is newer than the last release, download the [repository](https://github.com/Finland6738/azeroth-lib) instead.
 2. Copy into `Libs/AzerothLib/` of your addon the folders of the modules you want, for example `AzerothLib-Bus-1.0`, and
    `LICENSE`.
 3. [Load them](#load-the-modules).

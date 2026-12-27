@@ -4,7 +4,7 @@
 
 [![Licence: MIT](https://img.shields.io/github/license/Finland6738/azeroth-lib)](LICENSE)
 ![Lua 5.1](https://img.shields.io/badge/Lua-5.1-000080)
-![Status: not released](https://img.shields.io/badge/status-not%20released-orange)
+![Release: v0.1.0](https://img.shields.io/badge/release-v0.1.0-blue)
 
 **Small, independent libraries for World of Warcraft addons.**
 
@@ -16,10 +16,10 @@ and does not replace it.
 [Decisions](docs/adr/README.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 > [!IMPORTANT]
-> **Not released, and checked in the game only in part.** The modules pass their offline tests on a simulated client, with the real
+> **Version `v0.1.0`, checked in the game only in part.** The modules pass their offline tests on a simulated client, with the real
 > ChatThrottleLib and AceComm-3.0, and their checks on WoW Forever 1.60.1 with one client and one character. Not checked: another
 > client receiving the messages, group and raid, instances, encounters, PvP, chat lockdown, clients with realms, retail and Classic.
-> Names and functions may still change before the first release.
+> The names of *Bus*, *Comm* and *Timers* are kept from this version on; those of *Safe*, *Client* and *Report* only from `v0.2.0`.
 
 ## Modules
 

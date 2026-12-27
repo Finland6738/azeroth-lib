@@ -35,7 +35,7 @@ was created before it loaded. So your addon may run with a newer copy than the o
 
 ## What is promised
 
-From the first release on:
+From the first release, `v0.1.0`, on:
 
 - a function or a field described in this manual keeps its name and its meaning;
 - new versions add, or fix;
@@ -43,6 +43,6 @@ From the first release on:
 
 Names that begin with `_`, and everything this manual does not describe, can change at any time.
 
-**Before the first release nothing is promised.** [[Safe|Safe]], [[Client|Client]] and [[Report|Report]] stay outside this promise until
-`v0.2.0`: their names, options, states, keys and order of results may change before it. The text of a report is not part of the
+*Bus*, *Comm* and *Timers* are under this promise since `v0.1.0`. [[Safe|Safe]], [[Client|Client]] and [[Report|Report]] are in `v0.1.0`
+but stay outside it until `v0.2.0`: their names, options, states, keys and order of results may change before that. The text of a report is not part of the
 promise: do not read it with code.

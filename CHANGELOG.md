@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.1.0 — 2026-12-27
+
+The first release, after the pre-release `v0.1.0-beta.1`.
+
+*Bus*, *Comm* and *Timers* are the complete modules of this version: their names and functions are kept from now on. *Safe*, *Client* and *Report* are included too, but their names are fixed only from `v0.2.0`.
+
+Checked in the game only on WoW Forever, with one client. Not proved in the game yet: that another client receives the messages, group and raid, instances, encounters, PvP, chat lockdown, clients with realms, retail and Classic.
+
 - AzerothLib-Bus-1.0: events inside one addon.
 - AzerothLib-Bus-1.0: `EmitPaced` delivers an event in slices, `Emitting` says whether an event is being delivered; options `quietErrors` (nothing to the game's error handler), `onMeasure` (the time of each listener) and `events` (the known names).
 - AzerothLib-Comm-1.0: long addon messages in the wire format of AceComm-3.0, one at a time for each destination, with limits on size, time and number of the messages arriving.
@@ -15,7 +23,7 @@
 - AzerothLib-Timers-1.0: calls after a delay (`After`, `Within`) and repeated (`Every`), and work kept until combat ends (`AfterCombat`), with keys and a handle that can always be cancelled.
 - A test addon for the game (`Tests/ingame/AzerothLibTest`, built by `tools/build_test_addon.py`): the checks of one client, run by one command (`/aztest all`), with a report that is saved at the next `/reload` or logout and can be copied from a window, and with its own errors said in the chat and saved, and, for a second player, the checks with two. With one client the messages go to the guild and are read back by the sender (`docs/checklists/M1.md`): that another client receives them is not proved that way. Never distributed.
 - The test addon checks *Safe*, *Client* and *Report* too (`/aztest m2`), in a report of its own that holds no names; the lines to run in the game are in `docs/checklists/M2.md`. To run it on retail or Classic, `tools/build_test_addon.py --interface <number>` adds that client's interface to the built copy.
-- Checked in the game on 2026-12-27, WoW Forever 1.60.1, build 71619, with one client and one character: every check of the modules passed. Not checked: another client receiving the messages, group and raid, instances, encounters, PvP, chat lockdown, clients with realms, retail and Classic. What the client really does is in the checklists, the ADRs and the manual; *Comm* has a new part, *How fast*, with a limit seen only in a local test.
+- Checked in the game on 2026-12-27, WoW Forever 1.60.1, build 71619, with one client and one character: every check of the modules passed. What the client really does is in the checklists, the ADRs and the manual; the page of *Comm* has a new part, *How fast*, with a limit seen only in a local test.
 - Manual: *Getting started* shows the modules working together; the names example of *Report* also hides a realm written with its spaces.
-- Releases: a pushed tag `v*` makes a GitHub release with a zip of the modules and the licence; a tag with `-alpha`, `-beta` or `-rc` makes a pre-release. An addon that embeds the repository with the BigWigs packager gets the same files; `tools/release.py` checks it on every pull request.
+- Releases: a pushed tag `v*` makes a GitHub release with a zip of the modules and the licence; a tag with `-alpha`, `-beta` or `-rc` makes a pre-release. An addon that embeds the repository with the BigWigs packager gets the same files; `tools/release.py` checks what they hold.
 - Documentation: the manual in `docs/wiki`, published to the GitHub wiki, and the roadmap with one file for each milestone.

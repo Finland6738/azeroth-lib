@@ -8,8 +8,8 @@ an answer is missing; its error report names no account, path, character or real
 
 *State (2026-12-27): started. Safe (M2.1, M2.2), Client (M2.3) and Report (M2.4) are built as [ADR 0006](../adr/0006-safe-calls-with-a-state.md),
 [ADR 0007](../adr/0007-who-the-player-is-and-what-is-restricted.md) and [ADR 0008](../adr/0008-a-report-that-can-be-posted-in-public.md) say,
-with offline tests; they are in no release. Their checks in the game (M2.5) passed on WoW Forever with one client. Left are the
-adoption (M2.6) and the release (M2.R); no client with realms was checked.*
+with offline tests; they are part of `v0.1.0`, with names not yet fixed. Their checks in the game (M2.5) passed on WoW Forever with
+one client. Left are the adoption (M2.6) and the release `v0.2.0` (M2.R); no client with realms was checked.*
 
 **Why:** the clients of the game do not have the same functions, and the newest ones return *secret values* that raise an
 error when compared. All six addons compared wrap this again, and the same fact about the client was fixed in one and

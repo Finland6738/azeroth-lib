@@ -8,8 +8,8 @@ client that sent them to its guild; an addon embeds the library from a tag; `v0.
 them stays unproved until a second player helps: it does not hold the release back.
 
 *State (2026-12-27): M1.1 to M1.7 are done. The check in the game ran on WoW Forever with one client, and every check of a
-module passed. Left is the release (M1.R), after which the first addon moves from the tag `v0.1.0-beta.1` to `v0.1.0`. That another
-client receives the messages is still not proved.*
+module passed. The release `v0.1.0` (M1.R) is prepared: it is ticked once it is on GitHub, after which the first addon moves from
+the tag `v0.1.0-beta.1` to `v0.1.0`. That another client receives the messages is still not proved.*
 
 **Why three modules:** after the first release names and functions are kept, so what *Bus* and *Comm* miss goes in now. *Timers*
 joins them because every addon needs it and the client's own handle is not safe to rely on
