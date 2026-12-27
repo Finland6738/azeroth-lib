@@ -22,6 +22,7 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = "AzerothLib"      # the folder inside the zip
+REPOSITORY = "https://github.com/Finland6738/azeroth-lib"
 MODULE = r"AzerothLib-[A-Za-z]+-\d+\.\d+"
 EXPECTED = re.compile(rf"LICENSE|{MODULE}/[^/]+\.(lua|xml)")
 NUMBER = r"(0|[1-9][0-9]*)"
@@ -82,6 +83,12 @@ def notes_for(changelog, version, prerelease):
     return sections.get(version) or (sections.get("Unreleased") if prerelease else None) or None
 
 
+def full_links(notes, tag):
+    """The links to files of the repository with their whole address at that tag: the page of a release has no folder
+    they could start from."""
+    return re.sub(r"\]\((?!#|[a-z][a-z0-9+.-]*:)([^)\s]+)\)", rf"]({REPOSITORY}/blob/{tag}/\1)", notes)
+
+
 def self_test(problems):
     """The rules above on made-up repositories."""
     good = ["LICENSE", "AzerothLib-Bus-1.0/AzerothLib-Bus-1.0.lua", "AzerothLib-Bus-1.0/AzerothLib-Bus-1.0.xml"]
@@ -98,6 +105,9 @@ def self_test(problems):
                                           ("1.3.0", False, None), ("1.1.0", False, None)):
         if notes_for(log, version, prerelease) != expected:
             problems.append(f"tools/release.py: wrong notes for {version}, pre-release {prerelease}")
+    links = "[a](docs/a.md#b) [c](https://example.org/d) [e](#f)"
+    if full_links(links, "v1.2.0") != f"[a]({REPOSITORY}/blob/v1.2.0/docs/a.md#b) [c](https://example.org/d) [e](#f)":
+        problems.append("tools/release.py: wrong links in the notes")
     for tag, expected in (("v0.1.0", True), ("v0.1.0-beta.1", True), ("v1.0.0-rc", True), ("v1.0.0-alpha.0", True),
                           ("v1", False), ("v1.0", False), ("v01.0.0", False), ("v1.0.0-preview", False),
                           ("v1.0.0-beta1", False), ("v1.0.0\n", False), ("1.0.0", False)):
@@ -144,7 +154,7 @@ def main(argv):
             z.write(os.path.join(ROOT, f), f"{NAME}/{f}")
             print(f"  {NAME}/{f}")
     with open(os.path.join(args.out, "notes.md"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(notes + "\n")
+        f.write(full_links(notes, args.tag) + "\n")
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
             f.write(f"prerelease={'true' if prerelease else 'false'}\n")
