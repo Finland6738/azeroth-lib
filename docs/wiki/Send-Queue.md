@@ -183,11 +183,11 @@ seconds covers a change that the client did not tell. A message that must wait h
 | `"stalled"` | **no: up to four pieces may still leave, and the message could arrive twice** |
 
 **Two copies.** A refused message of one piece did not leave, so a new try sends no second copy. A long one refused in the middle has left in part: the others may put a
-**wrong text** together from what arrived, and then get the whole one from the new try. So [check what you receive](https://github.com/Finland6738/azeroth-lib/wiki/Comm#good-to-know). If your messages must be done once and no more, such as a payment, put an id in the text and let the
+**wrong text** together from what arrived, and then get the whole one from the new try. So [check what you receive](https://github.com/Finland6738/azeroth-lib/wiki/Texts-From-Others). If your messages must be done once and no more, such as a payment, put an id in the text and let the
 receiver ignore one it knows: no sender can promise it alone.
 
 **Logout and `/reload`.** What waits is saved; what was handed over and has not left is lost, and its `done` never runs. If it matters, keep it until the others confirm it.
 At the login drop what is too old, of another format of your messages, or for another guild.
 
 **What you receive.** A queue does not protect the others from a flood. `maxBytes` and `maxStreams` limit what [[Comm|Comm#options-of-register]] keeps;
-if reading a message costs you much, count the bytes of each sender before you decode, and ignore who sends too many for some minutes.
+if reading a message costs you much, count the bytes of each sender before you decode: `mayRead` in [[Texts from other players|Texts-From-Others]] does it.

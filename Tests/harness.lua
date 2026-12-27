@@ -18,8 +18,9 @@
 --                           (AddonMessageThrottle); whispers are free. The limit as Warcraft Wiki says it: the check in
 --                           the game saw no refusal, ChatThrottleLib tries again by itself
 --   Client.countWhispers    true: with perPrefix, whispers count too, as Warcraft Wiki says of instances
+--   loadEncoding([how])     gives the client C_EncodingUtil, which it does not have by itself, and returns it (Tests/encoding.lua)
 --   eq(actual, expected [, note])
-local readFile, log, files, filter = ...
+local readFile, log, files, filter, encoding = ...
 local realXpcall, realUnpack = xpcall, unpack
 
 local function newClient()
@@ -150,6 +151,7 @@ local function newClient()
 		E.load("ace3/AceComm-3.0/AceComm-3.0.lua")
 		return E.LibStub("AceComm-3.0")
 	end
+	E.loadEncoding = function(how) return encoding(E, how) end
 	E.readFile = readFile
 	E.newClient = newClient      -- another client, for a test with two
 	function E.eq(actual, expected, note)

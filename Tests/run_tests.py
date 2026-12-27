@@ -7,8 +7,11 @@ AZLIB_ACE3, or from Tests/.libs/<tag>, where they are downloaded the first time.
 names the version: tools/check_docs.py fails when a document names another.
 The test addon is built in a temporary folder by tools/build_test_addon.py: its tests read it as "built/...".
 A file of the first release is read from its tag, as "v0.1.0/...": the tests load the modules of today over it.
+Tests/encoding.lua is the C_EncodingUtil of the mock client; the zlib and the Base64 in it are those of Python.
 Exit code: 0 all passed, 1 a test failed or none ran, 2 the tests could not start.
 """
+import base64
+import binascii
 import http.client
 import importlib.util
 import os
@@ -19,6 +22,7 @@ import time
 import traceback
 import urllib.error
 import urllib.request
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -82,6 +86,29 @@ def released_file(tag, path):
     return result.stdout
 
 
+def zip_bytes(data, bits):
+    """data compressed: bits as in zlib, -15 for raw Deflate, 15 for Zlib, 31 for Gzip."""
+    packer = zlib.compressobj(wbits=bits)
+    return packer.compress(data) + packer.flush()
+
+
+def unzip_bytes(data, bits):
+    """What zip_bytes packed, or None when it is damaged. What is behind its end is not looked at."""
+    reader = zlib.decompressobj(bits)
+    try:
+        out = reader.decompress(data)
+    except zlib.error:
+        return None
+    return out if reader.eof else None
+
+
+def from_base64(text):
+    try:
+        return base64.b64decode(text, validate=True)
+    except binascii.Error:
+        return None
+
+
 def python_tests(ace3, only):
     """The tests of the tools, in Tests/test_*.py: each function test_... gets the folder of Ace3."""
     passed = failed = 0
@@ -137,8 +164,9 @@ def run(lua51, ace3, built, argv):
     tests = [n for n in sorted(os.listdir(HERE)) if n.startswith("test_") and n.endswith(".lua")]
     load = lua.eval(b"function(src, name) return assert(loadstring(src, name)) end")
     harness = load(read_file(b"Tests/harness.lua"), b"@Tests/harness.lua")
+    encoding = load(read_file(b"Tests/encoding.lua"), b"@Tests/encoding.lua")(zip_bytes, unzip_bytes, base64.b64encode, from_base64)
     only = argv[0] if argv else ""
-    passed, failed = harness(read_file, log, lua.table_from([t.encode() for t in tests]), only.encode())
+    passed, failed = harness(read_file, log, lua.table_from([t.encode() for t in tests]), only.encode(), encoding)
     more_passed, more_failed = python_tests(ace3, only)
     passed, failed = passed + more_passed, failed + more_failed
     print(f"{passed} passed, {failed} failed")

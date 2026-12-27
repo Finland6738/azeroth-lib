@@ -28,7 +28,7 @@ First the addons that are released and in use, then the others. Which of the fir
 
 | Turn | Addon | Library | Kit | Notes |
 |---|---|---|---|---|
-| 1 | **Accord** | *Bus*, *Comm*, *Timers*, M2, M3, *Jobs* | tools, then look and widgets | the largest; the packets of its guild engine stay its own. Its queue stays above *Comm*, or follows [the page](../wiki/Send-Queue.md) |
+| 1 | **Accord** | *Bus*, *Comm*, *Timers*, M2, M3, *Jobs* | tools, then look and widgets | the largest; the packets of its guild engine stay its own. Its queue stays above *Comm*, or follows [the page](../wiki/Send-Queue.md). Its texts stay as they are; [the page on them](../wiki/Texts-From-Others.md) is for its next protocol |
 | 1 | **Threatwarden** | *Bus*, *Timers*, M2, M3, *Jobs* | tools, then look and widgets, compact style | no network: *Comm* is not embedded |
 | 1 | **Unspoken** | *Timers*, M2, M3, *Jobs* | tools, look, widgets **last** | first a step that adds LibStub and puts libraries in its package; keeps its own event bus |
 | 2 | **Finland Dragon Credit Points** | *Bus*, *Comm*, *Timers* (on its main branch), M2, M3, M4 | tools, then look and widgets | uses AceDB: M3 says how the two live together |

@@ -1,7 +1,7 @@
 -- The Lua examples of the documentation: all compile, and the addon of "Getting started" runs.
 local PAGES = { "README.md", "docs/wiki/Getting-Started.md", "docs/wiki/Bus.md", "docs/wiki/Comm.md", "docs/wiki/Timers.md",
 	"docs/wiki/Safe.md", "docs/wiki/Client.md", "docs/wiki/Report.md", "docs/wiki/Store.md", "docs/wiki/Jobs.md",
-	"docs/wiki/Send-Queue.md" }
+	"docs/wiki/Send-Queue.md", "docs/wiki/Texts-From-Others.md" }
 
 local function examples(page)
 	local out = {}
@@ -39,6 +39,7 @@ it("every example runs", function()
 			load("AzerothLib-Store-1.0/AzerothLib-Store-1.0.lua")
 			load("AzerothLib-Jobs-1.0/AzerothLib-Jobs-1.0.lua")
 			loadAceDB()
+			loadEncoding()
 			local E = getfenv(LibStub.GetLibrary)
 			E.print, E.SlashCmdList, E.MyAddonDB = function() end, {}, nil
 			E.IsInInstance = function() return false, "none" end

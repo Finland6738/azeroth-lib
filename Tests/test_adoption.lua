@@ -1146,3 +1146,84 @@ it("Threatwarden and Unspoken: with the modules they take, nothing is sent and n
 	eq(next(Client.registered), nil)
 	eq(Client.calls, 0)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Texts of other players: Accord's, by the code of the manual (docs/adr/0013). Threatwarden and Unspoken read none.
+---------------------------------------------------------------------------------------------------------------------
+-- The `read` and `write` of docs/wiki/Texts-From-Others.md, and the client's functions.
+local function texts()
+	onRealm()
+	enter()
+	local U = loadEncoding()
+	env().print = function() end
+	for _, name in ipairs({ "Comm", "Safe" }) do load(("AzerothLib-%s-1.0/AzerothLib-%s-1.0.lua"):format(name, name)) end
+	local code = readFile("docs/wiki/Texts-From-Others.md"):match("```lua\n(.-)```") .. "\nreturn read, write\n"
+	local read, write = setfenv(assert(loadstring(code, "@Texts-From-Others")), env())("MyAddon", {})
+	return read, write, U
+end
+
+-- A message as the released versions write it, from its description: <version>|<TYPE>|Base64(flag, CBOR), the flag 1 when it is
+-- compressed. `old` reads it, as an addon keeps its own reader next to the new one.
+local function oldText(U, version, kind, body)
+	local cbor = U.SerializeCBOR(body)
+	local small = U.CompressString(cbor, 0)
+	if #cbor > 120 and #small < #cbor then return version .. "|" .. kind .. "|" .. U.EncodeBase64("\1" .. small) end
+	return version .. "|" .. kind .. "|" .. U.EncodeBase64("\0" .. cbor)
+end
+local function old(U, text, version)
+	local v, kind, body = text:match("^(%d+)|([A-Z][A-Z0-9]*)|(.*)$")
+	if not v then return nil, "shape" end
+	if tonumber(v) ~= version then return nil, tonumber(v) > version and "newer" or "version" end
+	local ok, raw = pcall(U.DecodeBase64, body)
+	if not ok then return nil, "base64" end
+	local cbor = raw:sub(2)
+	if raw:byte(1) == 1 then ok, cbor = pcall(U.DecompressString, cbor, 0) if not ok then return nil, "inflate" end end
+	local fine, data = pcall(U.DeserializeCBOR, cbor)
+	if not fine then return nil, "cbor" end
+	return data, kind
+end
+
+it("Accord: its texts of today are foreign to the code of the manual, and its own reader goes on reading them", function()
+	local read, write, U = texts()
+	local list = {}
+	for i = 1, 30 do list[i] = { id = ("Player-1-%08X"):format(i), name = "Member" .. i, level = i } end
+	for _, body in ipairs({ { s = "1:4f:2", av = "1.0.1" }, { s = "accounts", r = list } }) do
+		local text = oldText(U, 2, "REC", body)
+		local data, why = read(text)
+		eq(data, nil)
+		eq(why, "foreign")
+		data, why = old(U, text, 2)
+		eq(why, "REC")
+		eq(data.s, body.s)
+		eq(#(data.r or {}), #(body.r or {}))
+	end
+	-- and the other way round: a released version drops a new text without an error
+	eq(select(2, old(U, write({ s = "1:4f:2" }), 2)), "shape")
+	-- the texts a player copied out of the released versions
+	eq(select(2, read("AZACCORD3:0a1b2c3d:AKFhAQ==")), "foreign")
+	eq(select(2, read("ACL2:eNpjYGRiZmFlAwAAKQAW")), "foreign")
+end)
+
+it("Accord: what differs with the code of the manual, on a damaged text and on a deep one", function()
+	local read, write, U = texts()
+	-- differs: a character changed in a message that is not compressed is another table today, and refused by the new code
+	local body = { s = "1:4f:2", av = "1.0.1" }
+	local text, wrong = oldText(U, 2, "HELLO", body), 0
+	for at = 9, #text do
+		for _, other in ipairs({ "A", "b", "7", "/" }) do
+			local ok, data = pcall(old, U, text:sub(1, at - 1) .. other .. text:sub(at + 1), 2)
+			if ok and type(data) == "table" and (data.s ~= body.s or data.av ~= body.av) then wrong = wrong + 1 end
+		end
+	end
+	eq(wrong > 20, true, wrong .. " wrong tables")
+	text = write(body)
+	for at = 1, #text do
+		for _, other in ipairs({ "A", "b", "7", "/" }) do
+			if text:sub(at, at) ~= other then eq(read(text:sub(1, at - 1) .. other .. text:sub(at + 1)), nil, tostring(at)) end
+		end
+	end
+	-- its limits, 16 KB and 8 tables, are those of the page: what it sends today can be written
+	local deep = { s = "x", r = { { { { { { { 1 } } } } } } } }
+	eq(type(write(deep)), "string")
+	eq(write({ deep }), nil)
+end)

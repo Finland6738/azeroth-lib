@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+Texts of other players ([ADR 0013](docs/adr/0013-no-codec-and-a-page-on-texts-of-other-players.md)). Not checked in the game yet.
+
+- There is no module *Codec*: the client and the libraries in common use have the parts, and one released addon needs it. The new page of the manual *Texts from other players* has the code to copy: a sum that finds a
+  damaged text, limits looked at before the client makes a table, a budget for each sender; and what AceSerializer, LibSerialize and LibDeflate do with a damaged text, measured.
+- The test addon runs that code on the client's `C_EncodingUtil` with `/aztest session`, with no `/reload` more and nothing sent, and writes down what the client does with a wrong text.
+- Tests: `C_EncodingUtil` for the mock client, with the real zlib; a short text with every byte changed to every other, lost, doubled and swapped; texts made to do harm; Accord's texts next to the new ones.
+
 Messages that wait ([ADR 0012](docs/adr/0012-no-outbox-and-few-pieces-at-a-time.md)). Not checked in the game yet.
 
 - There is no module *Outbox*: one released addon needs such a queue, and the page of the manual *A send queue* gives the rules and a queue to copy, run by the tests.

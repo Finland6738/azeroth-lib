@@ -25,5 +25,6 @@ M3Store.lua
 M3Hands.lua
 M4Jobs.lua
 M4Comm.lua
+M4Texts.lua
 All.lua
 Commands.lua

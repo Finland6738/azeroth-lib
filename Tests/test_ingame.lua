@@ -1375,6 +1375,7 @@ local function computer(opts)
 		pc.C, pc.starts = C, pc.starts + 1
 		pc.ns = install(C, "Zorvah", function(E)
 			modern(E)
+			E.loadEncoding()
 			E.time = function() return 1000 * pc.starts end
 			-- a clock that goes with the time of the client, and a little at each look
 			local looks = 0
@@ -1478,7 +1479,7 @@ it("session: one command and what NEXT says, over the files, and every check of 
 	eq(failures(report), "")
 	eq(lines(report, "not run"), 1, report)
 	has(line(report, "written again after one that could not be read"), "every file could be read")
-	has(report, "== Module checks: 30 passed, 0 failed, 0 not run ==")
+	has(report, "== Module checks: 34 passed, 0 failed, 0 not run ==")
 	has(report, "checks over several starts: session")
 	for _, part in ipairs({ "ADDON_LOADED, account, after a /reload", "ADDON_LOADED, account, after a login",
 		"ADDON_LOADED, character, after a /reload", "ADDON_LOADED, character, after a login" }) do
@@ -1533,7 +1534,7 @@ it("session: an infinite number that spoils the file of the character is found, 
 	eq(pc.hows, "reload reload login reload reload reload reload reload")
 	local report = pc.report
 	eq(failures(report), "")
-	has(report, "== Module checks: 30 passed, 0 failed, 0 not run ==")
+	has(report, "== Module checks: 34 passed, 0 failed, 0 not run ==")
 	has(line(report, "a file with all of these together"), "no: the variable was not there, another one of the same file was not there either")
 	has(line(report, "an infinite number:"), "THE FILE COULD NOT BE READ")
 	has(line(report, "an infinite number below 0"), "THE FILE COULD NOT BE READ")
@@ -1568,7 +1569,7 @@ it("session: a client without secrets, ADDONS_UNLOADING, AceDB and a clock says 
 	has(line(report, "AceDB reads newer data"), "[not run]")
 	has(line(report, "with AceDB used it, after a /reload"), "[not run]")
 	has(line(report, "with AceDB used it, after a login"), "AceDB-3.0 does not open here")
-	has(report, "== Module checks: 20 passed, 0 failed, 10 not run ==")
+	has(report, "== Module checks: 24 passed, 0 failed, 10 not run ==")
 	noneOf(report)
 end)
 
@@ -1813,6 +1814,68 @@ it("jobs: a defect put in the module on purpose is caught by its check", functio
 		caught[#caught + 1] = failures(pc.report):find(defect[3], 1, true) and "caught" or defect[1] .. "\n" .. pc.report
 	end
 	for _, text in ipairs(caught) do eq(text, "caught") end
+end)
+
+-- The part of the texts of other players alone: it needs no other start, and sends nothing.
+local function textsAlone(setup, edit)
+	local pc = computer({ setup = setup, edit = edit })
+	pc.start("login")
+	command(pc.C, "texts")
+	pc.C.Client.advance(5)
+	has(said(pc.C), "the checks are finished")
+	eq(#pc.C.Client.sent, 0)
+	return pc, pc.ns.session.report()
+end
+
+it("texts: every line on a lax client, and no name is written", function()
+	local pc, report = textsAlone()
+	eq(failures(report), "")
+	has(report, "== Module checks: 4 passed, 0 failed, 0 not run ==")
+	eq(lines(report, "not run"), 0)
+	has(line(report, "damaged at any position"), "0 read, 0 raised")
+	has(line(report, "how a table begins"), "a list 8301616")
+	has(line(report, "Zlib text with a wrong sum"), "raises: DecompressString: ")
+	has(line(report, "6 KB that become 6 MB"), "gives a text of 6291456 bytes")
+	has(line(report, "a Deflate text with more"), "gives a text of 207 bytes")
+	has(line(report, "says a million entries"), "raises: DeserializeCBOR: ")
+	has(line(report, "60 tables"), "gives a table of 1")
+	has(line(report, "none or infinite"), "none the same, infinite the same, below 0 the same")
+	has(line(report, "a list with a hole"), "a hole: the same; a name too: the same")
+	noneOf(report)
+	pc.kill()
+	onPurpose(pc, 0)
+end)
+
+it("texts: a client that has not the functions, or has them otherwise, is told of", function()
+	local _, report = textsAlone(function(E) E.C_EncodingUtil = nil end)
+	eq(failures(report), "")
+	has(line(report, "comes back as it left"), "[not run]")
+	has(report, "== Module checks: 0 passed, 0 failed, 4 not run ==")
+	-- a Gzip that ends otherwise
+	_, report = textsAlone(function(E)
+		local real = E.C_EncodingUtil.CompressString
+		E.C_EncodingUtil.CompressString = function(text, method) return real(text, method) .. (method == 2 and "\0\0\0\0" or "") end
+	end)
+	has(line(report, "is the CRC-32"), "[failed]")
+	-- CBOR that begins with a tag, which the code of the manual does not take
+	_, report = textsAlone(function(E)
+		local real = E.C_EncodingUtil.SerializeCBOR
+		E.C_EncodingUtil.SerializeCBOR = function(value) return "\217\217\247" .. real(value) end
+	end)
+	has(line(report, "comes back as it left"), "[failed]")
+	has(line(report, "how a table begins"), "a list d9d9f7")
+	-- a function that raises where nobody expects it: its line fails, and the others go on
+	_, report = textsAlone(function(E) E.C_EncodingUtil.EncodeBase64 = function() error("no memory for Pemberton") end end)
+	has(line(report, "is the CRC-32"), "[passed]")
+	has(line(report, "comes back as it left"), "[failed]")
+	noneOf(report)
+end)
+
+it("texts: the test addon runs the code of the manual, word for word", function()
+	local page = readFile("docs/wiki/Texts-From-Others.md")
+	local code = page:match("(local U, METHOD.-)\n\n%-%- What one player")
+	eq(#code > 3000, true)
+	has(readFile("Tests/ingame/AzerothLibTest/M4Texts.lua"), code)
 end)
 
 -- The part of Comm alone: it needs no other start.

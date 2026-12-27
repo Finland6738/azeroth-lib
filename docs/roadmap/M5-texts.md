@@ -5,7 +5,7 @@ by the player, texts with accents, hashes.
 
 **Exit criterion:** each of the three is a released module, or a documented *not needed*.
 
-*State (2026-12-26): proposed, **feasibility first**. Nothing built.*
+*State (2026-12-27): the next step is M5.1, **feasibility first**. Nothing built.*
 
 ### M5.1 — Which ones are needed?
 - Branch: `step/m5-1-feasibility`

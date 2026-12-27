@@ -20,6 +20,7 @@ another: take the one you want and leave the rest. It works next to Ace3 and doe
 | Let the parts of my addon talk to each other | [Bus](https://github.com/Finland6738/azeroth-lib/wiki/Bus) |
 | Send long messages to other players' addons | [Comm](https://github.com/Finland6738/azeroth-lib/wiki/Comm) |
 | Hold messages until they may leave, and keep them over a logout | [A send queue](https://github.com/Finland6738/azeroth-lib/wiki/Send-Queue) |
+| Read the tables that other players send, or a text that a player pastes, and refuse a damaged one | [Texts from other players](https://github.com/Finland6738/azeroth-lib/wiki/Texts-From-Others) |
 | Run something later, or when combat ends | [Timers](https://github.com/Finland6738/azeroth-lib/wiki/Timers) |
 | Ask the client something without an error, secret values included | [Safe](https://github.com/Finland6738/azeroth-lib/wiki/Safe) |
 | Know who the player is, with a key for my saved data, and what is restricted now | [Client](https://github.com/Finland6738/azeroth-lib/wiki/Client) |

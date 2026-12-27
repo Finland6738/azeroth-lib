@@ -16,6 +16,7 @@
 
 **How to**
 - [[A send queue|Send-Queue]]
+- [[Texts from other players|Texts-From-Others]]
 
 **Reference**
 - [[Versions and Compatibility|Versions-and-Compatibility]]

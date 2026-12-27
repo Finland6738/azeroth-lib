@@ -218,7 +218,7 @@ Use AceComm-3.0 if your messages are short, or if they all have one priority: yo
 - **One library for each prefix.** Register a prefix with Comm or with AceComm. With both, each one delivers the message.
 - **AceComm keeps copies.** When any addon loads AceComm, it stores the long messages of every prefix, yours too. Comm removes
   the copies of its own prefixes, and touches nothing else.
-- **No checksum.** If a piece is lost on the way, a wrong text may come out, as with AceComm. Check what you receive.
+- **No checksum.** If a piece is lost on the way, a wrong text may come out, as with AceComm. [[Texts from other players|Texts-From-Others]] has the code that refuses it, and the limits for a text made to do harm.
 - **Secret values** are ignored on clients that have them.
 - **The 255 bytes of the client** are those of the text: on WoW Forever the prefix is not counted, and a longer text is cut while
   the client answers that it was sent. Comm leaves room for the prefix all the same.

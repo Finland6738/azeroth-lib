@@ -11,6 +11,7 @@
 | `done` gets `11` | the chat is closed to addons, as in some fights | wait until it opens: [A send queue](https://github.com/Finland6738/azeroth-lib/wiki/Send-Queue) |
 | Every message arrives twice | the prefix is registered with Comm and with AceComm | keep one |
 | Messages do not arrive, and `done` gets `0` | the other client does not have the prefix registered, or your check refuses the text | call `Comm:Stats(prefix)` on the other client: look at `received`, `expired`, `oversize` |
+| A message arrives, and its table is wrong or cannot be read | a piece was lost, or it was made by hand | refuse it before you use it: [Texts from other players](https://github.com/Finland6738/azeroth-lib/wiki/Texts-From-Others) |
 | A listener of the bus does not run | `On` returned `false`, or `accept` holds the event back | look at `bus:DebugLines()` |
 | A listener fails and only the first error is shown | the same text goes to the game once | `bus.errorCount` and `bus.errors` have the others |
 | A call set with a key never runs | each `After` with that key starts the wait again | use [Within](https://github.com/Finland6738/azeroth-lib/wiki/Timers#one-call-for-many) |

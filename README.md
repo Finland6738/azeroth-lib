@@ -34,7 +34,7 @@ and does not replace it.
 | **[AzerothLib-Store-1.0](docs/wiki/Store.md)** | Saved variables with a schema number: old data is brought to today's shape whole or not at all, and data of a newer version of the addon is left as it was. Works next to AceDB-3.0. Not in a release and not checked in the game yet; its names are fixed only from `v0.3.0` | LibStub |
 | **[AzerothLib-Jobs-1.0](docs/wiki/Jobs.md)** | Long work cut into slices, so that the game does not freeze, with one limit for each frame shared by all the addons that use it. Not in a release and not checked in the game yet; its names are fixed only from `v0.4.0` | LibStub |
 
-Next on the [roadmap](ROADMAP.md): damaged messages; one check in the game of everything new closes the work.
+Next on the [roadmap](ROADMAP.md): texts and languages, if they are worth a module; one check in the game of everything new closes the work.
 
 ## Quick start
 
@@ -71,7 +71,7 @@ when you receive from people you do not trust, because it limits what they can m
 
 The [wiki](https://github.com/Finland6738/azeroth-lib/wiki) is the manual; its source is [docs/wiki](docs/wiki/Home.md):
 [Installation](docs/wiki/Installation.md) · [Getting started](docs/wiki/Getting-Started.md) · [Bus](docs/wiki/Bus.md) ·
-[Comm](docs/wiki/Comm.md) · [A send queue](docs/wiki/Send-Queue.md) · [Timers](docs/wiki/Timers.md) · [Safe](docs/wiki/Safe.md) ·
+[Comm](docs/wiki/Comm.md) · [A send queue](docs/wiki/Send-Queue.md) · [Texts from other players](docs/wiki/Texts-From-Others.md) · [Timers](docs/wiki/Timers.md) · [Safe](docs/wiki/Safe.md) ·
 [Client](docs/wiki/Client.md) · [Report](docs/wiki/Report.md) · [Store](docs/wiki/Store.md) · [Jobs](docs/wiki/Jobs.md) ·
 [Versions and Compatibility](docs/wiki/Versions-and-Compatibility.md) ·
 [Troubleshooting](docs/wiki/Troubleshooting.md) ·

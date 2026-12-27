@@ -21,12 +21,14 @@ This page is the short version and the rules every step follows. **The developme
   ([ADR 0011](docs/adr/0011-long-work-in-slices-with-one-limit-for-all-the-addons.md)). It was not checked in the game; its checks are in the same command.
 - **Decided** (M4.3 and M4.4): no module *Outbox*, a page of the manual instead; *Comm* gives ChatThrottleLib a few pieces at a time, so an urgent message no longer
   waits for minutes ([ADR 0012](docs/adr/0012-no-outbox-and-few-pieces-at-a-time.md)). It was not checked in the game; its checks are in the same command.
-- **Next:** the rest of M4: *Codec*.
+- **Decided** (M4.5 to M4.7): no module *Codec*, a page of the manual instead, with code that refuses a damaged text and one made to do harm. The client and the libraries in common use have
+  the parts, and one released addon needs it ([ADR 0013](docs/adr/0013-no-codec-and-a-page-on-texts-of-other-players.md)). Its checks are in the same command. **M4 is built.**
+- **Next:** M5.1, whether languages, texts with accents and hashes are worth a module.
 - **One check in the game, at the end** (the owner's decision, 2026-12-27): what is built after `v0.1.0` is checked in one session, when the
   whole library is written ([M6.3](docs/roadmap/M6-stable.md)). There is no release before it.
 - **The library first, the addons after** (the owner's decision, 2026-12-27): no other addon moves to the library before the library is
   complete and proved in the game. What that means, and the order after it, is in [adoption](docs/roadmap/adoption.md).
-- **Proposed:** the rest of M4 and M5, the other modules, and M6, `v1.0.0`; K1 to K3, the kit of the owner's addons. Their
+- **Proposed:** M5, and M6, `v1.0.0`; K1 to K3, the kit of the owner's addons. Their
   order and content may change until they start.
 
 ## Milestones
@@ -37,7 +39,7 @@ This page is the short version and the rules every step follows. **The developme
 | **[M1 – First release](docs/roadmap/M1-first-release.md)** | `step/m1-…` | What *Bus* and *Comm* miss, *Timers*, a test addon, the package, the first addon that embeds the library, the check in the game with one client | two long messages of different priorities arrive whole in the game | `v0.1.0` |
 | **[M2 – The client](docs/roadmap/M2-client.md)** | `step/m2-…` | *Safe*: calls that may be missing, raise or return secret values; *Client*: who the player is and what is restricted; *Report*: errors without personal data | an addon reads the client without an error on every client checked | `v0.2.0` |
 | **[M3 – Store](docs/roadmap/M3-store.md)** | `step/m3-…` | Saved variables with a schema number, migrations and defaults | data of a newer version is never damaged by an older one | `v0.3.0` |
-| **[M4 – Long work and messages](docs/roadmap/M4-jobs-and-messages.md)** | `step/m4-…` | *Jobs*: work cut into slices; messages that wait for the right moment (*Comm*, and a page of the manual); *Codec*, **feasibility first** | a job of one second never holds a frame longer than its limit; a damaged message is refused | `v0.4.0` |
+| **[M4 – Long work and messages](docs/roadmap/M4-jobs-and-messages.md)** | `step/m4-…` | *Jobs*: work cut into slices; messages that wait for the right moment (*Comm*, and a page of the manual); damaged messages (a page of the manual) | a job of one second never holds a frame longer than its limit; a damaged message is refused | `v0.4.0` |
 | **[M5 – Texts and languages](docs/roadmap/M5-texts.md)** | `step/m5-…` | **Feasibility first**: language chosen by the player, texts with accents, hashes | a module in use, or a documented *not needed* | `v0.5.0`, if needed |
 | **[M6 – Stable](docs/roadmap/M6-stable.md)** | `step/m6-…` | Review of every public function, a complete example addon, **then the owner's addons**, distribution | checked in the game on every client named as supported, and used by a released addon | `v1.0.0` |
 

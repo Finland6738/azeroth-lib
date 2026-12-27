@@ -17,3 +17,4 @@ rewritten: a new one replaces it, and the old one says so.
 | [0010](0010-saved-data-that-survives-the-versions-of-its-addon.md) | Saved data that survives the versions of its addon | accepted (*Store*; its checks are written, not yet run in the game) |
 | [0011](0011-long-work-in-slices-with-one-limit-for-all-the-addons.md) | Long work in slices, with one limit for all the addons | accepted (*Jobs*; its checks are written, not yet run in the game) |
 | [0012](0012-no-outbox-and-few-pieces-at-a-time.md) | No *Outbox*: a page of the manual, and *Comm* gives ChatThrottleLib a few pieces at a time | accepted (its checks are written, not yet run in the game) |
+| [0013](0013-no-codec-and-a-page-on-texts-of-other-players.md) | No *Codec*: a page of the manual on the texts of other players | accepted (its checks are written, not yet run in the game) |

@@ -1,15 +1,15 @@
 # M4 — Long work and messages
 
 **Goal:** long work that does not freeze the game (*Jobs*), and messages that wait for the right moment to leave (*Comm* and a page of
-the manual) and are refused when they arrive damaged (*Codec*).
+the manual) and are refused when they arrive damaged (a page of the manual).
 
-**Exit criterion:** a job of one second of work never holds a frame longer than its limit plus one unit of work; a queued message
+**Exit criterion** (met offline; the game is asked in M6.3): a job of one second of work never holds a frame longer than its limit plus one unit of work; a queued message
 survives a lockdown and a logout, with the queue of the manual; a message with a piece missing, doubled or changed is refused with a reason, or the manual says
 why the module is not needed.
 
 *State (2026-12-27): M4.1 and M4.2 done together: the module Jobs is built, with its manual and its checks for the game, which are
 run at the end. M4.3 and M4.4 done together: no module Outbox, a page of the manual with a tested queue instead, and Comm corrected.
-Codec: nothing built.*
+M4.5 to M4.7 done together: no module Codec, a page of the manual with tested code instead, and its checks for the game. Left: the session of M6.3 and the release.*
 
 ### M4.1 — Jobs: specification
 - Branch: `step/m4-1-jobs-spec`
@@ -54,22 +54,25 @@ Codec: nothing built.*
   LibDeflate, and the client's own `C_EncodingUtil`, which the addons compared already use. Size, time, how each one treats a
   damaged text, and whether the size can be limited before the memory is used.
 - Done when:
-  - [ ] A table with measured numbers, and a decision: a small layer (version, checksum, limits on size and depth) over one of them,
-    or a page of the manual that says which to use and how.
+  - [x] A table with measured numbers, and a decision: a small layer (version, checksum, limits on size and depth) over one of them,
+    or a page of the manual that says which to use and how. It is a page
+    ([ADR 0013](../adr/0013-no-codec-and-a-page-on-texts-of-other-players.md)): the client packs, compresses and has a CRC-32, and one released addon needs it.
 
-### M4.6 — Codec: the module
+### M4.6 — Instead of Codec: a page of the manual
 - Branch: `step/m4-6-codec`
-- Depends on: M4.5, only if it says so
+- Depends on: M4.5
 - Done when:
-  - [ ] Tests take a byte or a piece out of a message at every position, and no damaged text is accepted.
-  - [ ] The texts of the addons' released versions can still be read.
+  - [x] Tests take a byte or a piece out of a message at every position, and no damaged text is accepted. They run the code of [the page](../wiki/Texts-From-Others.md) as it is written there
+    (`Tests/test_texts.lua`), with texts made to do harm too.
+  - [x] The texts of the addons' released versions can still be read: by their own reader, next to the new one, because no module replaces it (`Tests/test_adoption.lua`).
 
 ### M4.7 — Manual and checks for the game
 - Branch: `step/m4-7-manual`
 - Depends on: M4.2, M4.4 and M4.6
 - Done when:
-  - [ ] The test addon measures the longest frame with and without *Jobs* (done, [M4](../checklists/M4.md)), checks the order of *Comm* (done), and has the checks of the other modules. They run in the session of
-    [M6.3](M6-stable.md).
+  - [x] The test addon measures the longest frame with and without *Jobs*, checks the order of *Comm*, and runs the code of the page on the client's functions ([M4](../checklists/M4.md)). The whole session is played offline
+    in `Tests/test_ingame.lua`. In the game it runs in the session of [M6.3](M6-stable.md).
+  - [x] The manual has *Jobs*, *Comm* as it is now, [the send queue](../wiki/Send-Queue.md) and [the texts of others](../wiki/Texts-From-Others.md); every example runs in the tests.
 
 ### M4.R — Release
 With the other milestones, after the check of [M6.3](M6-stable.md).
