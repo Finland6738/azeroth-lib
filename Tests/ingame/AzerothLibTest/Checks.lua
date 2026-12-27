@@ -14,7 +14,7 @@ ns.lines = {
 	{ "cancelticker", "Cancel stops a NewTicker" },
 	{ "after", "C_Timer.After returns nothing" },
 	{ "zero", "a delay of 0 runs later, not inside the call" },
-	{ "negative", "a negative delay does not raise and runs" },
+	{ "negative", "a negative delay raises" },
 	{ "behind", "a NewTicker that fell behind runs at most once a frame" },
 	{ "gettime", "GetTime does not change inside a frame" },
 	{ "xpcall", "xpcall passes its arguments on" },
@@ -162,7 +162,21 @@ local function delays(id, seconds)
 end
 
 check(client, "zero", delays("zero", 0))
-check(client, "negative", delays("negative", -1))
+
+-- WoW Forever raises (docs/adr/0005): that is why the module Timers gives the client 0 instead.
+check(client, "negative", function()
+	if not hasTimer("After") then return set("negative", nil, "no C_Timer.After") end
+	local all, out = true, {}
+	for _, name in ipairs({ "After", "NewTimer" }) do
+		if hasTimer(name) then
+			local accepted, err = pcall(C_Timer[name], -1, function() end)
+			all = all and not accepted
+			out[#out + 1] = name .. ": " .. (accepted and "accepted" or "raised: " .. ns.scrub(err))
+		end
+	end
+	set("negative", all, table.concat(out, "; "))
+end)
+
 
 -- Late in the run: the stall would distort the times of the others.
 check(client, "behind", function()

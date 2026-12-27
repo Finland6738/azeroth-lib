@@ -8,7 +8,8 @@ AzerothLib is a set of modules for addon developers. Each module is one Lua file
 another: take the one you want and leave the rest. It works next to Ace3 and does not replace it.
 
 > **Not released yet.** The modules pass their offline tests on a simulated client, with the real ChatThrottleLib and
-> AceComm-3.0. **Nothing has run in the game yet.** See [[Versions and Compatibility|Versions-and-Compatibility]].
+> AceComm-3.0, and their checks in the game on WoW Forever **with one client only**. See
+> [[Versions and Compatibility|Versions-and-Compatibility]].
 
 ## Start here
 

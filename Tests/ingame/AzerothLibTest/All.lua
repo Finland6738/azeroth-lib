@@ -67,7 +67,7 @@ function ns.all()
 	local run = { running = true }
 	local function messages()
 		if state ~= run then return end
-		ns.say("now the messages, about 3 minutes: fight anything for a few seconds, now or later")
+		ns.say("now the messages, about 6 minutes: fight anything for a few seconds, now or later")
 		if not ns.solo.run(function() finished(run) end) then run.running = false end
 	end
 	local function client()
@@ -82,7 +82,7 @@ function ns.all()
 		run.running = false
 		return ns.say("the checks are already running")
 	end
-	ns.say("checking everything one client can check, about 3 minutes; the game stops for half a second")
+	ns.say("checking everything one client can check, about 6 minutes; the game stops for half a second")
 end
 
 function ns.allReport()

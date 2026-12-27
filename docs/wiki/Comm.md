@@ -137,8 +137,9 @@ sender; `orphans` the pieces with no beginning. `streams` and `waiting` are what
 ## Why long messages get lost
 
 A piece does not say which message it belongs to. The receiver puts together one message for each prefix, distribution and
-sender, and a new beginning throws the old one away. ChatThrottleLib sends the different priorities in turns, so two long
-messages sent together can mix:
+sender, and a new beginning throws the old one away. So two long messages whose pieces alternate are lost. When nothing but
+ChatThrottleLib holds the pieces back, it sends the different priorities in turns, and two long messages sent together
+alternate:
 
 ```mermaid
 sequenceDiagram
@@ -155,9 +156,32 @@ sequenceDiagram
   Note right of R: no message to end: lost
 ```
 
+The client also limits each prefix ([How fast](#how-fast)), and then ChatThrottleLib may send one message whole before the
+other, so that both arrive. What is known of AceComm-3.0:
+
+- **In a local test**, with the real AceComm-3.0 and ChatThrottleLib 32 and a fake client: with no limit both messages are lost.
+  With the limit of each prefix, both arrive when no piece of the first had left before the second was handed over. When one had,
+  the first is lost if ChatThrottleLib serves the priority of the second before its own. Two messages of one priority never mix.
+- **In the game** (WoW Forever, one client, 2026-12-27): 10 KB at BULK and 5 KB at ALERT handed over together both arrived
+  whole. It was one try, and why is
+  [not proved](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0001-independent-modules-next-to-ace3.md#in-the-game-2026-12-27).
+
 Comm sends **one long message at a time** to each destination (prefix, distribution and target). The others wait, and the
 one with the highest priority leaves next. Messages of one piece do not wait, because they cannot mix: so a short message may
 arrive before a long one that you sent earlier (but not before an [older one with its key](#replace-with-a-newer-one)).
+
+## How fast
+
+ChatThrottleLib sends about 800 bytes a second, for all addons together. The client also limits each prefix:
+[Warcraft Wiki](https://warcraft.wiki.gg/wiki/API_C_ChatInfo.SendAddonMessage) says 10 messages, then 1 each second, whispers
+outside instances not counted, and the server can change it. ChatThrottleLib tries a refused piece again by itself, so an addon
+sees only the time. 20 KB is about 85 pieces: with that limit, more than a minute. On WoW Forever the messages of the test addon
+took 360 s, about what that limit gives.
+
+**A long message can hold one of another priority back.** Seen only in a local test, with a fake client that has that limit: of
+two long messages of one prefix to two destinations, such as the guild and the group, one can get every place that comes free,
+and the other waits for all of it, also when it is the `"ALERT"` one. If it waits more than 120 seconds after its first pieces
+left, its `done` gets `"stalled"` and the receiver forgets what it had. In the test that took about 30 KB ahead of it.
 
 ## Comm or AceComm-3.0
 
@@ -165,12 +189,12 @@ Both use the same wire format: an addon with Comm and one with AceComm-3.0 under
 
 | | AceComm-3.0 (r1403) | Comm |
 |---|---|---|
-| Long messages with different priorities | can be lost | arrive, one after the other |
+| Long messages with different priorities | [can mix and be lost](#why-long-messages-get-lost) | arrive, one after the other |
 | A message that never ends | stays in memory until the reload | forgotten after `timeout` |
 | Longest message accepted | no limit | `maxBytes` |
 | Answer about the sending | at every piece | once, with the result |
 | Handlers for a prefix | several | one |
-| Tested in the game | for many years | not yet |
+| Tested in the game | for many years | on WoW Forever with one client and messages to itself; not yet with a second client |
 
 Use AceComm-3.0 if your messages are short, or if they all have one priority: you do not need this module.
 
@@ -181,6 +205,8 @@ Use AceComm-3.0 if your messages are short, or if they all have one priority: yo
   the copies of its own prefixes, and touches nothing else.
 - **No checksum.** If a piece is lost on the way, a wrong text may come out, as with AceComm. Check what you receive.
 - **Secret values** are ignored on clients that have them.
+- **The 255 bytes of the client** are those of the text: on WoW Forever the prefix is not counted, and a longer text is cut while
+  the client answers that it was sent. Comm leaves room for the prefix all the same.
 
 ## If your addon already has a send queue
 

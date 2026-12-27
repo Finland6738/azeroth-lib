@@ -619,3 +619,79 @@ it("a newer version looks after its messages over a copy that watched no short o
 	eq(table.concat(log, " "), "old:0 new:stalled")
 	assertIdle(Comm)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Two long messages of AceComm, and what a limit on each prefix does to them (docs/adr/0001, "In the game")
+---------------------------------------------------------------------------------------------------------------------
+-- A client of its own, where AceComm sends 10 KB and, `gap` seconds later, 5 KB to the guild. With perPrefix, nothing is
+-- left of the allowance of the prefix when the first one is handed over. Returns which of the two arrived whole.
+local function aceTwo(first, second, gap, perPrefix)
+	local E = newClient()
+	local Ace, Client = E.loadAce(), E.Client
+	local a, b, gotA, gotB = ("a"):rep(10240), ("b"):rep(5120), false, false
+	Ace.RegisterComm({}, P, function(_, text) gotA, gotB = gotA or text == a, gotB or text == b end)
+	Client.advance(10)
+	Client.perPrefix = perPrefix
+	for _ = 1, perPrefix and 10 or 0 do Ace.SendCommMessage({}, P, "x", "GUILD", nil, "ALERT") end
+	Ace.SendCommMessage({}, P, a, "GUILD", nil, first)
+	Client.advance(gap)
+	Ace.SendCommMessage({}, P, b, "GUILD", nil, second)
+	Client.advance(200)
+	eq(Client.errors[1], nil)
+	return gotA, gotB
+end
+
+local PAIRS = { { "ALERT", "NORMAL" }, { "ALERT", "BULK" }, { "NORMAL", "BULK" } }
+
+it("AceComm, two priorities at once, nothing limits the prefix: both are lost", function()
+	for _, pair in ipairs(PAIRS) do
+		for _, order in ipairs({ { pair[1], pair[2] }, { pair[2], pair[1] } }) do
+			local a, b = aceTwo(order[1], order[2], 0, false)
+			eq(a or b, false, order[1] .. " then " .. order[2])
+		end
+	end
+end)
+
+it("AceComm, two priorities at once, the prefix limited: the pieces do not alternate and both arrive", function()
+	for _, pair in ipairs(PAIRS) do
+		for _, order in ipairs({ { pair[1], pair[2] }, { pair[2], pair[1] } }) do
+			local a, b = aceTwo(order[1], order[2], 0, true)
+			eq(a and b, true, order[1] .. " then " .. order[2])
+		end
+	end
+end)
+
+it("AceComm, the prefix limited, the second handed over later: in one of the two orders the first is lost", function()
+	-- which of the two orders depends on the order `pairs` walks the priorities of ChatThrottleLib: not asserted
+	for _, pair in ipairs(PAIRS) do
+		local a1, b1 = aceTwo(pair[1], pair[2], 20, true)
+		local a2, b2 = aceTwo(pair[2], pair[1], 20, true)
+		eq(b1 and b2, true, "the later one arrives")
+		eq(a1 ~= a2, true, pair[1] .. " and " .. pair[2] .. ": one order loses the first, the other does not")
+	end
+end)
+
+it("AceComm, one priority, never mixes", function()
+	for _, prio in ipairs({ "ALERT", "NORMAL", "BULK" }) do
+		for _, perPrefix in ipairs({ false, true }) do
+			local a, b = aceTwo(prio, prio, 0, perPrefix)
+			eq(a and b, true, prio)
+		end
+	end
+end)
+
+it("with the prefix limited, two long messages of Comm arrive in both orders of priority", function()
+	for _, order in ipairs({ { "BULK", "ALERT" }, { "ALERT", "BULK" } }) do
+		local E = newClient()
+		E.load(FILE)
+		local Comm, Client, got = E.LibStub("AzerothLib-Comm-1.0"), E.Client, 0
+		Comm:Register(P, function() got = got + 1 end)
+		Client.advance(10)
+		Client.perPrefix = true
+		Comm:Send(P, ("a"):rep(10240), "GUILD", nil, order[1])
+		Comm:Send(P, ("b"):rep(5120), "GUILD", nil, order[2])
+		Client.advance(200)
+		eq(got, 2, order[1] .. " then " .. order[2])
+		eq(Comm:Stats(P).crossed, 0)
+	end
+end)

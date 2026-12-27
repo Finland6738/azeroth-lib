@@ -36,7 +36,7 @@ they install it too.
 ## Everything one client can check
 
 Out of combat, with a character in a guild: `/aztest all`, then fight anything for a few seconds. It runs, one after the other,
-`/aztest check`, `/aztest m2` and `/aztest solo`, records the fight, runs `/aztest m2` once more, and after about 2 min 30 s
+`/aztest check`, `/aztest m2` and `/aztest solo`, records the fight, runs `/aztest m2` once more, and after about 6 minutes
 opens one window with everything. `/aztest all report` shows it again.
 
 ## Where a report goes
@@ -66,7 +66,8 @@ itself show only with `/console scriptErrors 1`.
 | `/aztest report` | the window of `check` and `solo` (and of the checks with a second player); after a fight, the combat lines are filled in |
 
 `/aztest solo` sends six single pieces around 255 bytes; 1, 5 and 20 KB of the three priorities with *Comm* and then with
-AceComm-3.0, each read by both libraries; two long messages at once with each (AceComm is expected to lose one); one replaced
+AceComm-3.0, each read by both libraries; two long messages at once with each (AceComm can lose them: how many arrive is a
+fact of the report, [ADR 0001](../../../docs/adr/0001-independent-modules-next-to-ace3.md)); one replaced
 and one cancelled; a whisper to yourself; the first pieces of a message that never ends, which *Comm* must forget after its
 `timeout` of 120 s; and, if you are in a group, one message to it. It says in the chat what it is doing. It gives up after 10 s
 when nothing comes back, and sends nothing when you are in no guild. A `/reload` stops it and forgets its results.
@@ -93,9 +94,9 @@ On the **other** client, type `/aztest listen`: without it, that client answers 
 on **both** clients: the sender's says what arrived, the receiver's what it saw.
 
 - **AceComm-3.0 on one side:** `/aztest use ace` on that client (`/aztest use comm` to go back). `queue` needs `comm`. When the
-  sender uses AceComm, `two` is expected to fail: that is the defect Comm avoids.
+  sender uses AceComm, `two` may fail: its two messages can mix, the defect Comm avoids.
 - **A `/reload` or a logout in the middle of a message:** start `send`, then reload or log out while the 20 KB message leaves
-  (about half a minute). Look at the counters in the **other** client's report: the unfinished message, and `expired` two
+  (it takes more than a minute). Look at the counters in the **other** client's report: the unfinished message, and `expired` two
   minutes after its last piece, or up to 15 seconds later. A client that reloads or logs out forgets its results, and `/aztest listen` must be typed again.
 - `/aztest reset` forgets the results, but not the counters of Comm: a `/reload` clears those, and so does `/aztest use comm`
   after `use ace`. Only the reports are saved between sessions: nothing of them is read back by the addon.
@@ -117,7 +118,7 @@ check what the library promises and `client:` when they say what the client does
 
 It sends only when you type a command, or, after `/aztest listen`, as a short answer to a test message (at most 30 a minute).
 `/aztest listen off` stops. `/aztest solo`, and so `/aztest all`, sends about 110 KB of test messages to your guild, at the
-pace of ChatThrottleLib, under prefixes of its own: nobody sees them, and the clients of others ignore them. `/aztest m2` sends one short message, under a prefix of its own, on the addon channel of your guild
+pace ChatThrottleLib and the client allow, under prefixes of its own: nobody sees them, and the clients of others ignore them. `/aztest m2` sends one short message, under a prefix of its own, on the addon channel of your guild
 and of your group, which nobody sees. No report holds what others send: of a test message of M1 it keeps numbers only, of a sender
 of the message of `/aztest m2` or of a link in a system message, the form (letters written as `A` and `a`). Somebody who reads your
 guild's addon messages could forge an answer and make your report wrong; they can make the addon do nothing else.

@@ -1,6 +1,6 @@
 # 0007. Who the player is and what is restricted
 
-- Status: Accepted (built in step M2.3, not yet checked in the game)
+- Status: Accepted (built in step M2.3; checked on WoW Forever with one client on 2026-12-27, step M2.5)
 - Date: 2026-12-26
 
 ## Context
@@ -19,35 +19,35 @@ What went wrong without it, according to the addons' changelogs:
 
 "Docs" is the documentation Blizzard generates and "Blizzard's code" its interface, both for WoW Forever 1.60.1 build 71619 in a
 [public copy](https://github.com/Gethe/wow-ui-source/tree/forever). "Wiki" is [warcraft.wiki.gg](https://warcraft.wiki.gg). Both were read on
-2026-12-26. They say what should happen, not what was seen. "Yes" means that an addon's record says it was seen; this library has seen
-nothing.
+2026-12-26. They say what should happen, not what was seen. "Yes" means that somebody saw it: an addon's record, or the check of this library
+in the game, "M2.5" (2026-12-27, WoW Forever 1.60.1, build 71619, one client, one character in a guild).
 
 | Fact | Source | Checked in the game |
 |---|---|---|
-| On Forever `GetNormalizedRealmName()` and `GetRealmName()` give `""` | Prestige, changelog and SPEC-02 §6.1, 2026-11-29 | **yes**, by that addon |
-| On Forever the second result of `UnitFullName("player")` is the surname | Accord, changelog, 2026-11-27; Prestige, 2026-11-29 | **yes**, by both |
+| On Forever `GetNormalizedRealmName()` and `GetRealmName()` give `""` | Prestige, changelog and SPEC-02 §6.1, 2026-11-29 | **yes**, by that addon; and M2.5 |
+| On Forever the second result of `UnitFullName("player")` is the surname | Accord, changelog, 2026-11-27; Prestige, 2026-11-29 | **yes**, by both; and M2.5 |
 | With realms that result is the realm | docs name it `unitServer` | not yet |
-| `UnitName` gives the first name. On Forever its second result, or the first together with the name, may hold the surname | Blizzard's code, `Camelot/NameUtil.lua`: it handles both | not yet |
-| Name and surname are written with a space; in links with a hyphen (`C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator`) | comment in Blizzard's `SlashCommands.lua`; docs; Accord, SPEC-02 §1.1 | in part: Accord saw names with a surname or a realm in the game's own lines, 2026-11-28 |
-| Every character on Forever has a surname | **no source found** | not yet |
-| Before the player is loaded `UnitName` gives the text of `UNKNOWNOBJECT` | wiki, `UnitName` | not yet |
-| The realm can be `nil` or `""` early in the loading | comment in Unspoken, `Systems/Relationships.lua` | not yet |
-| After `PLAYER_ENTERING_WORLD` a realm that is missing does not come any more | FDCP and Accord rely on it | not yet |
+| `UnitName` gives the first name. On Forever its second result, or the first together with the name, may hold the surname | Blizzard's code, `Camelot/NameUtil.lua`: it handles both | M2.5: its second result is the surname |
+| Name and surname are written with a space; in links with a hyphen (`C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator`) | comment in Blizzard's `SlashCommands.lua`; docs; Accord, SPEC-02 §1.1 | in part: Accord saw names with a surname or a realm in the game's own lines, 2026-11-28; M2.5: a space in the sender; links not tried |
+| Every character on Forever has a surname | **no source found** | not yet: the one character of M2.5 had one |
+| Before the player is loaded `UnitName` gives the text of `UNKNOWNOBJECT` | wiki, `UnitName` | not seen: in M2.5 the name was there at loading |
+| The realm can be `nil` or `""` early in the loading | comment in Unspoken, `Systems/Relationships.lua` | M2.5: `""` from the loading on |
+| After `PLAYER_ENTERING_WORLD` a realm that is missing does not come any more | FDCP and Accord rely on it | M2.5: none came, after a login and after a `/reload` |
 | The normalized realm leaves out spaces and hyphens and **keeps apostrophes** | wiki, examples of `GetRealmName` and text of `GetAutoCompleteRealms`; the addons assume that apostrophes go too | not yet |
 | On connected realms the 4th result of `GetGuildInfo` is the guild's realm; `nil` when it is the player's own | wiki; comments in FDCP and Accord | not yet |
-| `GetGuildInfo("player")` can give nothing after the login, also in a guild | wiki; Accord | **yes**, by Accord, 2026-11-27, on Forever: no name, while `C_Club` had the guild |
-| `IsInGuild` can say no for a moment for a player who is in a guild | Accord counts such reads and waits (`Core/Role.lua`) | not yet: no record that says when |
-| `C_Club.GetClubInfo(C_Club.GetGuildClubId()).name` is the guild's name | Accord, 2026-11-27: it read the members there | in part |
-| What `GetGuildInfo` gives as realm on Forever; whether two guilds may have the same name there | **no source found** | not yet |
+| `GetGuildInfo("player")` can give nothing after the login, also in a guild | wiki; Accord | **yes**, by Accord, 2026-11-27, on Forever: no name, while `C_Club` had the guild; M2.5: no name at loading after a login |
+| `IsInGuild` can say no for a moment for a player who is in a guild | Accord counts such reads and waits (`Core/Role.lua`) | M2.5: `false` at loading after a login, `true` at `PLAYER_LOGIN` |
+| `C_Club.GetClubInfo(C_Club.GetGuildClubId()).name` is the guild's name | Accord, 2026-11-27: it read the members there | yes: M2.5, the same as `GetGuildInfo` gave |
+| What `GetGuildInfo` gives as realm on Forever; whether two guilds may have the same name there | **no source found** | M2.5: `nil` as realm; two guilds of one name: still no source |
 | Sender of `CHAT_MSG_ADDON` with realms: `Name-Realm` | FDCP and Accord accept `Name` too; the wiki does not say | not yet |
-| Sender on Forever: `Name-Surname` or `Name Surname`, and inside an instance a realm may follow | Accord, SPEC-02 §1.1, M7 question 5 still open | not yet |
-| The answers about `"player"` are not secret: identities are hidden for units outside the group | docs, `SecretWhenUnitIdentityRestricted` | not yet |
-| `InCombatLockdown` can still say no while `PLAYER_REGEN_DISABLED` is delivered | wiki, "begins after"; comment in Prestige | not yet |
-| Restrictions of addons: `Enum.AddOnRestrictionType` = `Combat`, `Encounter`, `ChallengeMode`, `PvPMatch`, `Map`, `Chat`; asked with `C_RestrictedActions.GetAddOnRestrictionState`: 0 off, 1 about to begin, 2 on | docs | not yet |
-| `ADDON_RESTRICTION_STATE_CHANGED(type, state)` comes before a restriction begins and after it ends; while it is delivered `IsAddOnRestrictionActive` always says no | docs | not yet |
-| `C_ChatInfo.InChatMessagingLockdown()` says whether the chat is closed to addons | docs | not yet |
+| Sender on Forever: `Name-Surname` or `Name Surname`, and inside an instance a realm may follow | Accord, SPEC-02 §1.1, M7 question 5 still open | M2.5, outside instances: `Name Surname`; inside one: not yet |
+| The answers about `"player"` are not secret: identities are hidden for units outside the group | docs, `SecretWhenUnitIdentityRestricted` | M2.5: not secret outside instances |
+| `InCombatLockdown` can still say no while `PLAYER_REGEN_DISABLED` is delivered | wiki, "begins after"; comment in Prestige | yes: M2.5 |
+| Restrictions of addons: `Enum.AddOnRestrictionType` = `Combat`, `Encounter`, `ChallengeMode`, `PvPMatch`, `Map`, `Chat`; asked with `C_RestrictedActions.GetAddOnRestrictionState`: 0 off, 1 about to begin, 2 on | docs | yes: M2.5, the six types; the states 0, 1 and 2 seen for `Combat` |
+| `ADDON_RESTRICTION_STATE_CHANGED(type, state)` comes before a restriction begins and after it ends; while it is delivered `IsAddOnRestrictionActive` always says no | docs | M2.5, for `Combat`: state 1 while delivered and `IsAddOnRestrictionActive` no; state 0 at the end |
+| `C_ChatInfo.InChatMessagingLockdown()` says whether the chat is closed to addons | docs | M2.5: it answers `false` outside instances; a lockdown was never seen |
 | `Chat` begins and ends together with that lockdown | **no source found**; the texts say the same thing in other words. The addons ask the first five types only | not yet |
-| `C_ChatInfo.AreOutgoingAddonChatMessagesRestricted()` says yes on Forever while a message to the guild goes through | Accord, changelog, 2026-11-27 | **yes**, by that addon |
+| `C_ChatInfo.AreOutgoingAddonChatMessagesRestricted()` says yes on Forever while a message to the guild goes through | Accord, changelog, 2026-11-27 | **yes**, by that addon; and M2.5 |
 
 ## Decision
 
@@ -283,3 +283,16 @@ On a client with realms and on Forever, for the test addon. It shows no name, on
 - If the game shows that a realm or a surname comes later than thought, the time of `"wait"` changes and the keys do not.
 - An echo of the player's own message that carries only the first name, or a realm on Forever, is `nil`. If the game shows that the form is sure, that
   `nil` can become `true` or `false` without breaking anybody.
+
+## In the game, 2026-12-27
+
+Every check of *Client* passed on WoW Forever, with one client and one character, outside instances. No rule of the module changes.
+
+- **The names.** No realm (`""` at every moment) and the surname in the second result of `UnitName` and of `UnitFullName`, from the loading on.
+  `Client.Surname` and the player's key were `"wait"` until `PLAYER_ENTERING_WORLD`, as point 4 says. After a login the guild came about
+  0.9 s after that event; after a `/reload` it was there at once. `RegionalUniqueNamesEnabled()` says yes.
+- **The sender** of one's own guild message is the name, a space and the surname, the same after `Ambiguate`, and `IsPlayer` answered `true`.
+- **A fight.** `InCombatLockdown` said no while `PLAYER_REGEN_DISABLED` was delivered and yes at the next frame; `Restricted("combat")` said yes
+  at both. `Listen` told `"combat"` and `"addon.Combat"` with the events. `"chat"` and `"addon.Chat"` never differed: neither was ever restricted,
+  so question 6 below stays open.
+- Not tried: a client with realms, a group, an instance, a boss, a battleground, a second character.

@@ -1,6 +1,6 @@
 # 0008. A report that can be posted in public
 
-- Status: Accepted (built in step M2.4, not yet checked in the game)
+- Status: Accepted (built in step M2.4; checked on WoW Forever with one client on 2026-12-27, step M2.5)
 - Date: 2026-12-26
 
 ## Context
@@ -23,21 +23,21 @@ What they do, by reading their code:
 
 ### Facts about the client
 
-"Wiki" is [warcraft.wiki.gg](https://warcraft.wiki.gg), read on 2026-12-26. "Yes" means that an addon's record says it was seen; this library has
-seen nothing.
+"Wiki" is [warcraft.wiki.gg](https://warcraft.wiki.gg), read on 2026-12-26. "Yes" means that somebody saw it: an addon's record, or the check of
+this library in the game, "M2.5" (2026-12-27, WoW Forever 1.60.1, build 71619, one client).
 
 | Fact | Source | Checked in the game |
 |---|---|---|
-| An error names its file relative to the game, with forward slashes: `Interface/AddOns/Addon/Folder/File.lua:12:` | Accord, issues [552](https://github.com/Finland6738/azeroth-accord/issues/552), [571](https://github.com/Finland6738/azeroth-accord/issues/571), [799](https://github.com/Finland6738/azeroth-accord/issues/799) | **yes**, by that addon |
-| The lines of a stack are relative to the addon's folder (`Core/File.lua:168 in function <Core/File.lua:168>`), and `[C]: ?` | the same issues | **yes**, by that addon |
-| Lua shortens a long name of a file with `...` at its start | Lua 5.1, seen on a computer | not yet |
-| A path shortened in the middle | **no source found** | not yet |
-| The client writes an absolute path in a text | **no source found**. A program outside the game, or an addon, can | not yet |
-| Saved variables are in `WTF/Account/<account>/SavedVariables/`, and for a character in `WTF/Account/<account>/<realm>/<character>/SavedVariables/` | wiki, [SavedVariables](https://warcraft.wiki.gg/wiki/SavedVariables) | not yet; the names of the folders on Forever: **no source found** |
-| The name of a Battle.net friend is a code such as `\|Kq1\|k`: the game draws the name, an addon reads only the code | wiki, [UI escape sequences](https://warcraft.wiki.gg/wiki/UI_escape_sequences) | not yet |
-| A link is `\|Htype:data\|h[text]\|h`; a link to a player holds the name in its data, a `unit` link of the combat log holds GUID and name | wiki, [Hyperlinks](https://warcraft.wiki.gg/wiki/Hyperlinks) | not yet |
-| The text of an error can be secret | [ADR 0006](0006-safe-calls-with-a-state.md) | not yet |
-| A wrapper of the game's error handler can make the client name the wrapping addon for work that is not its own | Accord, issue 571, its analysis | not yet |
+| An error names its file relative to the game, with forward slashes: `Interface/AddOns/Addon/Folder/File.lua:12:` | Accord, issues [552](https://github.com/Finland6738/azeroth-accord/issues/552), [571](https://github.com/Finland6738/azeroth-accord/issues/571), [799](https://github.com/Finland6738/azeroth-accord/issues/799) | **yes**, by that addon; and M2.5 |
+| The lines of a stack are relative to the addon's folder (`Core/File.lua:168 in function <Core/File.lua:168>`), and `[C]: ?` | the same issues | **yes**, by that addon; M2.5 saw another form: `[Interface/AddOns/Addon/File.lua]:12: in function <Interface/AddOns/Addon/File.lua:10>`, and `[C]: ?` |
+| Lua shortens a long name of a file with `...` at its start | Lua 5.1, seen on a computer | yes: M2.5 |
+| A path shortened in the middle | **no source found** | not seen |
+| The client writes an absolute path in a text | **no source found**. A program outside the game, or an addon, can | none seen in M2.5 |
+| Saved variables are in `WTF/Account/<account>/SavedVariables/`, and for a character in `WTF/Account/<account>/<realm>/<character>/SavedVariables/` | wiki, [SavedVariables](https://warcraft.wiki.gg/wiki/SavedVariables) | seen on the computer of M2.5: the account's folder is one word in capital letters; inside it a folder of two digits, where other clients have the realm; inside that, one folder for each character, `first name-surname` |
+| The name of a Battle.net friend is a code such as `\|Kq1\|k`: the game draws the name, an addon reads only the code | wiki, [UI escape sequences](https://warcraft.wiki.gg/wiki/UI_escape_sequences) | yes: M2.5 |
+| A link is `\|Htype:data\|h[text]\|h`; a link to a player holds the name in its data, a `unit` link of the combat log holds GUID and name | wiki, [Hyperlinks](https://warcraft.wiki.gg/wiki/Hyperlinks) | M2.5: the link `GetPlayerLink` gives has this form |
+| The text of an error can be secret | [ADR 0006](0006-safe-calls-with-a-state.md) | yes: M2.5 |
+| A wrapper of the game's error handler can make the client name the wrapping addon for work that is not its own | Accord, issue 571, its analysis | not tried |
 
 ## Decision
 
@@ -281,3 +281,14 @@ On a client with realms and on Forever.
 - The rules are a promise in one direction only: **a word may be lost**. A change of a rule that loses fewer words is a new `MINOR`.
 - From `v0.2.0` the names of the functions and options are fixed, not the form of the report: nobody should read it with code.
 - If the game shows a form of path or name that is missed, it is added with its case in the tests.
+
+## In the game, 2026-12-27
+
+Every check of *Report* passed on WoW Forever, with one client. No rule of the module changes.
+
+- No absolute path and no backslash in any error or stack. A long path begins with `...`, also inside `<...>` in a stack.
+- The stack lines have the whole path from `Interface` on, in square brackets: not relative to the addon's folder, as an addon had recorded.
+- A secret error text is a secret string; it was counted as `<secret>`, and *Bus* and *Timers* kept `<secret>`.
+- With the names of `Client` and of the guild, no name of the character or of the guild was left in a report made in the game.
+- `Text()` of 15462 bytes, with a full log, 10 errors and 78 names, took 8 ms; `Clean` of one line 2 ms.
+- Not tried: the error of a saved variables file that cannot be read, a client with realms, a line of chat of the game with a link to a player.

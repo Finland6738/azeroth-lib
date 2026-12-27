@@ -215,6 +215,8 @@ it("the checks of one client all pass on a client as the ADR says, and the fight
 	has(report, "Client: 1.60.1, build 70170")
 	has(report, "AzerothLib-Comm-1.0 " .. select(2, C.LibStub:GetLibrary("AzerothLib-Comm-1.0")))
 	has(report, "C_Timer.NewTimer returns a userdata: userdata")
+	has(line(report, "a negative delay raises"), "[passed]")
+	has(line(report, "a negative delay raises"), "NewTimer(): C_Timer.NewTicker requires a non-negative duration")
 	has(report, "fight something")
 	eq(Client.box.text, report, "the window opens with the report")
 	eq(#Client.sent, 0, "the checks send nothing")
@@ -247,6 +249,18 @@ it("a client that does otherwise is reported, not hidden", function()
 	has(line(report, "NewTicker returns"), "[not run]")
 	has(line(report, "off during PLAYER_REGEN_ENABLED"), "[failed]")
 	has(line(report, "a cancelled handle does not run"), "[passed]")
+end)
+
+it("a client that takes a negative delay is reported", function()
+	local C = client()
+	local after = C.C_Timer.After
+	C.C_Timer.After = function(seconds, fn) after(math.max(seconds, 0), fn) end
+	C.C_Timer.NewTimer = nil
+	local ns = install(C)
+	command(C, "check")
+	Client.advance(5)
+	has(line(ns.report(), "a negative delay raises"), "[failed]")
+	has(line(ns.report(), "a negative delay raises"), "After: accepted")
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -428,7 +442,7 @@ it("two clients: AceComm on either side", function()
 	command(A, "two guild")
 	pass(90)
 	report = a.report()
-	has(report, "[failed]", "AceComm sending two priorities at once loses one, as docs/adr/0001 says")
+	has(report, "[failed]", "with nothing that limits the prefix, AceComm's two priorities mix (docs/adr/0001)")
 	noNames(report)
 end)
 
@@ -476,8 +490,10 @@ local function modern(C, realm)
 	local secret = withSecrets(C)
 	local normalized = realm and realm:gsub(" ", "") or ""
 	local second = realm and normalized or "Quillmane"
+	-- without realms, as WoW Forever answered on 2026-12-27: UnitName gives the surname too, and a sender has a space
+	local sender = realm and "Zorvah-" .. normalized or "Zorvah Quillmane"
 	C.UNKNOWNOBJECT = "Unknown"
-	C.UnitName = function() return "Zorvah" end
+	C.UnitName = function() if realm then return "Zorvah" end return "Zorvah", "Quillmane" end
 	C.UnitFullName = function() return "Zorvah", second end
 	C.GetRealmName = function() return realm or "" end
 	C.GetNormalizedRealmName = function() return normalized end
@@ -489,7 +505,7 @@ local function modern(C, realm)
 	C.IsInGroup = function(category) return category ~= 2 end
 	C.IsInRaid = function() return false end
 	C.RegionalUniqueNamesEnabled = function() return realm == nil end
-	C.GetAutoCompleteRealms = function() return { "Velq'TharanixHollowmere", "Murkfen" } end
+	C.GetAutoCompleteRealms = function() if realm then return { "Velq'TharanixHollowmere", "Murkfen" } end return {} end
 	C.C_RestrictedActions = { GetAddOnRestrictionState = function() return C.Client.lockdown and 2 or 0 end,
 		IsAddOnRestrictionActive = function() return false end }
 	C.Enum.AddOnRestrictionType = { Combat = 0, Encounter = 1, ChallengeMode = 2, PvPMatch = 3, Map = 4, Chat = 5 }
@@ -498,7 +514,7 @@ local function modern(C, realm)
 	local send = C.C_ChatInfo.SendAddonMessage
 	C.C_ChatInfo.SendAddonMessage = function(prefix, text, dist, target)
 		local code = send(prefix, text, dist, target)
-		if dist ~= "WHISPER" then C.Client.inbox[#C.Client.inbox][4] = "Zorvah-" .. second end
+		if dist ~= "WHISPER" then C.Client.inbox[#C.Client.inbox][4] = sender end
 		return code
 	end
 	-- a client that writes an absolute path and a name, to see that neither goes through
@@ -509,7 +525,7 @@ local function modern(C, realm)
 	C.GetPlayerLink = function(name, shown) return "|Hplayer:" .. name .. "|h" .. shown .. "|h" end
 	C.C_BattleNet = { GetFriendAccountInfo = function() return { accountName = "|Kq87|k" } end }
 	C.GetNumGuildMembers = function() return 2 end
-	C.GetGuildRosterInfo = function(i) return ({ "Brannoc-Sedgewick", "Zorvah-" .. second })[i] end
+	C.GetGuildRosterInfo = function(i) return ({ "Brannoc-Sedgewick", sender })[i] end
 	C.C_GuildInfo = { GuildRoster = function() end }
 	C.C_Spell = { GetSpellCooldown = function()
 		return { startTime = C.Client.lockdown and secret("number") or 0, duration = 0, isEnabled = true, modRate = 1 }
@@ -589,7 +605,7 @@ it("m2: every module line passes through a fight, and the report holds no name",
 	has(line(report, "the event of a refused call"), "1 inside the call: ADDON_ACTION_BLOCKED, addon named: this one")
 	-- Client: forms and relations, the moments, the events and what Listen told
 	has(line(report, "UnitName: "), '"Aaaaaa" (6 bytes)')
-	has(report, "= UnitName + ' ' + UnitFullName 2 + '-'")      -- PlayerKey, once the world is entered
+	has(report, "= UnitName 1 + ' ' + UnitName 2 + '-'")        -- PlayerKey, once the world is entered
 	has(report, "= '/' + GetGuildInfo 1")                        -- GuildKey
 	has(report, "at loading:")
 	has(report, "at PLAYER_ENTERING_WORLD:")
@@ -811,8 +827,8 @@ it("solo: from one command to the end, its own messages back, Comm and AceComm a
 	has(line(own, "20 KB BULK to GUILD, sent with AceComm, read by Comm"), "20480 bytes, checksum right")
 	has(line(own, "replaced while it waits"), "result replaced, nothing came")
 	has(line(own, "cancelled while it waits"), "result cancelled, Cancel answered true, nothing came")
-	has(line(own, "docs/adr/0001 expects a loss"), "[fact]")
-	has(line(own, "docs/adr/0001 expects a loss"), "of 2, Comm read 0 whole, AceComm 0")
+	has(line(own, "handed over together (docs/adr/0001)"), "[fact]")
+	has(line(own, "handed over together (docs/adr/0001)"), "of 2, Comm read 0 whole, AceComm 0")
 	has(line(own, "what the 255 bytes count"), "the prefix is not counted")
 	has(line(own, "a whisper to yourself"), "with a space, with a hyphen: it came back")
 	has(line(own, "your group"), "you were in none")
@@ -832,6 +848,20 @@ it("solo: from one command to the end, its own messages back, Comm and AceComm a
 	local n = #Client.sent
 	Client.advance(600)
 	eq(#Client.sent, n, "nothing more after the end")
+end)
+
+it("solo: with a limit on each prefix it takes as long as in the game, and AceComm's two messages arrive too", function()
+	local C, ns = solo({ whisper = true })
+	Client.perPrefix = true
+	command(C, "solo")
+	Client.advance(600)
+	local seconds = tonumber(said(C):match("finished in (%d+) s"))
+	eq(seconds >= 340 and seconds <= 380, true, "seconds (the game took 360): " .. tostring(seconds))
+	local own = section(ns.report())
+	eq(lines(own, "failed"), 0, own)
+	has(line(own, "handed over together (docs/adr/0001)"), "of 2, Comm read 2 whole, AceComm 2")
+	has(line(own, "Comm counters of this check"), "sent 8, refused 0, waited 6, replaced 1, cancelled 1; received 19, "
+		.. "unfinished now 0, expired 0, crossed 0, orphans 0")
 end)
 
 it("solo: a whisper to oneself that never comes back is a fact, and a group only when there is one", function()
@@ -1022,7 +1052,7 @@ it("all: a fight that is on when the checks of M2 are due only makes them wait",
 end)
 
 it("all: after a login, every module line of M2 passes with this one command, as with /aztest m2 by hand", function()
-	local C = solo({ setup = modern, me = "Zorvah-Quillmane", whisper = true })
+	local C = solo({ setup = modern, me = "Zorvah Quillmane", whisper = true })
 	enterWorld(C, true)
 	command(C, "all")
 	Client.advance(8)
@@ -1097,7 +1127,7 @@ it("window: each command saves under its own key, the latest and the one before"
 end)
 
 it("window: /aztest all saves both parts, and nothing of /aztest m2 text is saved", function()
-	local C = solo({ setup = modern, me = "Zorvah-Quillmane" })
+	local C = solo({ setup = modern, me = "Zorvah Quillmane" })
 	enterWorld(C, true)
 	command(C, "all")
 	Client.advance(8)

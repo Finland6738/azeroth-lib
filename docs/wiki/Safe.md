@@ -12,8 +12,8 @@ if state == "ok" then print(name, realm) end
 local now = Safe.Get("GetTime")      -- nil when the client cannot say
 ```
 
-> Not checked in the game yet: see [What is not known](#what-is-not-known). **Its names are fixed only from `v0.2.0`**: until then they
-> may change. The full rules, and their sources, are in
+> Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). **Its names are fixed only from `v0.2.0`**:
+> until then they may change. The full rules, and their sources, are in
 > [ADR 0006](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0006-safe-calls-with-a-state.md).
 
 ## Functions
@@ -113,10 +113,16 @@ No table is made for up to 40 results. On a computer, with a fake client, a call
 
 ## What is not known
 
-Nothing was seen in the game. The module relies on the client's documentation and on what addons do:
+Seen on WoW Forever with one client (2026-12-27), where every check of the module passed:
 
-- that `pcall` and `select` accept secret values from an addon. If they did not, the module would raise, as a hand-written wrapper
-  would;
-- that the three checks accept them too: the documentation says they do not. A check that raises means secret;
-- that the two events of a refused call arrive while the call runs;
-- which clients have the checks, and what their secret values do when compared with `nil`.
+- `pcall`, `select` and the three checks accept secret values from an addon;
+- a refused protected call sends `ADDON_ACTION_BLOCKED` while the call runs;
+- a secret compared with `nil` does **not** raise there: `== nil` is `false`, also for a secret. A secret string compared with a
+  text raises. Ask `Safe.IsSecret`, never `== nil`.
+
+Not checked:
+
+- any other client: which have the checks, and what their secret values do. Blizzard's notes for 12.0.0 say that a comparison with
+  `nil` raises;
+- a table marked to give secrets, the event `ADDON_ACTION_FORBIDDEN`, an event that names another addon;
+- what is secret inside an instance, an encounter or PvP.

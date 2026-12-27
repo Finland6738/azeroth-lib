@@ -19,7 +19,7 @@ client 1.60.1, build 71619, interface 16001
 
 == Errors: 1 different, 2 in all ==
 x2 from 12 s to 31 s: Interface/AddOns/MyAddon/Core.lua:40: <name 1> did not answer
-    Core.lua:40: in function <Core.lua:38>
+    [Interface/AddOns/MyAddon/Core.lua]:40: in function <Interface/AddOns/MyAddon/Core.lua:38>
 
 == Settings ==
 sound = on
@@ -28,8 +28,8 @@ sound = on
 [3 s] login
 ```
 
-> Not checked in the game yet: see [What is not known](#what-is-not-known). **Its names are fixed only from `v0.2.0`**: until then they
-> may change. The rules, and their reasons, are in
+> Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). **Its names are fixed only from `v0.2.0`**:
+> until then they may change. The rules, and their reasons, are in
 > [ADR 0008](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0008-a-report-that-can-be-posted-in-public.md).
 
 ## What a report does not hold
@@ -199,10 +199,16 @@ it**: put your message before such a path, or the path in quotes.
 
 ## What is not known
 
-Nothing of this module was seen in the game. Still to be checked:
+Seen on WoW Forever with one client (2026-12-27), where every check of the module passed:
 
-- what forms of path the client writes: an absolute one, or one shortened with `...`, was never recorded;
-- how the folders under `WTF\Account` are named on WoW Forever;
-- what `debugstack` gives from inside `onError` and `xpcall`;
-- how long `report:Text()` takes in the game. On a computer it took 12 ms for a usual report and 200 ms for a very large one, with a
-  thousand names. `Clean` and `Text` build the list of names each time: call them when the player asks, not at each frame.
+- errors and stacks name a file from `Interface` on, never with an absolute path; a long path begins with `...`;
+- `debugstack` works from inside `onError` of *Bus* and *Timers* and from an `xpcall` handler;
+- no name of the character or of its guild, given as above, was left in a report;
+- `report:Text()` took 8 ms for 15 kB, with a full log, 10 errors and 78 names. On a computer it took 200 ms for a very large one, with
+  a thousand names: `Clean` and `Text` build the list of names each time, so call them when the player asks, not at each frame.
+
+Not checked:
+
+- a client with realms;
+- the error of a saved variables file that cannot be read, and whether any other error holds an absolute path;
+- a line of chat of the game that holds a link to a player.

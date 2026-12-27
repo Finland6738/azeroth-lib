@@ -1,6 +1,6 @@
 # 0006. Safe calls with a state
 
-- Status: Accepted (built in step M2.2)
+- Status: Accepted (built in step M2.2; checked on WoW Forever with one client on 2026-12-27, step M2.5)
 - Date: 2026-12-26
 
 ## Context
@@ -24,6 +24,7 @@ taken, not their code.
 
 ### Facts about the client
 
+"M2.5" is the check of this library in the game, on 2026-12-27 (WoW Forever 1.60.1, build 71619, one client).
 "Docs" is the documentation Blizzard generates, for WoW Forever 1.60.1 build 71619, in a
 [public copy](https://github.com/Gethe/wow-ui-source/tree/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated)
 (`FrameScript` and `RestrictedActions`). "Wiki" is the page [Secret Values](https://warcraft.wiki.gg/wiki/Secret_Values). Both were
@@ -31,19 +32,19 @@ read on 2026-12-26. They say what should happen, not what was seen.
 
 | Fact | Source | Checked in the game |
 |---|---|---|
-| Comparing a secret string with another string raises | Accord, [issue 799](https://github.com/Finland6738/azeroth-accord/issues/799): an error of the owner's client on 2026-12-20 | **yes**, by that addon |
-| `type()` of a secret gives the type it hides | the same error: the code had just asked for `"string"`; wiki | **yes**, by that addon |
-| Comparing with `nil` raises too | Blizzard's [notes for 12.0.0](https://warcraft.wiki.gg/wiki/Patch_12.0.0/Planned_API_changes): with "another value (Secret or not)" | not yet |
-| An addon may keep a secret, pass it to Lua functions, and join it to a text. It may not calculate with it, take its length, index it, call it, use it as a key or, for a boolean, test it: each raises at once | wiki | not yet |
-| A table that is not secret may hold secrets. It may also be marked so that every field reads as a secret, or so that indexing and going through it raise | wiki | not yet |
-| `canaccesstable` tells that indexing is allowed. `issecrettable` is true when the table is secret or marked to give secrets | docs | not yet |
-| `issecretvalue`, `canaccessvalue`, `canaccesstable` exist on Forever, and on other clients of today | docs; wiki | not yet |
-| All three are declared as not taking secrets from the code of an addon (`AllowedWhenUntainted`). Read to the letter, they raise on the very values they are for | docs; every wrapper relies on the opposite | not yet |
-| `pcall` and `select` take secrets from an addon | **no source found**; every wrapper relies on it | not yet |
-| The text of an error can be secret | comment in Blizzard's `Blizzard_ScriptErrors.lua` | not yet |
-| A protected call that is refused raises nothing; `ADDON_ACTION_BLOCKED` or `ADDON_ACTION_FORBIDDEN` comes instead | comments in Accord, Unspoken, Guild Finder; [wiki](https://warcraft.wiki.gg/wiki/ADDON_ACTION_FORBIDDEN): "non-blocking" | not yet |
-| Both events are declared `SynchronousEvent`. We take it to mean: delivered inside the call | docs | not yet |
-| Their first value may name an addon that did not make the call | the same wiki page | not yet |
+| Comparing a secret string with another string raises | Accord, [issue 799](https://github.com/Finland6738/azeroth-accord/issues/799): an error of the owner's client on 2026-12-20 | **yes**, by that addon; and M2.5 |
+| `type()` of a secret gives the type it hides | the same error: the code had just asked for `"string"`; wiki | **yes**, by that addon; and M2.5 |
+| Comparing with `nil` raises too | Blizzard's [notes for 12.0.0](https://warcraft.wiki.gg/wiki/Patch_12.0.0/Planned_API_changes): with "another value (Secret or not)" | M2.5: **no**. `== nil` gave `false` and `~= nil` `true` for a secret number, string, boolean and table. Compared with a text, the string raised; the other three answered `false` |
+| An addon may keep a secret, pass it to Lua functions, and join it to a text. It may not calculate with it, take its length, index it, call it, use it as a key or, for a boolean, test it: each raises at once | wiki | M2.5: keeping and `tostring` worked for all four; joining and `string.format` worked for a number and a string and raised for a boolean and a table; arithmetic, length, index, call and use as a key raised; a boolean test raised for a boolean only |
+| A table that is not secret may hold secrets. It may also be marked so that every field reads as a secret, or so that indexing and going through it raise | wiki | not tried: marked tables |
+| `canaccesstable` tells that indexing is allowed. `issecrettable` is true when the table is secret or marked to give secrets | docs | M2.5, for a secret table: `false` and `true`; a marked table not tried |
+| `issecretvalue`, `canaccessvalue`, `canaccesstable` exist on Forever, and on other clients of today | docs; wiki | on Forever: yes, M2.5; on other clients: not tried |
+| All three are declared as not taking secrets from the code of an addon (`AllowedWhenUntainted`). Read to the letter, they raise on the very values they are for | docs; every wrapper relies on the opposite | M2.5: **they take them**. `issecretvalue` answered `true` and `canaccessvalue` `false`; `canaccesstable` `false` for a secret table |
+| `pcall` and `select` take secrets from an addon | **no source found**; every wrapper relies on it | yes: M2.5 |
+| The text of an error can be secret | comment in Blizzard's `Blizzard_ScriptErrors.lua` | yes: M2.5 |
+| A protected call that is refused raises nothing; `ADDON_ACTION_BLOCKED` or `ADDON_ACTION_FORBIDDEN` comes instead | comments in Accord, Unspoken, Guild Finder; [wiki](https://warcraft.wiki.gg/wiki/ADDON_ACTION_FORBIDDEN): "non-blocking" | yes: M2.5, `ADDON_ACTION_BLOCKED` (`FORBIDDEN` not seen) |
+| Both events are declared `SynchronousEvent`. We take it to mean: delivered inside the call | docs | M2.5: `ADDON_ACTION_BLOCKED` came inside the call |
+| Their first value may name an addon that did not make the call | the same wiki page | not seen: it named the addon that made the call |
 
 ## Decision
 
@@ -236,3 +237,15 @@ type. Lua cannot stop `==` between a userdata and a text, nor a userdata used as
 - If the client refused secrets in `pcall` or `select`, the module would raise, and so would every wrapper of today. It is the first
   thing the test addon must try, on a client that gives a secret (M2.5).
 - The names of the states and the order of what follows them cannot change after `v0.2.0`.
+
+## In the game, 2026-12-27
+
+Every check of *Safe* passed on WoW Forever, so no rule of the module changes. The secrets were a number from `UnitHealth("player")`, out of
+combat too, a string joined to it, and a boolean and a table from `secretwrap`.
+
+- **A secret compared with `nil` does not raise there.** Point 3 asks `type(value)` first, which also answers for `nil`: it stays, and is safe
+  on a client that does raise, as Blizzard's notes for 12.0.0 say.
+- `pcall` and `select` take secrets, so the first risk of the consequences above is gone on this client.
+- Also seen: `C_UnitAuras.GetAuraDataByIndex` raised during a fight, and gave a plain table out of it; `C_Spell.GetSpellCooldown(61304)` gave
+  `nil`, in and out of the fight.
+- Not tried: a table marked to give secrets, `ADDON_ACTION_FORBIDDEN`, an event that names another addon, any other client.

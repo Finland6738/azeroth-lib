@@ -12,8 +12,8 @@ if not key then print("not known: " .. why) end
 if Client.Restricted("combat") then print("in combat") end
 ```
 
-> Not checked in the game yet: see [What is not known](#what-is-not-known). **Its names are fixed only from `v0.2.0`**: until then they
-> may change. The facts about the client, and their sources, are in
+> Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). **Its names are fixed only from `v0.2.0`**:
+> until then they may change. The facts about the client, and their sources, are in
 > [ADR 0007](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0007-who-the-player-is-and-what-is-restricted.md).
 
 ## Functions
@@ -154,11 +154,19 @@ end
 
 ## What is not known
 
-Nothing of this module was seen in the game. It relies on what the owner's addons saw on WoW Forever (no realm, and the surname in
-`UnitFullName`), on the client's documentation and on the wiki. Still to be checked:
+Seen on WoW Forever with one client and one character, outside instances (2026-12-27), where every check of the module passed:
 
+- the realm is an empty text, and the surname is the second result of `UnitName`, from the loading on; the player's key is ready at
+  `PLAYER_ENTERING_WORLD`. After a login the guild came about a second later;
+- the sender of one's own guild message is the name, a space and the surname, and `IsPlayer` answers `true`;
+- in a fight `"combat"` and `"addon.Combat"` changed with the events, and `Listen` told both.
+
+The rest relies on the client's documentation, on the wiki and on what the owner's addons saw. Not checked:
+
+- a client with realms: every rule for it;
 - that a realm or a surname never comes after `PLAYER_ENTERING_WORLD`. If one did, the key would change, and your listener would hear it;
-- in which form the sender of a message comes on WoW Forever, above all inside an instance;
+- in which form the sender of a message comes inside a group or an instance;
+- the restrictions other than combat;
 - whether two guilds may have the same name on WoW Forever: they would have the same key;
 - when the chat closes and opens. If it closes with no event and nothing else is restricted, a listener hears it late;
   `Client.Restricted("chat")` always asks the client.

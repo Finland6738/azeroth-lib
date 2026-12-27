@@ -264,7 +264,7 @@ local STEPS = {
 			go(1)
 		end,
 		done = function() return settled("ace") end },
-	{ "two long messages at once with AceComm: one is expected to be lost",
+	{ "two long messages at once with AceComm, which may lose them",
 		start = function()
 			send("acetwo", "10 KB BULK", 10 * KB, "BULK", "ace")
 			send("acetwo", "5 KB ALERT", 5 * KB, "ALERT", "ace")
@@ -351,7 +351,7 @@ function solo.run(onEnd)
 	for _, step in ipairs(STEPS) do
 		if applies(step) then s.total = s.total + 1 end
 	end
-	announce(STEPS[1], ". The whole check takes about 3 minutes")
+	announce(STEPS[1], ". The whole check takes about 6 minutes")
 	try(STEPS[1].start)
 	local run = s
 	after(TICK, function() tick(run) end)
@@ -430,7 +430,7 @@ local function messages(out)
 				if got.good then whole[library] = whole[library] + 1 end
 			end
 		end
-		row(out, "fact", "AceComm, 10 KB BULK and 5 KB ALERT at once (docs/adr/0001 expects a loss)",
+		row(out, "fact", "AceComm, 10 KB BULK and 5 KB ALERT handed over together (docs/adr/0001)",
 			fmt("of %d, Comm read %d whole, AceComm %d", #two, whole.comm, whole.ace))
 	end
 	for _, entry in ipairs(ofGroup("whisper")) do

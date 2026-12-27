@@ -73,7 +73,8 @@ local function passing()
 end
 
 ---------------------------------------------------------------------------------------------------------------------
--- What an addon may do with a secret. `expect`: what the documents say for each kind; without it, the line is a fact.
+-- What an addon may do with a secret. `expect`: what the documents say for each kind, and for the comparisons what WoW
+-- Forever answered (docs/adr/0006); without it, the line is a fact.
 ---------------------------------------------------------------------------------------------------------------------
 local ALL = { number = "raises", string = "raises", boolean = "raises", table = "raises" }
 
@@ -84,9 +85,12 @@ local OPERATIONS = {
 	{ "joined to a text", function(s) return "x" .. s end, expect = { number = "works", string = "works" } },
 	{ "string.format", function(s) return ("%s"):format(s) end, expect = { number = "works", string = "works" } },
 	{ "tostring", function(s) return tostring(s) end },
-	{ "== a value", function(s) return s == "x" end, expect = ALL },
-	{ "== nil", function(s) return s == nil end, expect = ALL },
-	{ "~= nil", function(s) return s ~= nil end, expect = ALL },
+	{ "== a text", function(s) return s == "x" end,
+		expect = { number = "works: false", string = "raises", boolean = "works: false", table = "works: false" } },
+	{ "== nil", function(s) return s == nil end,
+		expect = { number = "works: false", string = "works: false", boolean = "works: false", table = "works: false" } },
+	{ "~= nil", function(s) return s ~= nil end,
+		expect = { number = "works: true", string = "works: true", boolean = "works: true", table = "works: true" } },
 	{ "in a boolean test", function(s) if s then return true end return false end,
 		expect = { number = "works", string = "works", boolean = "raises", table = "works" } },
 	{ "arithmetic", function(s) return s + 1 end, expect = ALL },

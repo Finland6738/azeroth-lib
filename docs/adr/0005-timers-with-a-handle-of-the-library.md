@@ -1,6 +1,6 @@
 # 0005. Timers with a handle of the library
 
-- Status: Accepted (built in step M1.3; nothing has run in the game yet)
+- Status: Accepted (built in step M1.3; checked on WoW Forever with one client on 2026-12-27, step M1.7)
 - Date: 2026-12-26
 
 ## Context
@@ -19,18 +19,18 @@ what a function is declared to do, not what it does.
 | `C_Timer.NewTimer` and `NewTicker` return a userdata, a "LuaFunctionContainer", not a table | comment in Prestige, `Core/Compat.lua`: seen on WoW Forever on 2026-11-29 | yes, by that addon |
 | The dump calls that value `cbObject`, and gives it the type of a callback | dump; comment in Accord, `Core/Compat.lua` | — |
 | Code that wanted a table took a running timer for no timer and made a new ticker at each pass: 113493 passes in 53 seconds, the game at 2 fps | comment in Accord, `Core/Compat.lua`: a report of the owner, fixed on 2026-12-05 | yes, by that addon |
-| The userdata has a `Cancel` that works | the addons call it and ignore its errors | **no** |
-| `C_Timer.After(seconds, callback)` returns nothing | dump | no |
-| A delay of 0 runs at the next frame, not inside the call | Accord cuts long work into frames this way (`Data/Social.lua`) | not measured |
-| What the client does with a negative delay, or with a ticker that falls behind | unknown: the module does not depend on it | no |
-| `GetTime` does not change during a frame | common knowledge among addon authors; the dump only says that it returns a number | no |
-| `PLAYER_REGEN_DISABLED` and `PLAYER_REGEN_ENABLED` exist and carry nothing | dump | their use in the addons shows it |
-| `InCombatLockdown` may still answer `false` while `PLAYER_REGEN_DISABLED` is delivered | comment in Prestige, `Core/Restrictions.lua` | **no** |
-| While `PLAYER_REGEN_ENABLED` is delivered, protected frames can be changed again | the addons do so | **no** |
-| `PLAYER_REGEN_ENABLED` comes at every end of a fight, also around a loading screen | unknown | **no** |
-| The dump documents `InCombatLockdown` in `C_RestrictedActions`, but lists only the global one among the functions that exist | dump | no |
-| `RegisterEvent` returns whether it registered | dump | no |
-| `RegisterEvent` raises for an event the client does not have | comment in Prestige, `Core/Restrictions.lua` | by that addon |
+| The userdata has a `Cancel` that works | the addons call it and ignore its errors | yes: M1.7, `NewTimer` and `NewTicker` |
+| `C_Timer.After(seconds, callback)` returns nothing | dump | yes: M1.7 |
+| A delay of 0 runs at the next frame, not inside the call | Accord cuts long work into frames this way (`Data/Social.lua`) | yes: M1.7, one `OnUpdate` (0.043 s) later |
+| What the client does with a negative delay, or with a ticker that falls behind | unknown: the module does not depend on it | M1.7: `After` and `NewTimer` **raise** for a negative delay, "requires a non-negative duration". A `NewTicker` 500 ms behind ran at most once in a frame |
+| `GetTime` does not change during a frame | common knowledge among addon authors; the dump only says that it returns a number | yes: M1.7 |
+| `PLAYER_REGEN_DISABLED` and `PLAYER_REGEN_ENABLED` exist and carry nothing | dump | yes: M1.7 |
+| `InCombatLockdown` may still answer `false` while `PLAYER_REGEN_DISABLED` is delivered | comment in Prestige, `Core/Restrictions.lua` | yes: M1.7, `false` then, `true` at the next frame |
+| While `PLAYER_REGEN_ENABLED` is delivered, protected frames can be changed again | the addons do so | yes: M1.7, the lockdown was off and a protected frame was changed |
+| `PLAYER_REGEN_ENABLED` comes at every end of a fight, also around a loading screen | unknown | at the one fight of M1.7; a loading screen during a fight was not tried |
+| The dump documents `InCombatLockdown` in `C_RestrictedActions`, but lists only the global one among the functions that exist | dump | M1.7: the global one exists, `C_RestrictedActions` has none |
+| `RegisterEvent` returns whether it registered | dump | yes: M1.7, `true` |
+| `RegisterEvent` raises for an event the client does not have | comment in Prestige, `Core/Restrictions.lua` | by that addon; and M1.7 |
 
 The step M1.4 puts what can be tried in the test addon, and M1.7 writes down the answers.
 
@@ -128,3 +128,8 @@ The step M1.4 puts what can be tried in the test addon, and M1.7 writes down the
 - The module hears two events for each fight and one for each loading screen, also when nothing waits. No timer runs then.
 - If the lockdown were still on while `PLAYER_REGEN_ENABLED` is delivered, protected work would fail in it. The check in the game decides
   whether to wait one more frame; the names would not change.
+
+## In the game, 2026-12-27
+
+Every check of *Timers* passed on WoW Forever 1.60.1, with one client. The lockdown was off while `PLAYER_REGEN_ENABLED` was delivered, so no
+frame is waited. The client raises for a negative delay: *Timers* gives it 0 (point 6), so nothing changes for an addon.

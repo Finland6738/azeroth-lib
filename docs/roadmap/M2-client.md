@@ -8,7 +8,8 @@ an answer is missing; its error report names no account, path, character or real
 
 *State (2026-12-27): started. Safe (M2.1, M2.2), Client (M2.3) and Report (M2.4) are built as [ADR 0006](../adr/0006-safe-calls-with-a-state.md),
 [ADR 0007](../adr/0007-who-the-player-is-and-what-is-restricted.md) and [ADR 0008](../adr/0008-a-report-that-can-be-posted-in-public.md) say,
-with offline tests; they are in no release and have not run in the game. The checks of M2.5 are ready, to be run by the owner.*
+with offline tests; they are in no release. Their checks in the game (M2.5) passed on WoW Forever with one client. Left are the
+adoption (M2.6) and the release (M2.R); no client with realms was checked.*
 
 **Why:** the clients of the game do not have the same functions, and the newest ones return *secret values* that raise an
 error when compared. All six addons compared wrap this again, and the same fact about the client was fixed in one and
@@ -68,22 +69,25 @@ not in another.
 ### M2.5 — Manual and check in the game
 - Branch: `step/m2-5-manual`
 - Depends on: M2.2 to M2.4
-- State: checks ready, to be run by the owner with one client and one character: `/aztest all` of the
+- State: run on WoW Forever on 2026-12-27 with one client and one character: `/aztest all` of the
   [test addon](../../Tests/ingame/AzerothLibTest/README.md) after a login, then `/aztest m2` after a `/reload`, in one session
-  with M1 ([the checklist of M2](../checklists/M2.md)).
+  with M1 ([the checklist of M2](../checklists/M2.md), with the results).
 - Checked with this: the three modules on Forever, after a login and after a `/reload`, out of combat, in a fight and after it,
   and what *Client* says of the player's own message.
 - Not checked, and why: a client with realms (the owner's computer has Forever only), what *Client* says of **another**
   player's message (no second player), and a dungeon, a boss or a battleground unless one happens. None of this holds
   `v0.2.0` back; the facts about realms stay *not yet* in the ADRs.
 - Done when:
-  - [ ] The checks, added to the test addon, ran on Forever, after a login and after a `/reload`.
+  - [x] The checks, added to the test addon, ran on Forever, after a login and after a `/reload`.
   - [ ] Later, holding nothing back: the same on a client with realms.
-  - [ ] The facts marked *not yet* in [ADR 0006](../adr/0006-safe-calls-with-a-state.md) were tried on a client that gives
-    secret values, `pcall` and `select` first.
-  - [ ] The list "To check in the game" of [ADR 0007](../adr/0007-who-the-player-is-and-what-is-restricted.md) was tried without realms, as far
-    as one client can, and its table of facts corrected; what needs realms or a second player stays *not yet*.
-  - [ ] The same for the list of [ADR 0008](../adr/0008-a-report-that-can-be-posted-in-public.md#to-check-in-the-game-m25).
+  - [x] The facts marked *not yet* in [ADR 0006](../adr/0006-safe-calls-with-a-state.md) were tried on a client that gives
+    secret values, `pcall` and `select` first. Not tried, because the test addon cannot make them: a table marked to give secrets,
+    and an event of a refused call that names another addon.
+  - [x] The list "To check in the game" of [ADR 0007](../adr/0007-who-the-player-is-and-what-is-restricted.md) was tried without realms, as far
+    as one client can, and its table of facts corrected; what needs realms or a second player stays *not yet*. No group, instance,
+    boss or battleground happened in the session: those parts of questions 4 and 5 stay open, as question 6.
+  - [x] The same for the list of [ADR 0008](../adr/0008-a-report-that-can-be-posted-in-public.md#to-check-in-the-game-m25).
+    Not tried: the error of a saved variables file that cannot be read.
 
 ### M2.6 — Adoption
 - Branch: one for each addon, in its repository

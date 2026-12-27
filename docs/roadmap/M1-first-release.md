@@ -7,8 +7,9 @@ the real client, and other developers can embed a fixed version.
 client that sent them to its guild; an addon embeds the library from a tag; `v0.1.0` is out. That **another** client receives
 them stays unproved until a second player helps: it does not hold the release back.
 
-*State (2026-12-27): M1.1 to M1.6 are done and pass the offline tests. Left are the owner's check in the game (M1.7, ready to
-be run with one client) and the release (M1.R), after which the first addon moves from the tag `v0.1.0-beta.1` to `v0.1.0`. Nothing has run in the game yet.*
+*State (2026-12-27): M1.1 to M1.7 are done. The check in the game ran on WoW Forever with one client, and every check of a
+module passed. Left is the release (M1.R), after which the first addon moves from the tag `v0.1.0-beta.1` to `v0.1.0`. That another
+client receives the messages is still not proved.*
 
 **Why three modules:** after the first release names and functions are kept, so what *Bus* and *Comm* miss goes in now. *Timers*
 joins them because every addon needs it and the client's own handle is not safe to rely on
@@ -82,8 +83,10 @@ joins them because every addon needs it and the client's own handle is not safe 
   other, or what a receiver sees when a sender really reloads or logs out (here the first pieces of a message are sent and the
   rest never). These are [optional lines](../checklists/M1.md#only-with-a-second-player) and hold no release back.
 - Done when:
-  - [ ] Every line of the checklist, the optional ones apart, has a result, and each difference from the mock client is fixed
-    in the mock too.
+  - [x] Every line of the checklist, the optional ones apart, has a result, and each difference from the mock client is fixed
+    in the mock too. Run on 2026-12-27 with the test addon of commit `4943f8a`, WoW Forever 1.60.1, build 71619: the checks of the
+    modules all passed; the lines that failed were about the client (a negative delay raises; what a secret answers when compared),
+    and the mock now does as the client does. Line 2.1: the reports do not show whether a message was still leaving at the `/reload`.
 
 ### M1.R — Release `v0.1.0`
 - Depends on: M1.1 to M1.7

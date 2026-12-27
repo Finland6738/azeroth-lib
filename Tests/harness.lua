@@ -1,5 +1,7 @@
 -- The Lua side of the tests. Every test runs in a new mock client: a table that is the global environment of the
 -- libraries and of the test. The "server" of the client echoes the addon messages it accepts, as GUILD does.
+-- Where WoW Forever was seen to do something (docs/checklists/M1.md, 2026-12-27), the mock does the same: a timer with a
+-- negative delay raises, and a text of more than 255 bytes is cut and answered as accepted. A test with a cut text fails.
 --
 -- A test file calls it(name, fn). In fn these are global: the client API below, plus
 --   load(file [, minor])    runs a library file; `minor` replaces its MINOR, to play a newer version
@@ -12,6 +14,9 @@
 --   Client.sent             what the server accepted: { prefix, text, dist, target }
 --   Client.answer           fn(n, prefix, text) -> result code of the n-th call (nil: accepted)
 --   Client.errors           what reached the game's error handler (a test that leaves any there fails)
+--   Client.perPrefix        true: a prefix takes 10 pieces at once, then 1 a second, else the client answers 3
+--                           (AddonMessageThrottle); whispers are free. The limit as Warcraft Wiki says it: the check in
+--                           the game saw no refusal, ChatThrottleLib tries again by itself
 --   eq(actual, expected [, note])
 local readFile, log, files, filter = ...
 local realXpcall, realUnpack = xpcall, unpack
@@ -51,21 +56,23 @@ local function newClient()
 		function frame:Show() self.shown = true end
 		function frame:Hide() self.shown = false end
 		function frame:SetScript(name, fn) self.scripts[name] = fn end
-		function frame:RegisterEvent(event) self.events[event] = true end
+		function frame:RegisterEvent(event) self.events[event] = true return true end
 		function frame:UnregisterAllEvents() self.events = {} end
 		Client.frames[#Client.frames + 1] = frame
 		return frame
 	end
-	local function addTimer(seconds, fn)
+	local function addTimer(seconds, fn, call)
+		-- the words of the client; its NewTimer names NewTicker
+		if seconds < 0 then error(call .. " requires a non-negative duration", 3) end
 		local timer = { at = Client.time + seconds, fn = fn }
 		Client.timers[#Client.timers + 1] = timer
 		return timer
 	end
 	E.C_Timer = {
-		After = function(seconds, fn) addTimer(seconds, fn) end,
+		After = function(seconds, fn) addTimer(seconds, fn, "After(): C_Timer.After") end,
 		-- a userdata and not a table, as on WoW Forever (docs/adr/0005)
 		NewTimer = function(seconds, fn)
-			local timer, handle = addTimer(seconds, fn), newproxy(true)
+			local timer, handle = addTimer(seconds, fn, "NewTimer(): C_Timer.NewTicker"), newproxy(true)
 			getmetatable(handle).__index = { Cancel = function()
 				if Client.stubborn then error("this timer cannot be cancelled") end
 				timer.off = true
@@ -75,13 +82,26 @@ local function newClient()
 	}
 	E.InCombatLockdown = function() return Client.lockdown end
 	E.SendChatMessage, E.BNSendGameData = function() end, function() end
-	E.Enum = { SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, NotInGroup = 5, ChannelThrottle = 8, GeneralError = 9 } }
+	E.Enum = { SendAddonMessageResult = { Success = 0, InvalidPrefix = 1, InvalidMessage = 2, AddonMessageThrottle = 3,
+		InvalidChatType = 4, NotInGroup = 5, TargetRequired = 6, InvalidChannel = 7, ChannelThrottle = 8, GeneralError = 9,
+		NotInGuild = 10, AddOnMessageLockdown = 11, TargetOffline = 12 } }
+	local allowance = {}      -- prefix -> { left, at }, for Client.perPrefix
+	local function refusedByPrefix(prefix, dist)
+		if not Client.perPrefix or dist == "WHISPER" then return false end
+		local a = allowance[prefix] or { left = 10, at = Client.time }
+		allowance[prefix] = a
+		a.left, a.at = math.min(10, a.left + (Client.time - a.at)), Client.time
+		if a.left < 0.999 then return true end      -- the clock of the mock adds tenths
+		a.left = a.left - 1
+		return false
+	end
 	E.C_ChatInfo = {
 		RegisterAddonMessagePrefix = function(prefix) Client.registered[prefix] = true return 0 end,
 		SendAddonMessage = function(prefix, text, dist, target)
-			assert(#text <= 255, "a piece is too long")
+			if #text > 255 then Client.cut, text = (Client.cut or 0) + 1, text:sub(1, 255) end
 			Client.calls = Client.calls + 1
 			local code = Client.answer and Client.answer(Client.calls, prefix, text) or 0
+			if code == 0 and refusedByPrefix(prefix, dist) then code = 3 end
 			if code == 0 then
 				Client.sent[#Client.sent + 1] = { prefix = prefix, text = text, dist = dist, target = target }
 				Client.inbox[#Client.inbox + 1] = { prefix, text, dist, "Me-Home" }
@@ -155,6 +175,7 @@ for _, file in ipairs(files) do
 			setmetatable(env, { __index = E })   -- the test and the helpers of its file see this client
 			local ok, err = realXpcall(test.fn, function(e) return debug.traceback(tostring(e), 2) end)
 			if ok and E.Client.errors[1] then ok, err = false, "an error reached the game: " .. E.Client.errors[1] end
+			if ok and E.Client.cut then ok, err = false, "a piece of more than 255 bytes was given to the client" end
 			if ok then passed = passed + 1 else failed = failed + 1 log("FAIL " .. name .. "\n  " .. tostring(err)) end
 		end
 	end

@@ -8,7 +8,8 @@ local function env() return getfenv(LibStub.GetLibrary) end
 ---------------------------------------------------------------------------------------------------------------------
 -- Secret values as docs/adr/0006 tells them: comparing two of them, joining, indexing, calling, measuring and calculating
 -- raise, and type() gives the hidden type. Lua cannot stop `==` with a text or nil, nor a userdata used as a key: for
--- these the tests look at what comes out.
+-- these the tests look at what comes out. WoW Forever does not raise for `== nil` either, and raises for a secret string
+-- compared with a text (docs/adr/0006).
 -- client.secret(type)      a new secret value that says it is of that type
 -- client.isHidden(v)       true for a secret
 -- client.lock(t)           canaccesstable(t) answers false

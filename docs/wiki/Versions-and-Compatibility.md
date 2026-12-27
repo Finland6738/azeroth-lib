@@ -5,8 +5,9 @@
 | Where | State |
 |---|---|
 | Offline tests: Lua 5.1 on a simulated client, with ChatThrottleLib and AceComm-3.0 of Ace3 r1403 | passing |
-| World of Warcraft: Forever | not checked yet |
-| Other clients of the game | not checked yet |
+| World of Warcraft: Forever 1.60.1, build 71619, enUS, on 2026-12-27: one client, one character in a guild | the checks of every module passed |
+| On WoW Forever: another client receiving the messages, group and raid, instances, encounters, PvP, chat lockdown | not checked yet |
+| Clients with realms, retail, Classic, other clients of the game | not checked yet |
 
 The check in the game is a step of the milestones [M1](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M1-first-release.md)
 (*Bus*, *Comm*, *Timers*) and [M2](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M2-client.md) (*Safe*, *Client*, *Report*).

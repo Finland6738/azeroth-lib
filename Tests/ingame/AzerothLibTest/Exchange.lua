@@ -200,7 +200,7 @@ function ns.sendSizes(dist, target)
 	return true
 end
 
--- Two long messages of two priorities at once: what AceComm can lose (docs/adr/0001).
+-- Two long messages of two priorities at once: what AceComm can lose when their pieces mix (docs/adr/0001).
 function ns.sendTwo(dist, target)
 	local first, text = newData("20 KB BULK, with the next", dist, target, 20 * KB, "BULK")
 	local second, other = newData("5 KB ALERT, with the one before", dist, target, 5 * KB, "ALERT")

@@ -13,7 +13,7 @@ local clock = timers:Every(1, function() seconds = seconds + 1 end)
 clock:Cancel()
 ```
 
-> Not checked in the game yet: see [[Versions and Compatibility|Versions-and-Compatibility]]. What is known of the client, and from
+> Checked on WoW Forever with one client: see [[Versions and Compatibility|Versions-and-Compatibility]]. What is known of the client, and from
 > where, is in [ADR 0005](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0005-timers-with-a-handle-of-the-library.md).
 
 ## Functions
@@ -133,7 +133,7 @@ All of it runs in one frame. If the work is long, start it from there in smaller
 - **A key replaces.** If your timers have a label that several can share, those need different keys, or none.
 - `After` without a key never replaces anything.
 - Wrong arguments raise. If yours returned `nil` or used zero instead, look at delays that come from a calculation. Negative ones run
-  at the next frame.
+  at the next frame. The client's own `C_Timer.After` raises for them on WoW Forever.
 - There is no number of repetitions: count in `fn`, then cancel.
 - A repetition goes on after an error. If yours stopped there, cancel it in `onError`: `timers:Cancel(key)`.
 - For a repetition given as times per second, write `1 / hz`.

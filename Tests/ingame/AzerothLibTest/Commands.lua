@@ -2,7 +2,7 @@
 local _, ns = ...
 
 local HELP = {
-	"/aztest all - everything one client can check, about 3 minutes, in one report; /aztest all report shows it again",
+	"/aztest all - everything one client can check, about 6 minutes, in one report; /aztest all report shows it again",
 	"/aztest solo - only the messages, sent to your guild and read back by this client",
 	"/aztest check - the checks of this client, nothing is sent",
 	"/aztest report - the window with the text to copy",

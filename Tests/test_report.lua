@@ -178,6 +178,11 @@ it("paths: what each form becomes", function()
 		{ "C:/Zorblax/a.txt and C:/Wibble/Interface/AddOns/MyAddon/x.lua:4: second",
 			"<path> and Interface/AddOns/MyAddon/x.lua:4: second" },
 		{ "Core/Compat.lua:168 in function <Core/Compat.lua:168>", "Core/Compat.lua:168 in function <Core/Compat.lua:168>" },
+		-- a line of a stack and the folders of the saved variables, in the forms seen on WoW Forever (docs/adr/0008)
+		{ "[Interface/AddOns/MyAddon/Core.lua]:40: in function <Interface/AddOns/MyAddon/Core.lua:38>",
+			"[Interface/AddOns/MyAddon/Core.lua]:40: in function <Interface/AddOns/MyAddon/Core.lua:38>" },
+		{ "WTF/Account/ZORBLAX/12/Vex-Marsh/SavedVariables/X.lua:7: boom",
+			"WTF/Account/<account>/<realm>/<character>/SavedVariables/X.lua:7: boom" },
 		{ "Blizzard_SharedXML/Shared/Scroll/ScrollBar.lua:178: x", "Blizzard_SharedXML/Shared/Scroll/ScrollBar.lua:178: x" },
 		{ "Interface/AddOns/MyAddon/Account/Core.lua:1: x", "Interface/AddOns/MyAddon/Account/Core.lua:1: x" },
 		{ "Interface/AddOns/MyAddon/Li...ry/Core.lua:1: x", "Interface/AddOns/MyAddon/Li...ry/Core.lua:1: x" },

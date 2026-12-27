@@ -16,8 +16,10 @@ and does not replace it.
 [Decisions](docs/adr/README.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 > [!IMPORTANT]
-> **Not released, and not yet verified in the game.** The modules pass their offline tests on a simulated client, with the real
-> ChatThrottleLib and AceComm-3.0. Names and functions may still change before the first release.
+> **Not released, and checked in the game only in part.** The modules pass their offline tests on a simulated client, with the real
+> ChatThrottleLib and AceComm-3.0, and their checks on WoW Forever 1.60.1 with one client and one character. Not checked: another
+> client receiving the messages, group and raid, instances, encounters, PvP, chat lockdown, clients with realms, retail and Classic.
+> Names and functions may still change before the first release.
 
 ## Modules
 
@@ -59,8 +61,9 @@ A complete small addon is in [Getting started](docs/wiki/Getting-Started.md).
 ## Do I need Comm?
 
 If your messages are short, or all have one priority, AceComm-3.0 is fine. Comm helps when you send long messages with more
-than one priority, because those can mix and be lost, or when you receive from people you do not trust, because it limits what
-they can make you keep in memory. [The comparison](docs/wiki/Comm.md#comm-or-acecomm-30).
+than one priority, because those can mix and be lost (not every time: [when](docs/wiki/Comm.md#why-long-messages-get-lost)), or
+when you receive from people you do not trust, because it limits what they can make you keep in memory.
+[The comparison](docs/wiki/Comm.md#comm-or-acecomm-30).
 
 ## Manual
 

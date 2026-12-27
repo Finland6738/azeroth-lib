@@ -27,3 +27,23 @@ The library should be useful to any addon developer, not to one family of addons
 - Bus gives every addon its own instance. Comm is shared, because a prefix belongs to the whole client.
 - A newer copy takes over the data of an older one while the game runs, so released fields cannot change meaning. Each module has a test for it.
 - Point 5 depends on an internal field of AceComm. If it is renamed nothing breaks, but the copies stay until the reload, as today.
+
+## In the game, 2026-12-27
+
+The context above says that long messages of AceComm can be put together wrong. The check of step M1.7 (WoW Forever 1.60.1, one client, messages
+to itself through the guild) handed AceComm-3.0 10 KB at BULK and 5 KB at ALERT together: **both arrived whole**, read by AceComm and by
+Comm. The decision does not change.
+
+- **What the code can do.** A receiver keeps one unfinished message for each prefix, distribution and sender, and a new first piece throws the
+  old one away. Two long messages whose pieces alternate are lost.
+- **What a local test shows** (`Tests/test_comm.lua`: the real AceComm-3.0 and ChatThrottleLib 32, a fake client). With nothing limiting the
+  prefix, two priorities sent together alternate, and both messages are lost. The client limits each prefix, says
+  [Warcraft Wiki](https://warcraft.wiki.gg/wiki/API_C_ChatInfo.SendAddonMessage) (10 messages, then 1 each second). With that limit,
+  ChatThrottleLib gives each place that comes free to the same priority, so the pieces do not alternate: both messages arrive when no piece of
+  the first had left before the second was handed over. When one had, the first is lost if the priority of the second is served before its own.
+  Which priority is served first follows the order of `pairs` over a table of ChatThrottleLib. Two messages of one priority never mix.
+- **Why both arrived is not proved.** The game did not say whether it refused a piece: ChatThrottleLib tries again by itself. The fake client
+  with that limit took 365 s for the whole check (the game took 360 s), with the same counters of Comm.
+
+So AceComm-3.0 r1403 **can** lose long messages, and does not always. An addon cannot choose which of the two happens: the limit, the order of
+`pairs` and what is left of the limit are not in its hands.

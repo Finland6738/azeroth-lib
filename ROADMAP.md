@@ -7,11 +7,12 @@ This page is the short version and the rules every step follows. **The developme
 
 - **Built:** M0, the modules *Bus*, *Comm* and *Timers*, the test addon for the game, with their offline tests, and the first
   addon on the three modules (M1.6, not in a release of the addon yet). Of M2, the modules *Safe* (M2.2), *Client* (M2.3) and *Report* (M2.4), in no release yet. Only
-  the pre-release `v0.1.0-beta.1` of the library is out, and nothing has run in the game client yet.
-- **Next:** the owner's check in the game, with one client and in one session for M1.7 and M2.5 (the checks and the checklists
-  of [M1](docs/checklists/M1.md) and [M2](docs/checklists/M2.md) are ready); then the release `v0.1.0` (M1.R), after which the
-  first addon moves from the beta tag to it, and the adoption of M2 (M2.6). In the owner's addons, what is left of the urgent
-  corrections F0.
+  the pre-release `v0.1.0-beta.1` of the library is out.
+- **Checked in the game** on 2026-12-27 (M1.7 and M2.5, WoW Forever, one client and one character): every check of the modules
+  passed. The results are in the checklists of [M1](docs/checklists/M1.md) and [M2](docs/checklists/M2.md). Not checked: another
+  client receiving the messages, group and raid, instances, encounters, PvP, chat lockdown, clients with realms, retail and Classic.
+- **Next:** the release `v0.1.0` (M1.R), after which the first addon moves from the beta tag to it, and the adoption of M2 (M2.6).
+  In the owner's addons, what is left of the urgent corrections F0.
 - **Proposed:** the rest of M2 and M3 to M5, the other modules, and M6, `v1.0.0`; K1 to K3, the kit of the owner's addons. Their
   order and content may change until they start.
 
