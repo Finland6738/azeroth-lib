@@ -10,9 +10,11 @@ least one released addon.
 ### M6.1 — Review of the public functions
 - Branch: `step/m6-1-review`
 - Scope: names, arguments and results of all modules side by side; what is unused or unclear. What was already released stays
-  working.
+  working. The structure too: each module against [How the modules are built](../STRUCTURE.md).
 - Done when:
   - [ ] The same thing has the same name in every module, and the manual says what is promised.
+  - [ ] The list [What does not follow this yet](../STRUCTURE.md#what-does-not-follow-this-yet) is empty, or says why a point stays; a test gives the same
+    values to every copy of the check for secret values.
 
 ### M6.2 — A complete example
 - Branch: `step/m6-2-example`

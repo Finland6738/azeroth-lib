@@ -81,7 +81,8 @@ The [wiki](https://github.com/Finland6738/azeroth-lib/wiki) is the manual; its s
 
 Ideas and questions go to the [discussions](https://github.com/Finland6738/azeroth-lib/discussions), bugs to the
 [issues](https://github.com/Finland6738/azeroth-lib/issues). Before writing a new module read the
-[rules](ROADMAP.md#rules-for-every-step): it must be useful to addons of different kinds, work alone, and have tests.
+[rules](ROADMAP.md#rules-for-every-step): it must be useful to addons of different kinds, work alone, and have tests. How a module is built,
+with its patterns, is in [How the modules are built](docs/STRUCTURE.md).
 
 ```
 python -m pip install lupa==2.8

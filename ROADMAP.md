@@ -60,3 +60,5 @@ the `MINOR` of a module are separate numbers ([Versions](docs/wiki/Versions-and-
 8. A pull request of documents only needs the documentation checks and not the tests.
 9. Code that comes from an addon is moved only after its history was checked for other authors
    ([ADR 0003](docs/adr/0003-one-library-for-everybody-one-kit-for-the-owners-addons.md)).
+10. A module is built as [How the modules are built](docs/STRUCTURE.md) says: which pattern, how a class and a shared service are made, how
+    errors are told. An exception is written in its decision.
