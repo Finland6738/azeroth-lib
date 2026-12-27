@@ -353,6 +353,26 @@ it("Report: one onError for Bus, Timers and Jobs gives it every error whole, wit
 	eq(list[3].stack, "the stack of here")
 end)
 
+it("Report: the onError of Comm is that of the others, and Client's Names hide the player in what it gives", function()
+	loadAll()
+	local E = env()
+	E.UnitName, E.GetNormalizedRealmName, E.GetRealmName = function() return "Zorvah", "Quillmane" end, function() return "" end, function() return "" end
+	local report = lib("Report"):New("T", { names = lib("Client").Names })
+	local function onError(err, _, stack) report:Error(err, stack or debugstack and debugstack()) end
+	Client.advance(5)
+	eq(lib("Comm"):Register("AzTest", function() error("Zorvah Quillmane said too much", 0) end, { onError = onError }), true)
+	lib("Comm"):Send("AzTest", "x", "GUILD", nil, "NORMAL", function() error("nothing for Quillmane", 0) end)
+	Client.advance(5)
+	eq(#Client.errors, 2, "and the game hears them too")
+	Client.errors = {}
+	local list = report:Errors()
+	eq(#list, 2)
+	for _, entry in ipairs(list) do
+		eq(entry.message:find("Zorvah", 1, true), nil, entry.message)
+		eq(entry.message:find("Quillmane", 1, true), nil, entry.message)
+	end
+end)
+
 it("Report: what Store found and why it failed go through it without names", function()
 	loadAll()
 	local E = env()

@@ -44,7 +44,7 @@ flowchart LR
 
 **Everything that comes from outside goes onto the bus:** the events of the game, the changes that *Client* tells, a message that arrives, the
 word you type. The work is done by the listeners, by timers and by jobs, and these three give their errors to one function. So an error there
-stops nothing else and ends in the report. An error while the files load, in a plain frame script or in a function given to *Comm* goes to the
+stops nothing else and ends in the report; so does one in a function given to *Comm*. An error while the files load or in a plain frame script goes to the
 game's error handler only: that is why those here do as little as they can.
 
 ## The files, in the order they load
@@ -61,9 +61,9 @@ variable and lists the files. `AzerothLibExample_Camelot.toc` is the same file u
 [Core.lua](https://github.com/Finland6738/azeroth-lib/blob/main/Examples/AzerothLibExample/Core.lua) makes the [[report|Report]], the
 [[bus|Bus]], the [[timers|Timers]] and the [[jobs|Jobs]] of the addon.
 
-- The report gets a **function** for the names to hide: a surname that comes late, or a player heard later, is hidden too. [[Client|Client]]
-  says who you are; the other files add the names they learn with `ns.hide`.
-- One `onError` for the three. The bus gets the list of its event names, so that a mistyped one is recorded and not silent.
+- The report gets a **function** for the names to hide: a surname that comes late, or a player heard later, is hidden too.
+  [`Client.Names`](https://github.com/Finland6738/azeroth-lib/wiki/Client#names-to-hide) gives your own; the other files add the names they learn with `ns.hide`.
+- One `onError` for the three, and for *Comm* in Guild.lua. The bus gets the list of its event names, so that a mistyped one is recorded and not silent.
 - `ns` is the table the client gives to the files of one addon. It holds the few things they share: the addon writes no global but its saved
   variable, its command and its two named frames.
 

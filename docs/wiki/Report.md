@@ -78,31 +78,25 @@ whatever you give it.
 
 Give a list, or better a **function that gives one**: it is asked each time a report is made, so a realm that comes late is hidden too.
 
+[[Client|Client#names-to-hide]] has one ready, with the names of the player, the realm and the guild. Add those your addon knows:
+
 ```lua
 local Client = LibStub("AzerothLib-Client-1.0")
+local others = { ["Zoe-StormHill"] = true }      -- your roster, your saved data, who sent a message
 
 local function names()
-    local list = {}
-    local function add(name) list[#list + 1] = name end      -- adding nil adds nothing
-    add((Client.Name()))                                     -- parentheses: the first result only
-    add((Client.Surname()))
-    local realm, written = Client.Realm()
-    if realm then add(realm) add(written) end                -- else the second result is "wait" or "none"
-    local ok, spaced = pcall(GetRealmName)                   -- the realm with its spaces, which Client does not give
-    if ok then add(spaced) end
-    local guild, _, guildRealm = Client.Guild()
-    if guild then add(guild) add(guildRealm) end
-    -- and every other character, realm and guild your addon knows: your roster, your saved data
+    local list = Client.Names()      -- a new list each time, yours to change
+    for name in pairs(others) do list[#list + 1] = name end
     return list
 end
 
 local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon", { names = names })
 ```
 
+With no other name, `names = Client.Names` is enough. Without *Client* the list is yours to make: *Report* needs no other module.
+
 - **A function that raises, or returns no table, withholds the whole report**: without your list it would look clean and not be. The report
   then says why: `the function gave no list`, for example. Return `{}` when you have no name yet.
-- **Before the login is over** `Client` says `"wait"` for a surname, though the client may give it already. If your report can be asked that early, add
-  the plain answers of the client too: `Safe.Get("UnitName", "player")`, both results.
 - A set `{ [name] = true }` works too.
 - `Name-Realm` and `Realm/Guild` are cut in their parts. Each is found in any case of its ASCII letters, also without spaces and apostrophes.
   **Not the other way round:** a realm you give without spaces is not found where it is written with them.
@@ -146,13 +140,16 @@ against it. Write `quest 55012` or `quest:55012`.
 
 ```lua
 local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon")
--- Bus and Timers call it while the stack is still there; Jobs gives the stack of the job
+-- Bus, Timers and Comm call it while the stack is still there; Jobs gives the stack of the job
 local function onError(err, _, stack) report:Error(err, stack or debugstack and debugstack()) end
 
 -- the errors of your listeners, timers and jobs
 local bus = LibStub("AzerothLib-Bus-1.0"):New("MyAddon", { onError = onError })
 local timers = LibStub("AzerothLib-Timers-1.0"):New("MyAddon", { onError = onError })
 local jobs = LibStub("AzerothLib-Jobs-1.0"):New("MyAddon", { onError = onError })
+
+-- of what others send: the option of Comm:Register
+LibStub("AzerothLib-Comm-1.0"):Register("MyAddon", function(text) print(text) end, { onError = onError })
 
 -- and of a call of your own
 xpcall(function() error("boom") end, onError)

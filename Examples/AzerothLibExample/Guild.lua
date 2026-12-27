@@ -27,7 +27,7 @@ if not isVersion(ns.VERSION) then ns.report:Log("the others will not keep this v
 local function onMessage(text, dist, sender) bus:Emit("MESSAGE", text, dist, sender) end
 -- maxBytes and maxStreams bound what a stranger can make you keep of a message in pieces. One that fits in one piece
 -- arrives whatever they say, so what arrives is checked below.
-local ready, why = Comm:Register(PREFIX, onMessage, { maxBytes = 64, maxStreams = 8 })
+local ready, why = Comm:Register(PREFIX, onMessage, { maxBytes = 64, maxStreams = 8, onError = ns.onError })
 if not ready then ns.report:Log("no version messages: " .. why) end
 
 local trySend

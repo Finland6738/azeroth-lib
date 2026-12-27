@@ -667,6 +667,24 @@ it("the report holds no name, also of who sent a version and of your other chara
 	has(text, "are || dead")      -- the box would read a single "|" as a code
 end)
 
+it("an error in what others send, and in the answer to a message sent, is in the report", function()
+	local C = client()
+	local ns = start(C)
+	local log = ns.report.Log
+	ns.report.Log = function(self, text) if text:find("hello", 1, true) then error("no log of " .. SENDER, 0) end return log(self, text) end
+	C.Client.advance(30)
+	ns.report.Log = nil
+	local emit = ns.bus.Emit
+	ns.bus.Emit = function(self, event, ...) if event == "MESSAGE" then error("no bus", 0) end return emit(self, event, ...) end
+	C.Client.hear("AzLibExample", "hello:1.0.0", "GUILD", "Brannoc Sedgewick")
+	ns.bus.Emit = nil
+	C.Client.errors = {}
+	command(C, "report")
+	has(C.Client.window.box.text, "== Errors: 2 different, 2 in all ==")
+	has(C.Client.window.box.text, "no log of <name 1>")
+	has(C.Client.window.box.text, "no bus")
+end)
+
 it("the report waits for the end of a fight", function()
 	local C = client()
 	start(C)

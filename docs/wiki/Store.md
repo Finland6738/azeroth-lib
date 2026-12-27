@@ -143,7 +143,8 @@ what you read.
 - **a list** (a default with a `[1]`) is given whole or not at all, so what a player took out does not come back;
 - a value that may be `nil`, or of two types, does not go in the defaults: look after it yourself.
 
-Ranges and lists of choices are yours: check them after `Fill`, on `store.data`.
+Ranges and lists of choices are yours: check them after `Fill`, on `store.data`. So is what stands under keys you do not know beforehand, such as dates or names: `Fill` looks
+only at the keys of the defaults. [[The example addon|Example-Addon#diarylua-the-saved-data]] has a function for it, with `SetAside`.
 
 ### What is set aside
 

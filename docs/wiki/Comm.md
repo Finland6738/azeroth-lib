@@ -121,11 +121,30 @@ gets `"replaced"`. The key is any text you choose; messages without a key never 
 | `timeout` | 120 | seconds without a new piece before an unfinished message is forgotten |
 | `maxStreams` | 64 | long messages arriving at the same time; past it, the one silent for longest is dropped |
 | `wireLimit` | 255 minus the length of the prefix | bytes of each piece |
+| `onError` | none | `onError(err, prefix)` runs at every error of `fn`, and of the `done` of a message of this prefix, while the stack of the error is still there: [below](#errors) |
 
 Set `maxBytes` near the longest message your addon really sends: it is what a stranger can make you keep in memory.
 
 Set `maxStreams` to the long messages that can be arriving together: one for each sender and distribution. A raid of 40 that
 answers on two distributions makes 80, more than 64. Each unfinished one can hold up to `maxBytes`.
+
+### Errors
+
+An error in `fn` or in `done` stops nobody. It goes to the game's error handler **each time**, also with `onError`: *Comm* keeps no list and has no `quietErrors`.
+With `onError` it also reaches your addon, such as its [[report|Report]]:
+
+```lua
+local Comm = LibStub("AzerothLib-Comm-1.0")
+local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon")
+local function onError(err) report:Error(err, debugstack and debugstack()) end
+Comm:Register("MyAddon", function(text) print(text) end, { onError = onError })
+```
+
+- It is the function you gave to `Register` when the message was sent: a `done` that runs after `Unregister` still has it.
+- `err` is the error as it was raised, so it may be any value, also a secret one: `report:Error` takes it as it is.
+- An error in `onError` itself is lost, and the first one still reaches the game.
+- A copy of *Comm* of `v0.1.0` ignores the option. That copy serves only addons that all embed `v0.1.0`: with yours loaded, yours is used.
+  An addon that kept a function of the older copy in a local, such as `local Send = Comm.Send`, goes on calling the older one: call `Comm:Send`.
 
 ### Counters
 
@@ -220,8 +239,7 @@ Use AceComm-3.0 if your messages are short, or if they all have one priority: yo
   the copies of its own prefixes, and touches nothing else.
 - **No checksum.** If a piece is lost on the way, a wrong text may come out, as with AceComm. [[Texts from other players|Texts-From-Others]] has the code that refuses it, and the limits for a text made to do harm.
 - **Secret values** are ignored on clients that have them.
-- **An error in `fn` or in `done`** stops nobody. It goes to the game's error handler each time: *Comm* has no list of errors and no `onError`. To keep it out of
-  there, put your own `pcall` in your function.
+- **An error in `fn` or in `done`** stops nobody: [Errors](#errors). To keep it from the game's error handler, put your own `pcall` in your function.
 - **The 255 bytes of the client** are those of the text: on WoW Forever the prefix is not counted, and a longer text is cut while
   the client answers that it was sent. Comm leaves room for the prefix all the same.
 
@@ -232,7 +250,7 @@ From `v0.1.0`, in the sense of [[Versions and Compatibility|Versions-and-Compati
 | | |
 |---|---|
 | Functions | `Register`, `Unregister`, `Send`, `Cancel`, `Stats`, `Frame`, with their arguments and what they return |
-| Options | `maxBytes`, `timeout`, `maxStreams`, `wireLimit`, and what each is when missing |
+| Options | `maxBytes`, `timeout`, `maxStreams`, `wireLimit`, and what each is when missing; `onError` from `v0.2.0` |
 | Fields you may read | those of the table of `Stats`: `sent`, `refused`, `waited`, `replaced`, `cancelled`, `received`, `expired`, `oversize`, `evicted`, `crossed`, `orphans`, `streams`, `waiting` |
 | Fixed words | of `Register`: `"prefix"`, `"handler"`, `"taken"`, `"client"`; of `Send`: `"nolib"`, `"stalled"`, `"replaced"`, `"cancelled"`, and a text that begins with `"error: "` |
 | The pieces | the wire format: AceComm-3.0 and every version of *Comm* read them |

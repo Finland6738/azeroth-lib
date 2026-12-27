@@ -70,23 +70,8 @@ what changes, *Timers* waits for the end of combat and *Safe* asks the client. I
 local Client = LibStub("AzerothLib-Client-1.0")
 local Safe = LibStub("AzerothLib-Safe-1.0")
 
--- the names a report must not show (why each one: Report, "Names")
-local function names()
-    local list = {}
-    local function add(name) list[#list + 1] = name end      -- adding nil adds nothing
-    add((Client.Name()))
-    add((Client.Surname()))
-    local realm, written = Client.Realm()
-    if realm then add(realm) add(written) end
-    local ok, spaced = pcall(GetRealmName)                   -- with its spaces
-    if ok then add(spaced) end
-    local guild, _, guildRealm = Client.Guild()
-    if guild then add(guild) add(guildRealm) end
-    -- and every other player your addon knows, such as those who sent a version
-    return list
-end
-
-local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon", { names = names })
+-- Client.Names: the names a report must not show. To add those of the players your addon knows: Report, "Names"
+local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon", { names = Client.Names })
 local function onError(err) report:Error(err, debugstack and debugstack()) end
 
 local bus = LibStub("AzerothLib-Bus-1.0"):New("MyAddon", { onError = onError })

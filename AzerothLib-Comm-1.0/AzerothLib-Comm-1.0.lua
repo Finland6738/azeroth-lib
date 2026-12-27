@@ -5,7 +5,9 @@
 --   local Comm = LibStub("AzerothLib-Comm-1.0")
 --   Comm:Register(prefix, fn [, opts])   -> true, or false and "prefix" | "handler" | "taken" | "client"
 --       fn(text, dist, sender) for every whole message
---       opts = { maxBytes (65536), timeout (120 s without a piece), maxStreams (64), wireLimit (255 - #prefix) }
+--       opts = { maxBytes (65536), timeout (120 s without a piece), maxStreams (64), wireLimit (255 - #prefix),
+--                onError = fn(err, prefix), called while the stack of the error is still there, when fn or the `done` of a message
+--                of this prefix raises. The error goes to the game's handler too, each time, as without it }
 --   Comm:Unregister(prefix)              -> true when it was registered
 --   Comm:Send(prefix, text, dist, target, prio, done, key) -> a handle for Cancel; prio = "ALERT" | "NORMAL" | "BULK"
 --       done(result) once, when the last piece has left: 0, else the first refusal of the client (a code), or a text
@@ -49,11 +51,11 @@ lib.SWEEP = 15      -- seconds between two looks at what waits; the timer runs o
 lib.STALL = 120     -- seconds without an answer of ChatThrottleLib before a message is "stalled"
 
 -- What a newer MINOR finds and goes on with.
-lib.prefixes = lib.prefixes or {}     -- prefix -> { fn, maxBytes, timeout, maxStreams, wireLimit, stats }
+lib.prefixes = lib.prefixes or {}     -- prefix -> { fn, maxBytes, timeout, maxStreams, wireLimit, onError, stats }
 lib.streams = lib.streams or {}       -- prefix \t dist \t sender -> { prefix, parts, bytes, at }
 lib.lanes = lib.lanes or {}           -- prefix \t dist \t target -> { key, active = job, waiting = { job, ... } }
 -- A job is also the handle Send returns: { prefix, pieces, dist, target, prio, done, key, answered, handed, at, passed, sentAs, feed,
--- lane, ahead, refusal, finished, leftover, adopted }. job.key is the caller's (lane.key is the name of the lane).
+-- lane, ahead, refusal, finished, leftover, adopted, onError = that of its prefix when it was sent }. job.key is the caller's (lane.key is the name of the lane).
 lib.unanswered = lib.unanswered or {} -- job -> true: a message with no lane whose answer has not come yet
 -- What is leaving. The client counts the messages of each prefix, and outside instances not the whispers: a feed for each.
 -- name -> { name, prefix, out = pieces ChatThrottleLib holds, held = { [job of theirs] = true }, prio = their priority,
@@ -85,11 +87,20 @@ local function isSecret(value)
 	return false
 end
 
--- The message handler of `fn` and `done`. Each error goes to the game: with no onError here, nobody else would hear it.
+-- The message handler of `fn` and `done`. Each error goes to the game: v0.1.0 did so, and an addon may listen there.
 local function tell(err) geterrorhandler()(err) end
 local function raise(err)
 	pcall(tell, err)      -- a handler that raises would be called again, for its own error
 	return err
+end
+
+-- The same with the onError of an addon, which comes first. What it raises is nobody's: the first error is the one to tell.
+local function handlerOf(onError, prefix)
+	if not onError then return raise end
+	return function(err)
+		pcall(onError, err, prefix)
+		return raise(err)
+	end
 end
 
 local function newStats()
@@ -115,7 +126,7 @@ function lib:Register(prefix, fn, opts)
 	lib.prefixes[prefix] = {
 		fn = fn, maxBytes = opts.maxBytes or 65536, timeout = opts.timeout or 120, maxStreams = opts.maxStreams or 64,
 		-- careful on purpose: room for the prefix, in case a client counts it in its 255 bytes
-		wireLimit = opts.wireLimit or (255 - #prefix), stats = newStats(),
+		wireLimit = opts.wireLimit or (255 - #prefix), onError = opts.onError, stats = newStats(),
 	}
 	return true
 end
@@ -181,7 +192,7 @@ local function finish(job, result)
 	job.finished = true
 	lib.unanswered[job] = nil
 	count(job.prefix, result == 0 and "sent" or WITHDRAWN[result] or "refused")
-	if type(job.done) == "function" then xpcall(job.done, raise, result) end
+	if type(job.done) == "function" then xpcall(job.done, handlerOf(job.onError, job.prefix), result) end
 	local lane = job.lane
 	if lane and lane.active == job then
 		lane.active = nil
@@ -459,7 +470,7 @@ function lib:Send(prefix, text, dist, target, prio, done, key)
 	if type(text) ~= "string" or type(dist) ~= "string" then error(MAJOR .. ": Send: text and dist must be strings", 2) end
 	if key ~= nil and type(key) ~= "string" then error(MAJOR .. ": Send: the key must be a string or nil", 2) end
 	local job = { prefix = prefix, pieces = lib.Frame(text, reg.wireLimit), dist = dist, target = target,
-		prio = RANK[prio] and prio or "NORMAL", done = done, key = key, answered = 0 }
+		prio = RANK[prio] and prio or "NORMAL", done = done, key = key, answered = 0, onError = reg.onError }
 	local short = #job.pieces == 1
 	local name = prefix .. "\t" .. dist .. "\t" .. lower(tostring(target or ""))
 	local lane = lib.lanes[name]
@@ -527,9 +538,9 @@ local function forgetAceCopy(prefix, key)
 	spool[key] = nil
 end
 
-local function deliver(reg, text, dist, sender)
+local function deliver(prefix, reg, text, dist, sender)
 	reg.stats.received = reg.stats.received + 1
-	xpcall(reg.fn, raise, text, dist, sender)   -- the client's xpcall passes the arguments on
+	xpcall(reg.fn, handlerOf(reg.onError, prefix), text, dist, sender)   -- the client's xpcall passes the arguments on
 end
 
 -- Room for one more message of `prefix`: the one silent for the longest time goes.
@@ -554,8 +565,8 @@ function lib._OnMessage(prefix, message, dist, sender)
 	if not reg or isSecret(message) or isSecret(dist) or isSecret(sender) then return end
 	sender = Ambiguate(sender, "none")
 	local control = byte(message, 1)
-	if not control or control == 0 or control > 9 then return deliver(reg, message, dist, sender) end
-	if control == ESCAPE then return deliver(reg, sub(message, 2), dist, sender) end
+	if not control or control == 0 or control > 9 then return deliver(prefix, reg, message, dist, sender) end
+	if control == ESCAPE then return deliver(prefix, reg, sub(message, 2), dist, sender) end
 	if control > ESCAPE then return end
 
 	local stats, key, piece = reg.stats, prefix .. "\t" .. dist .. "\t" .. sender, sub(message, 2)
@@ -580,7 +591,7 @@ function lib._OnMessage(prefix, message, dist, sender)
 	if piece ~= "" then stream.parts[#stream.parts + 1] = piece end
 	if control == LAST then
 		lib.streams[key] = nil
-		return deliver(reg, concat(stream.parts), dist, sender)
+		return deliver(prefix, reg, concat(stream.parts), dist, sender)
 	end
 end
 

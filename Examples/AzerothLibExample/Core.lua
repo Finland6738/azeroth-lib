@@ -21,27 +21,15 @@ function ns.hide(name) others[name] = true end
 
 -- Asked each time a report is made: a name that comes late is hidden too.
 local function names()
-	local list = {}
-	local function add(name) list[#list + 1] = name end      -- adding nil adds nothing
-	add((Client.Name()))
-	add((Client.Surname()))
-	local realm, written = Client.Realm()
-	if realm then add(realm) add(written) end
-	add((Safe.Get("GetRealmName")))                          -- the realm with its spaces
-	local guild, _, guildRealm = Client.Guild()
-	if guild then add(guild) add(guildRealm) end
-	-- Client says "wait" for a part of the name until the login is over: the plain answer of the client too
-	local first, second = Safe.Get("UnitName", "player")
-	add(first)
-	add(second)
-	for name in pairs(others) do add(name) end
+	local list = Client.Names()      -- your own, of your realm and of your guild
+	for name in pairs(others) do list[#list + 1] = name end
 	return list
 end
 
 ns.report = LibStub("AzerothLib-Report-1.0"):New(addonName, { version = ns.VERSION, names = names })
 
--- Bus and Timers call it while the stack is still there; Jobs gives the stack of the job.
-local function onError(err, _, stack) ns.report:Error(err, stack or debugstack and debugstack()) end
+-- Bus, Timers and Comm call it while the stack is still there; Jobs gives the stack of the job.
+function ns.onError(err, _, stack) ns.report:Error(err, stack or debugstack and debugstack()) end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- The bus, the timers and the jobs of this addon: their errors go to the report
@@ -64,9 +52,9 @@ local EVENTS = {
 	COMMAND = true,      -- what was typed after /azexample
 }
 
-ns.bus = LibStub("AzerothLib-Bus-1.0"):New(addonName, { onError = onError, events = EVENTS })
-ns.timers = LibStub("AzerothLib-Timers-1.0"):New(addonName, { onError = onError, maxFailures = 3 })
-ns.jobs = LibStub("AzerothLib-Jobs-1.0"):New(addonName, { onError = onError })
+ns.bus = LibStub("AzerothLib-Bus-1.0"):New(addonName, { onError = ns.onError, events = EVENTS })
+ns.timers = LibStub("AzerothLib-Timers-1.0"):New(addonName, { onError = ns.onError, maxFailures = 3 })
+ns.jobs = LibStub("AzerothLib-Jobs-1.0"):New(addonName, { onError = ns.onError })
 
 ns.report:Add("Events", function() return ns.bus:DebugLines() end)
 ns.report:Add("Timers", function() return ns.timers:DebugLines() end)

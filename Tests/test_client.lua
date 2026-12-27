@@ -56,6 +56,10 @@ local function all(...)
 	return table.concat(out, ", ")
 end
 
+local function lacks(text, part, note)
+	if text:find(part, 1, true) then error((note or "") .. " should not be there: " .. part .. " in " .. text, 2) end
+end
+
 -- A listener that writes what it hears
 local function hearing(C)
 	local log = {}
@@ -321,6 +325,86 @@ it("a function that is missing, raises or gives a secret or odd value is no answ
 	foreverGame()
 	env().GetRealmName, env().GetNormalizedRealmName = nil, nil
 	eq(all(newClient().PlayerKey()), "nil, wait")
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Names
+---------------------------------------------------------------------------------------------------------------------
+local function listed(C)
+	local list = C.Names()
+	table.sort(list)
+	return table.concat(list, ", ")
+end
+
+it("Names: every form of every name, once, with realms and without", function()
+	local g = realmGame()
+	g.guildRealm = "Kar'TolPeak"
+	local C = newClient()
+	eq(listed(C), "Anna, Kar'TolPeak, KarTolPeak, Storm Hill, StormHill, The Lamps")
+	g.guild, g.guildRealm = nil, nil
+	eq(listed(C), "Anna, Storm Hill, StormHill")
+	LibStub.libs, LibStub.minors = {}, {}
+	g = foreverGame()
+	C = newClient()
+	eq(listed(C), "Anna, Bell, The Lamps")
+	g.guild, g.inGuild, g.community = nil, true, "The Lamps"
+	eq(listed(C), "Anna, Bell, The Lamps", "from the community")
+	env().UnitName = function() return "Anna Bell" end      -- both in one text: the parts too
+	eq(listed(C), "Anna, Anna Bell, Bell, The Lamps")
+	LibStub.libs, LibStub.minors = {}, {}
+	C = newClient(true)
+	eq(all(C.Surname()), "nil, wait")
+	eq(listed(C), "Anna, Anna Bell, Bell, The Lamps", "before the login is over")
+end)
+
+it("Names: also what is still \"wait\", and not the text for a unit that is not loaded", function()
+	local g = foreverGame()
+	env().UnitName = function() return "Anna", "Bell" end
+	env().UnitFullName = nil
+	local C = newClient(true)
+	eq(all(C.Surname()), "nil, wait")
+	eq(all(C.Guild()), "nil, wait")
+	eq(listed(C), "Anna, Bell, The Lamps")
+	LibStub.libs, LibStub.minors = {}, {}
+	g = realmGame()
+	g.normalized = nil
+	C = newClient(true)
+	eq(all(C.Realm()), "nil, wait")
+	eq(listed(C), "Anna, Storm Hill, The Lamps")
+	g.name = "Unknown Entity"
+	g.realm, g.guild = "", nil
+	eq(listed(C), "")
+end)
+
+it("Names: the spelling of the realm is there while the client is silent", function()
+	local g = realmGame()
+	local C = newClient()
+	g.normalized, g.realm, g.guild = nil, nil, nil
+	eq(listed(C), "Anna, StormHill")
+end)
+
+it("Names: a new list each time, and an error of the client is no name", function()
+	realmGame()
+	local C = newClient()
+	local list = C.Names()
+	list[#list + 1] = "Zoe"
+	eq(C.Names() == list, false)
+	eq(listed(C), "Anna, Storm Hill, StormHill, The Lamps")
+	for _, name in ipairs({ "UnitName", "UnitFullName", "GetRealmName", "GetNormalizedRealmName", "GetGuildInfo", "IsInGuild" }) do
+		local real = env()[name]
+		env()[name] = function() error("Zoe refused", 0) end
+		lacks(listed(C), "refused", name)
+		env()[name] = real
+	end
+end)
+
+it("Names: given to Report as it is, no form of a name is left", function()
+	realmGame().guildRealm = "Kar'TolPeak"
+	local C = newClient()
+	load("AzerothLib-Report-1.0/AzerothLib-Report-1.0.lua")
+	local report = LibStub("AzerothLib-Report-1.0"):New("T", { names = C.Names })
+	local clean = report:Clean("Anna-StormHill of The Lamps from Storm Hill, on Kar'TolPeak and KarTolPeak"):lower()
+	for _, name in ipairs({ "anna", "storm", "hill", "lamps", "kar", "tol", "peak" }) do lacks(clean, name) end
 end)
 
 ---------------------------------------------------------------------------------------------------------------------

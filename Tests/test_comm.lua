@@ -1192,3 +1192,106 @@ it("an error in the middle of a lane blocks it only until the next look", functi
 	eq(T.results.c and T.results.c.result, 0)
 	eq(next(T.Comm.lanes), nil)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- onError
+---------------------------------------------------------------------------------------------------------------------
+-- Takes what reached the game's handler, so that the test does not fail for it
+local function told()
+	local list = Client.errors
+	Client.errors = {}
+	return table.concat(list, ", ")
+end
+
+it("onError: an error of the callback, with the prefix, first here and then to the game, each time", function()
+	load(FILE)
+	local Comm, order = LibStub("AzerothLib-Comm-1.0"), {}
+	getfenv(LibStub.GetLibrary).geterrorhandler = function() return function(err) order[#order + 1] = "game " .. err end end
+	local function fn(text) error("boom " .. #text, 0) end
+	eq(Comm:Register(P, fn, { onError = function(err, prefix) order[#order + 1] = prefix .. " " .. err end }), true)
+	Client.hear(P, "x", "GUILD", "Ann")
+	Client.hear(P, "x", "GUILD", "Ann")
+	Client.hear(P, "\004\001x", "GUILD", "Ann")
+	for _, piece in ipairs(Comm.Frame(long("a"), 249)) do Client.hear(P, piece, "GUILD", "Ann") end
+	eq(table.concat(order, ", "), "AzTest boom 1, game boom 1, AzTest boom 1, game boom 1, AzTest boom 2, game boom 2, AzTest boom 3000, game boom 3000")
+	eq(Comm:Stats(P).received, 4)
+end)
+
+it("onError: an error of `done`, whatever the result, and the messages after it leave", function()
+	local heard = {}
+	local Comm, got = newComm({ onError = function(err, prefix) heard[#heard + 1] = prefix .. " " .. err end })
+	local function done(result) error("done " .. tostring(result), 0) end
+	Comm:Send(P, "short", "GUILD", nil, "NORMAL", done)
+	Comm:Send(P, long("a"), "GUILD", nil, "NORMAL", done)
+	Comm:Send(P, long("b"), "GUILD", nil, "NORMAL", done, "k")
+	Comm:Send(P, long("c"), "GUILD", nil, "NORMAL", done, "k")
+	Comm:Cancel(Comm:Send(P, long("d"), "GUILD", nil, "NORMAL", done))
+	Client.advance(60)
+	eq(table.concat(heard, ", "), "AzTest done replaced, AzTest done cancelled, AzTest done 0, AzTest done 0, AzTest done 0")
+	eq(told(), "done replaced, done cancelled, done 0, done 0, done 0")
+	eq(texts(got), "s5 a3000 c3000")
+	eq(next(Comm.lanes), nil)
+end)
+
+for name, onError in pairs({ none = false, raises = function() error("the hook", 0) end, ["a number"] = 5, ["a text"] = "print" }) do
+	it("onError: the game hears each error, once and as it is, with this one: " .. name, function()
+		load(FILE)
+		local Comm, runs = LibStub("AzerothLib-Comm-1.0"), 0
+		Client.advance(5)      -- ChatThrottleLib sends little at its start
+		Comm:Register(P, function() runs = runs + 1 error("boom", 0) end, { onError = onError or nil })
+		Client.hear(P, "x", "GUILD", "Ann")
+		Client.hear(P, "x", "GUILD", "Ann")
+		eq(told(), "boom, boom")
+		eq(runs, 2)
+		Comm:Send(P, "x", "GUILD", nil, "NORMAL", function() error("done", 0) end)
+		Client.advance(5)
+		eq(told(), "done, boom", "what was sent, and its echo")
+	end)
+end
+
+it("onError: the stack is still there, and each prefix has its own", function()
+	load(FILE)
+	local Comm, stack, second = LibStub("AzerothLib-Comm-1.0"), nil, 0
+	local function thisOneRaises() error("boom", 0) end
+	Comm:Register(P, function() thisOneRaises() end, { onError = function() stack = debug.traceback() end })
+	Comm:Register("Other", function() end, { onError = function() second = second + 1 end })
+	Client.hear(P, "x", "GUILD", "Ann")
+	eq(stack:find("thisOneRaises", 1, true) ~= nil, true, stack)
+	eq(second, 0)
+	told()
+end)
+
+it("onError: it stays with a message sent before Unregister, also when another addon takes the prefix", function()
+	local mine, theirs = 0, 0
+	local Comm = newComm({ onError = function() mine = mine + 1 end })
+	Comm:Send(P, long("a"), "GUILD", nil, "NORMAL", function() error("done", 0) end)
+	Comm:Unregister(P)
+	Comm:Register(P, function() end, { onError = function() theirs = theirs + 1 end })
+	Client.advance(30)
+	eq(mine .. " " .. theirs, "1 0")
+	eq(told(), "done")
+end)
+
+it("onError: it may send, cancel and unregister", function()
+	load(FILE)
+	local Comm, results = LibStub("AzerothLib-Comm-1.0"), {}
+	Comm:Register(P, function() error("boom", 0) end, { onError = function()
+		Comm:Send(P, long("a"), "WHISPER", "Zoe", "NORMAL", function(result) results[#results + 1] = result end)
+		Comm:Unregister(P)
+	end })
+	Client.hear(P, "x", "GUILD", "Ann")
+	Client.advance(30)
+	eq(told(), "boom")
+	eq(table.concat(results, " "), "0")
+end)
+
+it("onError: a newer copy goes on with those that are registered and with the messages that leave", function()
+	local heard = {}
+	local Comm = newComm({ onError = function(err) heard[#heard + 1] = err end })
+	Comm:Send(P, long("a"), "GUILD", nil, "NORMAL", function() error("done", 0) end)
+	load(FILE, 99)
+	Client.advance(30)
+	Comm:Unregister(P)
+	eq(table.concat(heard, " "), "done")
+	eq(told(), "done")
+end)

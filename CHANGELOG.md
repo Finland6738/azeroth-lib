@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+The last small gaps, found while the example addon was written ([ADR 0009](docs/adr/0009-what-the-addons-need-before-the-names-are-kept.md#added-at-the-gate-m63)). Not checked in the game yet.
+
+- AzerothLib-Client-1.0 (`MINOR` 2): `Names` gives every name of the player, the realm and the guild in one new list, also what the other functions still call `"wait"`. `names = Client.Names` is
+  enough for a report, where each addon copied about twenty lines; those of the manual left a surname in a report while the realm could not be read.
+- AzerothLib-Comm-1.0 (`MINOR` 3): the option `onError` of `Register` gets the errors of the callback, and of the `done` of the messages of that prefix. They still go to the game's error handler each
+  time; without the option nothing changes.
+- The manual says what a listener of *Client* may not hear about a surname that comes late, and that `Fill` of *Store* does not look under keys such as dates.
+
 A complete example addon, in `Examples/AzerothLibExample` (M6.2). Not checked in the game yet.
 
 - A diary of the character, day by day, that uses all eight modules and tells the guild its version; `/azexample`. It is not part of the package.

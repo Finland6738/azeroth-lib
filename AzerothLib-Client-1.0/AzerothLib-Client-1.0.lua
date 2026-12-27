@@ -12,6 +12,8 @@
 --                               "name only": a surname may still come
 --   Client.GuildKey()           "Realm/Guild", or "/Guild" on a client without realms
 --       each of them, when there is no answer: nil, then "none" (the client has none) or "wait" (it has not said yet)
+--   Client.Names()              a new list of every name the client gives of the player: first name, surname, realm and guild in each
+--                               form, also what is still "wait" above. For the option `names` of AzerothLib-Report-1.0
 --   Client.SavedKey(saved, key, ...)   the first of the older keys (...) that has data in `saved`, else `key`
 --   Client.IsPlayer(sender)     true, false, or nil when it cannot be sure
 --   Client.Restricted(kind)     true, false, or nil when the client cannot say. kind: "combat", "chat", or "addon." and a
@@ -226,6 +228,46 @@ function lib.GuildKey()
 	local name, realm = lib.Guild()
 	if not name then return nil, realm end
 	return (realm or "") .. "/" .. name
+end
+
+-- To hide them, not to know who somebody is: so here a doubt adds a name, where the functions above say "wait".
+function lib.Names()
+	local list, there, unknown = {}, {}, text(UNKNOWNOBJECT)
+	local function add(value)
+		local name = text(value)
+		if name and name ~= unknown and not there[name] then
+			there[name] = true
+			list[#list + 1] = name
+		end
+	end
+	local function addAll(ok, first, second)
+		if not ok then return end
+		add(first)
+		add(second)
+	end
+	add((lib.Name()))
+	add((lib.Surname()))
+	local realm, written = lib.Realm()
+	addAll(realm, realm, written)
+	local guild, guildRealm, guildWritten = lib.Guild()
+	addAll(guild, guild, guildRealm)
+	addAll(guild, guildWritten)
+	-- as the client says them, also before the login is over
+	local function addPlayer(ok, name, second)
+		addAll(ok, name, second)
+		-- both names in one text: the surname alone too, which Surname tells only after the login
+		name = text(name)
+		if ok and name and name ~= unknown then addAll(true, name:match("^(%S+)%s+(.+)$")) end
+	end
+	addPlayer(call(UnitName, "player"))
+	addPlayer(call(UnitFullName, "player"))
+	addAll(call(GetRealmName))
+	addAll(call(GetNormalizedRealmName))
+	add(lib.spelling)
+	local ok, name, _, _, realmOfGuild = call(GetGuildInfo, "player")
+	addAll(ok, name, realmOfGuild)
+	add(communityName())
+	return list
 end
 
 local function hasData(saved, key)

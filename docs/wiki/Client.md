@@ -29,13 +29,14 @@ Call them with a **dot**: there is no object to make. **No function raises**, wh
 | `Client.Identity()` | the first name, the surname, and the two results of `Realm`, [all of one moment](#the-parts-of-the-name); or `nil, "wait"` |
 | `Client.PlayerKey()` | [the key](#keys) of the character; then `"name only"` when it holds neither a realm nor a surname |
 | `Client.GuildKey()` | [the key](#keys) of the guild |
+| `Client.Names()` | a new list of every name the client gives of the player, [to hide them](#names-to-hide) |
 | `Client.SavedKey(saved, key, ...)` | the first of the older keys (`...`) with data in `saved`, else `key`: see [below](#if-your-addon-already-has-keys) |
 | `Client.IsPlayer(sender)` | `true`, `false`, or `nil` when it cannot be sure |
 | `Client.Restricted(kind)` | `true`, `false`, or `nil` when the client cannot say |
 | `Client.Listen(fn [, now])` | `true`, or `false` when `fn` is no function; `fn(what, value, why)` then runs at each [change](#changes). With `now` `true` it is also told at once everything as it is |
 | `Client.Unlisten(fn)` | `true` when it was listening |
 
-When there is no answer, the first seven give `nil` and one of two words:
+When there is no answer, all those before `Names` give `nil` and one of two words:
 
 - `"none"`: the client said that there is none, such as a player without a guild;
 - `"wait"`: the client has not said it yet, or not in a way that can be read.
@@ -98,6 +99,20 @@ print(myKey())
 
 With realms the surname is `nil`; without them the realm is.
 
+## Names to hide
+
+`Client.Names()` gives the first name, the surname, the realm and the guild, with the realm of the guild, each in every form the client writes. It is made for the
+option `names` of [[Report|Report#names]], which takes the function itself:
+
+```lua
+local Client = LibStub("AzerothLib-Client-1.0")
+local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon", { names = Client.Names })
+```
+
+- It also holds what the others still call `"wait"`: to hide a name a doubtful one is good enough. **Do not make a key from it**, and do not count on its order.
+- A name that is not known is not there; the list may be empty. No name is there twice.
+- The list is new each time and yours to change: [add the names your addon knows](https://github.com/Finland6738/azeroth-lib/wiki/Report#names), such as your other characters.
+
 ## Is this sender the player?
 
 `Client.IsPlayer(sender)` takes the sender of an addon message or of a chat message.
@@ -146,6 +161,8 @@ end)
   later while it is not `false`, as [the example addon](https://github.com/Finland6738/azeroth-lib/blob/main/Examples/AzerothLibExample/Guild.lua) does.
 - **`Client.Listen(fn, true)` first tells `fn` everything as it is**, before it returns, so that you write one function and not two. Calling it again for
   the same `fn` tells everything again.
+- **A surname that comes late may not be told either**, when the key was the name alone: nothing looks again for it without an event. Ask `PlayerKey()` again after some seconds
+  before you save under such a key.
 - `why` is also `"name only"`, with a key that is [the name alone](#keys).
 - An error in a listener stops nobody. Each distinct text goes once to the game's error handler, and at most fifty of one listener.
 - With [[Bus|Bus]], pass them on: `Client.Listen(function(...) bus:Emit("CLIENT_CHANGED", ...) end)`.
@@ -160,7 +177,7 @@ From `v0.2.0`, in the sense of [[Versions and Compatibility|Versions-and-Compati
 
 | | |
 |---|---|
-| Functions | `Name`, `Surname`, `Realm`, `Guild`, `Identity`, `PlayerKey`, `GuildKey`, `SavedKey`, `IsPlayer`, `Restricted`, `Listen`, `Unlisten`, with their arguments and what they return |
+| Functions | `Name`, `Surname`, `Realm`, `Guild`, `Identity`, `PlayerKey`, `GuildKey`, `Names`, `SavedKey`, `IsPlayer`, `Restricted`, `Listen`, `Unlisten`, with their arguments and what they return |
 | Fixed words | `"none"`, `"wait"`, `"name only"`; `"player"`, `"guild"`, `"combat"`, `"chat"`, and `"addon."` with a name of the client |
 | What you save | the form of the two keys: the same character and the same guild have the same key in every version |
 | Not promised | every field of the library; the order of the changes told together; how often the module looks |
@@ -209,7 +226,8 @@ Seen on WoW Forever with one client and one character, outside instances (2026-1
 The rest relies on the client's documentation, on the wiki and on what the owner's addons saw. Not checked:
 
 - a client with realms: every rule for it, and that `GetNormalizedRealmName` is silent before the login and during a loading screen, as the wiki says;
-- `Identity`, `Listen(fn, true)` and `"name only"`, which are newer than that check;
+- `Identity`, `Names`, `Listen(fn, true)` and `"name only"`, which are newer than that check;
+- a client with neither realms nor `UnitFullName`: `PlayerKey` would say `"wait"` for ever. None is known;
 - that a realm or a surname never comes after `PLAYER_ENTERING_WORLD`. If one did, the key would change, and your listener would hear it;
 - in which form the sender of a message comes inside a group or an instance;
 - the restrictions other than combat;

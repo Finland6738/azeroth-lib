@@ -723,11 +723,28 @@ it("m2: a client that answers late, raises and puts names in its errors is told 
 	has(line(report, "Safe.IsSecret"), "[not run]")
 	has(line(report, "GetRealmName: "), "raised:")
 	has(line(report, "names after PLAYER_ENTERING_WORLD"), "nothing came or changed")
-	-- with a realm it cannot read, Client does not say the surname: the check finds it left, and says which kind only
+	-- with a realm it cannot read, Client does not say the surname; its Names gives it all the same, to be hidden
+	has(line(report, "the names given as the manual says"),
+		"[passed] module: the names given as the manual says are in no report made in the game: none left, of: name, surname or realm of UnitFullName")
+	lacks(report, "[failed] module")
+	command(C, "m2 text")
+	lacks(Client.box.text, "Quillmane")
+end)
+
+it("m2: a name that is left in a report is found, and the line says which kind only", function()
+	local C = client()
+	install(C, "Zorvah", modern, function(path, source)
+		if not path:find("AzerothLib-Client-1.0.lua", 1, true) then return source end
+		local out, n = source:gsub("addPlayer%(call%(Unit%a+, \"player\"%)%)", "")
+		eq(n, 2)
+		return (out:gsub("add%(%(lib%.Surname%(%)%)%)", ""))
+	end)
+	enterWorld(C, true)
+	local report = m2(C)
+	noneOf(report)
 	has(line(report, "the names given as the manual says"),
 		"[failed] module: the names given as the manual says are in no report made in the game: left in the report: "
-		.. "surname or realm of UnitFullName")
-	has(report, "1 failed, ")
+		.. "second name of UnitName")
 	local failed = 0
 	for _ in report:gmatch("\n%[failed%] module") do failed = failed + 1 end
 	eq(failed, 1)

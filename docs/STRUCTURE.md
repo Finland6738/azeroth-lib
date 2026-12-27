@@ -103,7 +103,7 @@ each page of the [manual](wiki/Home.md). *Bus*, *Comm* and *Timers* were release
 
 | What | Where | Why |
 |---|---|---|
-| An error of a callback goes to the game's handler **each time**, with no list and no `onError` | *Comm* | released: an addon that listens to the game's handler would lose errors. They come with a message, not at each frame. *Client*, which looks each second, sends each text once |
+| An error of a callback goes to the game's handler **each time**, with no list, no `cleanError` and no `quietErrors` | *Comm* | released: an addon that listens to the game's handler would lose errors. `onError`, added at the gate M6.3, comes before it and takes nothing away. They come with a message, not at each frame. *Client*, which looks each second, sends each text once |
 | Called with a colon, though there is one for all | *Comm* | released. *Safe* and *Client* have a dot because their functions are kept in locals |
 | A handle has no methods, and is given to `Comm:Cancel` | *Comm* | released; `Cancel` there may answer "too late", so it is a question to the module |
 | `Stats` and not `DebugLines` | *Comm* | numbers for an addon to read, not lines for a person |

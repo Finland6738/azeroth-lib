@@ -308,3 +308,25 @@ for _, size in ipairs({ 5, 600 }) do
 		eq(n < 5000, true, n)
 	end)
 end
+
+it("Comm: `onError` given to the copy of v0.1.0 is ignored, and given to that of today it works, whichever came first", function()
+	local Comm, renew = old("Comm")
+	local heard = {}
+	local opts = { onError = function(err, prefix) heard[#heard + 1] = prefix .. " " .. err end }
+	local function boom() error("boom", 0) end
+	Comm:Register("AzOld", boom, opts)
+	Comm:Send("AzOld", ("x"):rep(2000), "GUILD", nil, "NORMAL", boom)      -- sent by the old copy, ended by the new one
+	Client.hear("AzOld", "x", "GUILD", "Ann")
+	renew()
+	Comm:Register("AzNew", boom, opts)
+	Client.hear("AzOld", "x", "GUILD", "Ann")
+	Client.hear("AzNew", "x", "GUILD", "Ann")
+	load("v0.1.0/" .. path("Comm"))      -- an older file after it changes nothing
+	Client.hear("AzNew", "x", "GUILD", "Ann")
+	Comm:Unregister("AzOld")
+	Comm:Send("AzNew", "x", "GUILD", nil, "NORMAL", boom)
+	Client.advance(20)
+	eq(table.concat(heard, ", "), "AzNew boom, AzNew boom, AzNew boom, AzNew boom")      -- the last two: what was sent, and its echo
+	eq(table.concat(Client.errors, " "), "boom boom boom boom boom boom boom", "the game hears each of them, those of the old copy too")
+	Client.errors = {}
+end)

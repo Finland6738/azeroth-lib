@@ -105,6 +105,22 @@ ever, as promised in `v0.1.0`.
 - What an event said counts for one second, as before. With a clock the module compares the time; without one it keeps the word only when a listener is
   there, whose timer ends it.
 
+### Added at the gate (M6.3)
+
+Writing the [example addon](../wiki/Example-Addon.md) showed two things that every addon would have to write or do without.
+
+- **`Client.Names()`**: a new list of every name the client gives of the player, for the option `names` of *Report*. About twenty lines that each addon copied, and could copy wrongly: a
+  form left out is a name in public. It is a function of the facade, because only *Client* knows how each part may be missing, late or secret; *Report* still knows no other module
+  and takes any function. It takes no argument: an addon adds its names to the list, which is its own, and there is no second way to give a list or a set. It holds also what *Client* calls `"wait"`:
+  a key must be sure, a name to hide need not. The text for a unit that is not loaded yet is left out.
+- **`onError` of `Comm:Register`**, `onError(err, prefix)`, as in *Bus* and *Timers*: before the game's handler, while the stack is there, protected. It takes nothing away: the error still goes
+  to the game each time, so who uses *Comm* of `v0.1.0` sees the same. It is kept with the prefix and with each message sent, so a `done` that comes after `Unregister` has it.
+  A message sent, or a prefix registered, by the copy of `v0.1.0` has none, and nothing else changes for it.
+
+**Looked at and left:** `maxBytes` and a message of one piece (released: such messages arrive today, and 255 bytes are no danger); a chat that opens, or a surname that comes, without an
+event (a look each second for ever, for a character that may have none); `Fill` and keys such as dates (a default has a known key); one key for all the functions of *Timers* (released, and in the manual);
+a client with neither realms nor `UnitFullName` (none is known, and "it has not said" is true). The manual says each of them.
+
 ### A newer copy over `v0.1.0`
 
 All five `MINOR` rise: *Bus* 3, *Timers* 3, *Safe* 2, *Client* 2, *Report* 2. `Tests/test_upgrade.lua` loads the files of the tag `v0.1.0`, uses them, and loads those

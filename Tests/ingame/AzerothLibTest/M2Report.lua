@@ -151,20 +151,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The names: given to the module as docs/wiki/Report.md says, then searched in the report it made
 ---------------------------------------------------------------------------------------------------------------------
-local function names()
-	local Client = lib("Client")
-	local out = {}
-	local function add(name) out[#out + 1] = name end
-	add((Client.Name()))
-	add((Client.Surname()))
-	local realm, written = Client.Realm()
-	if realm then add(realm) add(written) end
-	local ok, spaced = pcall(GetRealmName)
-	if ok then add(spaced) end
-	local guild, _, guildRealm = Client.Guild()
-	if guild then add(guild) add(guildRealm) end
-	return out
-end
+local function names() return lib("Client").Names() end
 
 -- { kind, text }: the pieces the client itself gives, read here and not from the module Client
 local function pieces()

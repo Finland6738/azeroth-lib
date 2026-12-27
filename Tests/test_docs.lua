@@ -76,7 +76,7 @@ it("the names of the Report manual hide a realm however it is written", function
 	for _, page in ipairs({ "docs/wiki/Getting-Started.md", "docs/wiki/Report.md" }) do
 		local code
 		for _, example in ipairs(examples(page)) do
-			if example:find("function names()", 1, true) then code = example end
+			if example:find("function names()", 1, true) or (not code and example:find("names = Client.Names", 1, true)) then code = example end
 		end
 		eq(code ~= nil, true, page .. " gives a names function")
 		local chunk = setfenv(assert(loadstring(code .. "\nreturn report", "@" .. page)), E)
