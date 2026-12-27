@@ -2,10 +2,10 @@
 
 ## Unreleased
 
-The modules as described below were checked in the game on 2026-12-27 on WoW Forever, with one client and one character ([results](docs/checklists/M6.md#results-of-2026-12-27)), except the first correction, which came
-after. The code of the pages *Send queue* and *Languages* was not run there as it is.
+The modules as described below were checked in the game on 2026-12-27 on WoW Forever, with one client and one character ([results](docs/checklists/M6.md#results-of-2026-12-27)), with 42 minutes of play and one
+correction seen in a second play. The code of the pages *Send queue* and *Languages* was not run there as it is.
 
-One defect of *Client*, found by the session in the game (2026-12-27) and corrected. The correction is not checked in the game yet.
+One defect of *Client*, found by the session in the game (2026-12-27) and corrected. The correction was seen in the game the same day.
 
 - AzerothLib-Client-1.0: **fixed**, at a loading screen the client says for an instant that there is no guild, and `Guild`, `GuildKey` and `Listen` said `"none"` to a player who is in one. They say `"wait"` now,
   and a listener that knows the guild is told nothing. A player who had a guild and really leaves it is told `"none"` about two seconds later ([ADR 0007](docs/adr/0007-who-the-player-is-and-what-is-restricted.md), point 13).

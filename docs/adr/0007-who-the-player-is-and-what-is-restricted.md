@@ -212,7 +212,7 @@ in the game, "M2.5" (2026-12-27, WoW Forever 1.60.1, build 71619, one client, on
     | to a player who had one | `"wait"`, until it was said at **three moments** 0.8 s apart at least; then `"none"` |
     | then "a guild", with no name yet | `"wait"`, as before this point; a listener keeps the key it knows until a name comes |
 
-    - The game did not record whether `PLAYER_LEAVING_WORLD` comes, nor whether before that moment, so the second rule does not count on it. With a listener the
+    - When this was written the game had not recorded whether `PLAYER_LEAVING_WORLD` comes, nor whether before that moment, so the second rule does not count on it. ([It comes](#in-the-game-2026-12-27-the-session-of-m63), at that moment.) With a listener the
       module looks each second meanwhile, and a real leaving is told after about two. Moments and not seconds: in a loading screen little is asked, so a long one is not believed.
     - **A listener that knows the guild is told nothing meanwhile**, not even `"wait"`: nothing changed that it could use, and a key that goes
       and comes back would be a change for the addon. A listener added meanwhile is told `"wait"`, then the key. The functions answer `"wait"`.
@@ -332,6 +332,8 @@ Every check of *Client* passed on WoW Forever, with one client and one character
 
 WoW Forever, one client, one character in a guild, one party dungeon. Every check of *Client* passed, inside the dungeon too.
 
-- **The one defect:** a "no guild" for a moment while the world was left ([point 13](#a-no-guild-that-is-not-believed)). Its correction is not seen in the game yet.
+- **The one defect:** a "no guild" for a moment while the world was left ([point 13](#a-no-guild-that-is-not-believed)). Its correction was seen in the game the same day, at two loading screens, one of them into a dungeon.
+  There `LOADING_SCREEN_ENABLED` came first, with the guild still said; 1.4 s later `PLAYER_LEAVING_WORLD`, and with it `IsInGuild` was `false` and `GetGuildInfo` gave no name. The guild was back with a
+  `PLAYER_GUILD_UPDATE` 1 s after that, just before `PLAYER_ENTERING_WORLD`. Frames were drawn and a timer ran meanwhile. The listener was told nothing.
 - **In the dungeon:** the player's key stayed; the sender of one's own guild message had the same form as outside; `Restricted("combat")` followed every
   fight; `"addon.Map"` was on. `"chat"` and `"addon.Chat"` never differed, as neither was ever restricted: question 6 stays open, and so do a boss, a raid and a battleground.

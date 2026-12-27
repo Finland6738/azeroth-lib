@@ -19,7 +19,7 @@ and does not replace it.
 > [!IMPORTANT]
 > **Version `v0.1.0`, checked in the game only in part.** The modules pass their offline tests on a simulated client, with the real
 > ChatThrottleLib and AceComm-3.0, and their checks on WoW Forever 1.60.1 with one client and one character. The modules as they are on `main` were checked there too, on 2026-12-27,
-> with one dungeon; one correction of *Client* made after it is not. Not checked: another
+> with dungeons. Not checked: another
 > client receiving the messages, group and raid, encounters, PvP, chat lockdown, clients with realms, retail and Classic.
 > The names of *Bus*, *Comm* and *Timers* are kept from this version on; those of *Safe*, *Client* and *Report* only from `v0.2.0`.
 

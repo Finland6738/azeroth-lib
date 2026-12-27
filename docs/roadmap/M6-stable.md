@@ -5,8 +5,8 @@
 **Exit criterion:** every module was checked in the game on every client the manual names as supported, and used by at
 least one released addon.
 
-*State (2026-12-27): M6.1 and M6.2 are done, and the session of M6.3 passed: 51 of 51, with one defect found and corrected. Left: one short play with the corrected copy
-([one page](../checklists/M6.md)), and the release. The addons do not wait for the kit: the two have their own versions.*
+*State (2026-12-27): M6.1 and M6.2 are done, and the session of M6.3 passed: 51 of 51, with one defect found, corrected and seen
+correct in the game ([one page](../checklists/M6.md)). Left of the gate: the release. The addons do not wait for the kit: the two have their own versions.*
 
 ### M6.1 — Review of the public functions
 - Branch: `step/m6-1-review`
@@ -39,9 +39,10 @@ least one released addon.
     [0013](../adr/0013-no-codec-and-a-page-on-texts-of-other-players.md), [0014](../adr/0014-no-module-for-languages-letters-and-hashes.md)).
   - [x] All the tests pass, with each older released copy of a module loaded before the new one, and after it.
   - [x] Every check of the test addon passed in the game on WoW Forever with the version to be used, all modules in one session. *Proof: `51 passed, 0 failed, 0 not run`,
-    on 2026-12-27. The correction of *Client* came after; it has the box below.*
-  - [ ] The example addon (M6.2) stayed on during normal play, a dungeon included if one happens, with no error in its report. *A dungeon and no error; 24 of the 30 minutes.*
-  - [ ] No known defect of a module is open, or it is written with what it can cause. *One was found, the guild at a loading screen: corrected, and the correction is not seen in the game yet.*
+    on 2026-12-27. The correction of *Client* came after; it has its box below.*
+  - [x] The example addon (M6.2) stayed on during normal play, a dungeon included if one happens, with no error in its report. *Proof: 42 minutes, dungeons included, seven reports with `Errors: none`; and
+    [the frames measured](../checklists/M6.md#the-frames-measured).*
+  - [x] No known defect of a module is open, or it is written with what it can cause. *One was found, the guild at a loading screen: corrected, and the correction was seen in the game at two loading screens.*
   - [x] What is **not** proved is [listed in plain words](../checklists/M6.md#what-stays-not-proved): another player receiving messages, group and raid, clients with realms, retail and
     Classic, unless they were checked by then.
   - [ ] The version is released, with the owner's yes to the tag.

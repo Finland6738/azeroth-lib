@@ -31,8 +31,8 @@ This page is the short version and the rules every step follows. **The developme
   page of the manual.
 - **Everything planned before the gate is built.** The last small gaps are closed: `Client.Names`, and `onError` in *Comm* ([ADR 0009](docs/adr/0009-what-the-addons-need-before-the-names-are-kept.md#added-at-the-gate-m63)).
 - **The owner's session in the game** (M6.3, 2026-12-27, WoW Forever, one client and one character): 51 checks passed, 0 failed; one dungeon entered; no error of the library. It showed one
-  defect of *Client* at a loading screen, **corrected since and not yet seen in the game**. The modules above were checked in it.
-- **Next: one short play with the corrected copy** ([one page](docs/checklists/M6.md#what-is-left-one-short-play)); then the release with the owner's yes. What stays unproved is
+  defect of *Client* at a loading screen, corrected, and the correction was seen in the game the same day. The modules above were checked in it.
+- **Next: the release**, with the owner's yes to the tag; then the addons begin ([adoption](docs/roadmap/adoption.md)). What stays unproved is
   [on that page](docs/checklists/M6.md#what-stays-not-proved).
 - **One check in the game, at the end** (the owner's decision, 2026-12-27): what is built after `v0.1.0` is checked in one session, when the
   whole library is written ([M6.3](docs/roadmap/M6-stable.md)). There is no release before it.
