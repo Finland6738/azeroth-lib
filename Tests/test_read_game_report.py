@@ -7,6 +7,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GOOD = "== Module checks: 51 passed, 0 failed, 0 not run =="
+CHECKED = '["loading"] = {\n["screens"] = 2,\n["failed"] = 0,\n["unjudged"] = 0,\n},\n'      # a loading screen was checked
 
 
 def reader():
@@ -20,10 +21,11 @@ def quoted(text):
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
 
 
-def saved(go=GOOD, example="== Errors: none ==", more=""):
+def saved(go=GOOD, example="== Errors: none ==", more="", loading=CHECKED):
     """As the client writes it: with tabs or none, a comma after each value and the number of a list in a remark."""
     return (f'\nAzerothLibTestDB = {{\n["go"] = {{\n["last"] = {{\n["text"] = {quoted(go)},\n["seconds"] = 5,\n}},\n}},\n'
-            f'["example"] = {{\n{{\n["text"] = {quoted(example)},\n}}, -- [1]\n}},\n["play"] = {{\n}},\n{more}}}\nAzerothLibTestAce = nil\n')
+            f'["example"] = {{\n{{\n["text"] = {quoted(example)},\n["seconds"] = 480,\n}}, -- [1]\n{{\n["text"] = {quoted(example)},\n'
+            f'["seconds"] = 790,\n}}, -- [2]\n}},\n["play"] = {{\n}},\n{loading}{more}}}\nAzerothLibTestAce = nil\n')
 
 
 def read(text, *options, account="GRIMWALD", character="Zorvah-Quillmane"):
@@ -68,6 +70,21 @@ def test_what_failed_is_said(ace3):
     assert code == 1 and "2 time(s): x is nil" in out, out
     code, out = read(saved(more='["errors"] = {\n{\n["text"] = "a timer: y",\n},\n},\n'))
     assert code == 1 and "test addon: a timer: y" in out, out
+
+
+def test_the_loading_screen_and_the_time_are_said(ace3):
+    code, out = read(saved())
+    assert code == 0 and "done and passed, 2 loading screen(s)." in out, out
+    assert "was on for 21 minute(s) in all. The page asks for 30: 9 to go." in out, out
+    code, out = read(saved(loading=""))
+    assert code == 1 and "NOT DONE" in out and "did not count" not in out, out
+    code, out = read(saved(loading='["loading"] = {\n["screens"] = 0,\n["unjudged"] = 3,\n},\n'))
+    assert code == 1 and "NOT DONE" in out and "3 loading screen(s) did not count" in out, out
+    code, out = read(saved(loading='["loading"] = {\n["screens"] = 4,\n["failed"] = 1,\n},\n'))
+    assert code == 1 and "done and FAILED. After 1 of 4" in out, out
+    # also the starts whose report is not kept any more
+    code, out = read(saved(more='["played"] = 600,\n'))
+    assert code == 0 and "was on for 31 minute(s) in all. The page asks for 30: reached." in out, out
 
 
 def test_a_check_that_failed_while_playing(ace3):

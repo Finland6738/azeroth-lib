@@ -157,6 +157,48 @@ it("Client: listeners, the login and a fight go on; functions kept in a local ar
 	eq(said(), "combat=false")
 end)
 
+it("Client: over the one of v0.1.0, a loading screen never tells its listeners that the guild is none", function()
+	forever()
+	local C, renew = old("Client")
+	Client.fire("PLAYER_ENTERING_WORLD", true, false)
+	local told = {}
+	C.Listen(function(what, value, why) if what == "guild" then told[#told + 1] = value or why end end)
+	renew()
+	local E = env()
+	Client.fire("PLAYER_LEAVING_WORLD")
+	E.IsInGuild = function() return false end
+	Client.fire("ADDON_RESTRICTION_STATE_CHANGED", 4, 1)
+	eq(select(2, C.GuildKey()), "wait")
+	Client.advance(5)
+	E.IsInGuild = function() return true end
+	Client.fire("PLAYER_GUILD_UPDATE", "player")
+	Client.fire("PLAYER_ENTERING_WORLD", false, false)
+	Client.advance(5)
+	eq(table.concat(told, ", "), "")
+	-- and a guild that is really left is still told
+	E.IsInGuild = function() return false end
+	Client.fire("PLAYER_GUILD_UPDATE", "player")
+	Client.advance(3)
+	eq(table.concat(told, ", "), "none")
+end)
+
+it("Client: loaded over the one of v0.1.0 in the middle of a loading screen, its listeners are not told none", function()
+	forever()
+	local C, renew = old("Client")
+	Client.fire("PLAYER_ENTERING_WORLD", true, false)
+	local told = {}
+	C.Listen(function(what, value, why) if what == "guild" then told[#told + 1] = value or why end end)
+	local E = env()
+	local real = E.IsInGuild
+	E.IsInGuild = function() return false end
+	renew()
+	Client.fire("ADDON_RESTRICTION_STATE_CHANGED", 4, 1)
+	E.IsInGuild = real
+	Client.fire("PLAYER_GUILD_UPDATE", "player")
+	Client.advance(5)
+	eq(table.concat(told, ", "), "")
+end)
+
 it("Client: loaded over one that nobody listens to, in a fight, it does not keep the fight for ever", function()
 	forever()
 	local C, renew = old("Client")

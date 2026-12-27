@@ -39,7 +39,7 @@ Call them with a **dot**: there is no object to make. **No function raises**, wh
 When there is no answer, all those before `Names` give `nil` and one of two words:
 
 - `"none"`: the client said that there is none, such as a player without a guild;
-- `"wait"`: the client has not said it yet, or not in a way that can be read.
+- `"wait"`: the client has not said it yet, not in a way that can be read, or not in a way that is [believed](#at-a-loading-screen).
 
 ## Keys
 
@@ -80,6 +80,21 @@ local Client = LibStub("AzerothLib-Client-1.0")
 local key, why = Client.PlayerKey()
 if key and why ~= "name only" then print("sure: " .. key) end
 ```
+
+## At a loading screen
+
+While the world is being left, the client says for an instant that you are in no guild: WoW Forever did it on 2026-12-27, entering a dungeon.
+An addon that believed it would think that you left your guild. So the module does not believe it:
+
+- from `PLAYER_LEAVING_WORLD` to `PLAYER_ENTERING_WORLD`, a "no guild" of the client is `"wait"`;
+- for a player who had a guild, it is `"wait"` also in the world, until the client has said it at three moments about a second apart, as the
+  event of the leaving may come late, or never. **A player who really leaves a guild is told `"none"` about two seconds later.**
+  A long loading screen does not make it true: moments are counted, not seconds;
+- **a listener that knows your guild is told nothing meanwhile**: it keeps what it knew, and hears of a change when there is one. So too
+  afterwards, until the client gives the name of the guild again. `Client.Guild` and `Client.GuildKey` answer `"wait"` then. Without a listener,
+  ask again: the third time, a second or more after the second, the answer is `"none"`.
+
+In the game your own key did not change at that moment. A realm that the module gave stays while the world is left, also if the client stops giving it.
 
 ## The parts of the name
 
@@ -164,12 +179,13 @@ end)
 - **A surname that comes late may not be told either**, when the key was the name alone: nothing looks again for it without an event. Ask `PlayerKey()` again after some seconds
   before you save under such a key.
 - `why` is also `"name only"`, with a key that is [the name alone](#keys).
+- A guild you have is not told as gone [at a loading screen](#at-a-loading-screen).
 - An error in a listener stops nobody. Each distinct text goes once to the game's error handler, and at most fifty of one listener.
 - With [[Bus|Bus]], pass them on: `Client.Listen(function(...) bus:Emit("CLIENT_CHANGED", ...) end)`.
 
 **What it costs.** The client's events are heard at once. While something is restricted the module also looks once a second, and every five
 seconds while a key is not known; otherwise nothing runs. One look takes about 0.03 ms on a computer, with a fake client. **Without a listener
-there is no timer**, and the module asks the client only when you call it; once when it loads, at the login and at each loading screen it asks the name of the realm.
+there is no timer**, and the module asks the client only when you call it; once when it loads, at the login and at each loading screen it asks the name of the realm, and whether you are in a guild; this also when the game says that your guild changed.
 
 ## What is promised
 
@@ -180,7 +196,7 @@ From `v0.2.0`, in the sense of [[Versions and Compatibility|Versions-and-Compati
 | Functions | `Name`, `Surname`, `Realm`, `Guild`, `Identity`, `PlayerKey`, `GuildKey`, `Names`, `SavedKey`, `IsPlayer`, `Restricted`, `Listen`, `Unlisten`, with their arguments and what they return |
 | Fixed words | `"none"`, `"wait"`, `"name only"`; `"player"`, `"guild"`, `"combat"`, `"chat"`, and `"addon."` with a name of the client |
 | What you save | the form of the two keys: the same character and the same guild have the same key in every version |
-| Not promised | every field of the library; the order of the changes told together; how often the module looks |
+| Not promised | every field of the library; the order of the changes told together; how often the module looks, and how long it takes to believe a "no guild" |
 
 ## If your addon already has keys
 

@@ -11,7 +11,8 @@
 --   Client.PlayerKey()          "Name-Realm", or "Name Surname-" on a client without realms; "Name-" has a second result,
 --                               "name only": a surname may still come
 --   Client.GuildKey()           "Realm/Guild", or "/Guild" on a client without realms
---       each of them, when there is no answer: nil, then "none" (the client has none) or "wait" (it has not said yet)
+--       each of them, when there is no answer: nil, then "none" (the client has none) or "wait" (it has not said yet, or not
+--       yet in a way that is believed)
 --   Client.Names()              a new list of every name the client gives of the player: first name, surname, realm and guild in each
 --                               form, also what is still "wait" above. For the option `names` of AzerothLib-Report-1.0
 --   Client.SavedKey(saved, key, ...)   the first of the older keys (...) that has data in `saved`, else `key`
@@ -25,8 +26,12 @@
 -- Rules (docs/adr/0007, 0009):
 --   * no function raises, whatever it is given; a secret value is never compared, and counts as no answer;
 --   * a key asked too early is nil. That a realm is missing counts only after PLAYER_ENTERING_WORLD;
---   * nothing is kept of the answers but how the client spelled the realm: the client is asked each time. What an event
---     said counts for SETTLE seconds, as the client may not say the same while it delivers the event;
+--   * at a loading screen the client says for an instant that there is no guild. So its "no guild" is not believed from
+--     PLAYER_LEAVING_WORLD to PLAYER_ENTERING_WORLD; and, for one who had a guild, also not before the client has said it
+--     at MOMENTS moments, as that event may come late or never. Meanwhile the answer is "wait", and a listener is told
+--     nothing of the guild: it keeps what it knew. So too until the client gives the name of the guild again;
+--   * the client is asked each time. Kept are only the realm and how it spelled it, that there is a guild, its name (for
+--     Names), and what an event said for SETTLE seconds, as the client may not say the same while it delivers the event;
 --   * no timer runs without a listener; with one, only while something is restricted or not known yet.
 local MAJOR, MINOR = "AzerothLib-Client-1.0", 2
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
@@ -38,6 +43,8 @@ local match, gsub, sub, tremove = string.match, string.gsub, string.sub, table.r
 local SETTLE = 1            -- seconds an event is believed, and between two looks while something is restricted
 local WAIT = 5              -- seconds between two looks while a key is not known yet
 local MAX_REPORTED = 50     -- distinct texts of errors of one listener sent to the game's handler
+local MOMENTS = 3           -- moments at which the client must say "no guild" to one who had a guild, to be believed
+local APART = 0.8           -- seconds between two moments that count: a little less than SETTLE, so that each look counts
 
 -- What a newer MINOR finds and goes on with
 lib.listeners = lib.listeners or {}     -- in order: { fn, told = what -> the last answer it knows, gone }
@@ -47,6 +54,10 @@ lib.words = lib.words or {}             -- "combat" or the value of a restrictio
 lib.pass = lib.pass or 0                -- counts the looks: one inside another ends the outer one
 lib.turn = lib.turn or 0                -- counts the timers asked for: only the last one counts
 -- lib.inWorld: PLAYER_ENTERING_WORLD came; lib.spelling: the last realm GetNormalizedRealmName gave; lib.frame
+-- lib.realm: the last realm Realm() answered with, as written; lib.away: the world was left and not entered again
+-- lib.member: the client said that there is a guild, and no "none" was believed since; lib.doubt: { seen, when } of a
+-- "no guild" not believed yet; lib.unsure: since such a "no", or since the world was left, no key of a guild was had again
+-- lib.guildName: the last name of a guild
 -- MINOR 1 kept the words of the events in lib.fighting and lib.announced. A function of it kept by an addon still reads
 -- them, and believes them for ever: they stay, always empty.
 
@@ -153,8 +164,13 @@ function lib.Realm()
 			return nil, "wait"      -- only late: the names an addon saved have the realm in the other spelling
 		end
 	end
+	-- at a loading screen a client may give neither: the realm it answered with is still the one
+	if not written and lib.away then written = lib.realm or lib.spelling end
 	local realm = written and compact(written)
-	if realm then return realm, written end
+	if realm then
+		lib.realm = written
+		return realm, written
+	end
 	-- none: the client was asked and gave an empty answer, after the login. Anything else may still change.
 	local asked = (ok or ok2) and ok ~= false and ok2 ~= false
 	return nil, asked and not odd and lib.inWorld and "none" or "wait"
@@ -182,10 +198,47 @@ local function communityName()
 	return ok2 and text(field(info, "name")) or nil
 end
 
+-- The client said that there is a guild.
+local function member() lib.member, lib.doubt = true, nil end
+
+-- Asked also without a question of the addon, at the login and at a loading screen, so that a first question in the middle of
+-- one does not take the "no" of that instant for the truth.
+local function remember()
+	local ok, answer = call(IsInGuild)
+	if ok and yesNo(answer) then member() end
+end
+
+-- Whether the client's "no guild" is to be believed now. Not while the world is left. Nor, from one who had a guild, before it
+-- was said at MOMENTS moments, each APART from the one before: a loading screen in which little is asked has one or two, also
+-- when it is long.
+local function noGuild()
+	if not lib.inWorld or lib.away then return false end
+	if not lib.member then return true end
+	local time = clock()
+	-- without a clock, or for listeners without a timer, nothing would count the moments: the client is believed at once
+	if time and (not lib.listeners[1] or type(field(C_Timer, "After")) == "function") then
+		local doubt = lib.doubt or { seen = 0 }
+		lib.doubt = doubt
+		local passed = doubt.when and time - doubt.when
+		if not passed or passed < 0 or passed >= APART then doubt.seen, doubt.when = doubt.seen + 1, time end
+		if doubt.seen < MOMENTS then return false end
+	end
+	lib.member, lib.doubt = nil, nil
+	return true
+end
+
 function lib.Guild()
 	local ok, answer = call(IsInGuild)
 	if ok then answer = yesNo(answer) else answer = nil end
-	if answer == false then return nil, lib.inWorld and "none" or "wait" end
+	if answer == false then
+		if noGuild() then
+			lib.unsure = nil
+			return nil, "none"
+		end
+		lib.unsure = true
+		return nil, "wait"
+	end
+	if answer then member() else lib.doubt = nil end      -- an answer that cannot be read ends a count
 	local ok2, name, _, _, written = call(GetGuildInfo, "player")
 	name = ok2 and text(name) or nil
 	local realm, own = lib.Realm()
@@ -193,13 +246,18 @@ function lib.Guild()
 		if own == "wait" then return nil, "wait" end
 		-- no realms: a realm of the guild would be something else, as the surname is in the answer of UnitFullName
 		name = name or (answer and communityName())
-		if name then return name end
+		if name then
+			lib.guildName, lib.unsure = name, nil
+			return name
+		end
 		return nil, "wait"
 	end
 	if not name then return nil, "wait" end
+	lib.guildName = name
 	local odd
 	written, odd = text(written)
 	if odd then return nil, "wait" end       -- it is on another realm, or not: the client does not say
+	lib.unsure = nil
 	local other = written and compact(written)
 	if other then return name, other, written end
 	return name, realm, own
@@ -264,6 +322,7 @@ function lib.Names()
 	addAll(call(GetRealmName))
 	addAll(call(GetNormalizedRealmName))
 	add(lib.spelling)
+	if lib.member then add(lib.guildName) end      -- the client may not say it for a moment
 	local ok, name, _, _, realmOfGuild = call(GetGuildInfo, "player")
 	addAll(ok, name, realmOfGuild)
 	add(communityName())
@@ -442,11 +501,14 @@ local function check()
 	if not lib.listeners[1] then return nil end
 	lib.pass = lib.pass + 1
 	local pass, now, all = lib.pass, look(), {}
+	-- while the client is not believed about the guild, "wait" is no news: a listener that knows something keeps it
+	local held = now.guild == "wait" and (lib.away or lib.unsure)
 	for i, listener in next, lib.listeners do all[i] = listener end
 	for i = 1, #all do
 		local listener = all[i]
 		for what, answer in next, now do
-			if not listener.gone and listener.told[what] ~= answer then
+			if not listener.gone and listener.told[what] ~= answer
+				and not (held and what == "guild" and listener.told.guild ~= nil) then
 				listener.told[what] = answer
 				tell(listener, what, answer)
 				if lib.pass ~= pass then return lib.again end
@@ -460,6 +522,7 @@ local function check()
 			break
 		end
 	end
+	if lib.doubt then lib.again = SETTLE end      -- to count the moments of a "no guild"
 	if not lib.again and (now.player == "wait" or now.guild == "wait") then lib.again = WAIT end
 	return lib.again
 end
@@ -495,10 +558,21 @@ end
 function lib._OnEvent(event, first, second)
 	if event == "PLAYER_LOGIN" then
 		lib.Realm()      -- for its spelling: GetNormalizedRealmName may be silent later, during a loading screen
+		remember()
+	elseif event == "PLAYER_LEAVING_WORLD" then
+		remember()
+		lib.away, lib.unsure = true, true
 	elseif event == "PLAYER_ENTERING_WORLD" then
-		lib.inWorld = true
+		lib.inWorld, lib.away = true, nil
+		-- For listeners the timer counts a "no guild" again from here. Who only asks has its own questions and no other: they
+		-- are not forgotten, or one question in each zone would never end the count.
+		if lib.listeners[1] then lib.doubt = nil end
 		settle()
 		lib.Realm()
+		-- at the login and at a /reload PLAYER_LOGIN has just asked
+		if not (yesNo(first) or yesNo(second)) then remember() end
+	elseif event == "PLAYER_GUILD_UPDATE" or lib.doubt and (event == "GUILD_ROSTER_UPDATE" or event == "INITIAL_CLUBS_LOADED") then
+		remember()      -- also with no listener: a guild that is there again, or new, ends an old count
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		heard("combat", true)
 	elseif event == "PLAYER_REGEN_ENABLED" then
@@ -551,8 +625,9 @@ if lib.fighting ~= nil then heard("combat", lib.fighting) end
 for value, state in next, lib.announced or {} do heard(value, state) end
 lib.fighting, lib.announced = nil, {}
 
-local EVENTS = { "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
-	"ADDON_RESTRICTION_STATE_CHANGED", "PLAYER_GUILD_UPDATE", "GUILD_ROSTER_UPDATE", "INITIAL_CLUBS_LOADED" }
+local EVENTS = { "PLAYER_LOGIN", "PLAYER_LEAVING_WORLD", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED",
+	"PLAYER_REGEN_ENABLED", "ADDON_RESTRICTION_STATE_CHANGED", "PLAYER_GUILD_UPDATE", "GUILD_ROSTER_UPDATE",
+	"INITIAL_CLUBS_LOADED" }
 
 local function hear()
 	lib.frame = lib.frame or CreateFrame("Frame")
@@ -571,3 +646,9 @@ end
 
 -- Nor may the spelling of the realm wait for the next event: that may be a loading screen, when the client is silent.
 lib.Realm()
+-- A listener that knows the key of a guild is of one who had a guild: an older copy kept only that.
+for _, listener in next, lib.listeners do
+	local known = listener.told and listener.told.guild
+	if type(known) == "string" and match(known, "/") then lib.member = true end
+end
+if lib.inWorld then remember() end

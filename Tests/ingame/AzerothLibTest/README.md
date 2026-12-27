@@ -48,7 +48,9 @@ Everything one client can check, over the starts it needs. It is [`/aztest sessi
 | `errors` | the errors of the library that reached the game's handler, and those of the test addon |
 
 It opens no window, and says one line `NEXT:` at a time; typed again it only repeats that line. **When the checks are finished the owner plays**, and `Play.lua` goes on by itself until `/aztest reset`:
-at each exit it asks the example addon for its report with its own command and saves it (the last 12), and it runs `/aztest m2` once in each kind of instance and after a boss.
+at each exit it asks the example addon for its report with its own command and saves it (the last 12), it runs `/aztest m2` once in each kind of instance and after a boss,
+and after each change of map it checks that *Client* did not tell a player in a guild that there is none (kept as `loading`, with what came at the loading screen).
+Its line `NEXT:` says what is still missing: a loading screen, or minutes until half an hour with the example addon on.
 While `go` or the play lasts, an error handler is put in front of the game's: it keeps the errors that name a file of AzerothLib, without names (the first 20), and passes every one on.
 
 After the game is closed, this reads the file:

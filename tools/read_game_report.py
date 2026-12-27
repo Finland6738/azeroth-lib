@@ -2,16 +2,19 @@
 
 Usage: python -I -X utf8 tools/read_game_report.py <folder of the game, its WTF, or an AzerothLibTest.lua> [--all]
 Run it with the game closed: the client writes the file when it closes, and at each /reload. It only reads.
-It prints the state of the checks, every line that failed or was left out, the errors of the library, and what each report of the
-example addon says of errors. --all prints every report whole. Then it looks in the reports for the names of the folders of the account
+It prints the state of the checks, whether a loading screen was checked while the player played, how long the example addon was
+on in all, every line that failed or was left out, the errors of the library, and what each report of the example addon says of
+errors. --all prints every report whole. Then it looks in the reports for the names of the folders of the account
 and of its characters: a report must hold none. It says where one was found and never writes the name.
-The exit code is 0 when the checks were finished, nothing failed, nothing was left out and no name was found.
+The exit code is 0 when the checks were finished, nothing failed, nothing was left out, a loading screen was checked and passed, and
+no name was found. The time with the example on is only said.
 """
 import os
 import re
 import sys
 
 FILE = "AzerothLibTest.lua"
+WANTED = 30      # minutes with the example addon on (docs/checklists/M6.md)
 TOKEN = re.compile(r'\s*(?:--[^\n]*\n\s*)*("(?:[^"\\]|\\.)*"|[{}\[\]=,;]|[^\s{}\[\]=,;"]+)', re.S)
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t", "a": "\a", "b": "\b", "f": "\f", "v": "\v"}
 
@@ -107,6 +110,32 @@ def table(value):
     return value if isinstance(value, dict) else {}
 
 
+def number(value):
+    return value if isinstance(value, float) else 0.0
+
+
+def loading_screens(db):
+    """What the file says of the check of a loading screen, in plain words, and whether it passed."""
+    saved = table(db.get("loading"))
+    screens, failed, unjudged = (int(number(saved.get(key))) for key in ("screens", "failed", "unjudged"))
+    if failed:
+        return (f"The check of a loading screen: done and FAILED. After {failed} of {screens} loading screen(s) the addon had "
+                "been told that the guild was gone.", False)
+    if screens:
+        return f"The check of a loading screen: done and passed, {screens} loading screen(s).", True
+    more = f" {unjudged} loading screen(s) did not count: no guild before and after." if unjudged else ""
+    return ("The check of a loading screen: NOT DONE. The new test addon must be installed, one loading screen gone through (a "
+            "dungeon, a boat), and the game closed." + more, False)
+
+
+def time_on(db):
+    """How long the example addon was on in all the starts, in plain words."""
+    entries = [v for k, v in table(db.get("example")).items() if isinstance(k, int)]
+    minutes = int((number(db.get("played")) + sum(number(table(e).get("seconds")) for e in entries)) // 60)
+    return (f"The example addon was on for {minutes} minute(s) in all. The page asks for {WANTED}: "
+            + ("reached." if minutes >= WANTED else f"{WANTED - minutes} to go."))
+
+
 def reports(db):
     """(title, text, minutes after the start) of every report in the file: the latest of each key, and each one of the example."""
     out = []
@@ -146,6 +175,10 @@ def show(path, whole):
             for line in table(table(part).get("lines")).values():
                 if table(line).get("status") == "failed":
                     print(f"  {key}: [failed] {line.get('title')}: {line.get('value')}")
+    said, passed = loading_screens(db)
+    well = well and passed
+    print(said)
+    print(time_on(db))
     for title, text, minutes in found:
         lines = notable(text)
         errors = re.search(r"^== Errors[^\n]*", text, re.M) if title.startswith("example") else None

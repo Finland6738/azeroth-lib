@@ -280,7 +280,358 @@ it("joining, leaving and losing a guild for a moment", function()
 	eq(said(log), "guild=nil wait")
 	g.inGuild = false
 	Client.fire("PLAYER_GUILD_UPDATE", "player")
+	eq(said(log), "", "not believed at once from who had a guild")
+	eq(all(C.GuildKey()), "nil, wait")
+	Client.advance(3)
 	eq(said(log), "guild=nil none")
+	eq(all(C.GuildKey()), "nil, none")
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- "No guild" at a loading screen
+---------------------------------------------------------------------------------------------------------------------
+-- What WoW Forever did on 2026-12-27 as a player in a guild entered a dungeon (seconds since the addon loaded):
+--   653.22 ADDON_RESTRICTION_STATE_CHANGED (Map to 1): IsInGuild says no, and Listen told "none"
+--   653.64 PLAYER_GUILD_UPDATE: the guild is there again
+--   653.66 INITIAL_CLUBS_LOADED, PLAYER_ENTERING_WORLD
+-- The game did not say whether PLAYER_LEAVING_WORLD came, or when: `leaving` is "before" or "after" the client stops saying
+-- that there is a guild, or "never". during() runs while the client says that there is none. after: the guild that is there
+-- afterwards, false for none; without it the same one.
+local LEAVING = { "never", "before", "after" }
+
+local function loadingScreen(g, leaving, during, after)
+	local guild = g.guild
+	if after == false then guild = nil else guild = after or guild end
+	if leaving == "before" then Client.fire("PLAYER_LEAVING_WORLD") end
+	g.guild, g.inGuild = nil, false
+	g.states[TYPES.Map] = 1
+	Client.fire("ADDON_RESTRICTION_STATE_CHANGED", TYPES.Map, 1)
+	if leaving == "after" then Client.fire("PLAYER_LEAVING_WORLD") end
+	if during then during() end
+	Client.advance(0.4)
+	g.guild = guild
+	g.inGuild = guild and true or false
+	Client.fire("PLAYER_GUILD_UPDATE", "player")
+	g.states[TYPES.Map] = 2
+	Client.fire("INITIAL_CLUBS_LOADED")
+	Client.fire("PLAYER_ENTERING_WORLD", false, false)
+	Client.advance(5)
+end
+
+-- The client as it is after a login, with its guild. Returns the module.
+local function loggedIn()
+	local C = newClient(true)
+	Client.fire("PLAYER_LOGIN")
+	Client.fire("PLAYER_ENTERING_WORLD", true, false)
+	return C
+end
+
+for _, leaving in ipairs(LEAVING) do
+	it("a loading screen never tells who has a guild that there is none: PLAYER_LEAVING_WORLD " .. leaving, function()
+		for _, game in ipairs({ foreverGame, realmGame }) do
+			LibStub.libs, LibStub.minors = {}, {}
+			local g = game()
+			local C = loggedIn()
+			local key, player = C.GuildKey(), C.PlayerKey()
+			local log, fn = hearing(C)
+			local late = {}
+			loadingScreen(g, leaving, function()
+				eq(all(C.Guild()), "nil, wait")
+				eq(all(C.GuildKey()), "nil, wait")
+				eq(C.PlayerKey(), player, "the player's key stays")
+				eq(C.IsPlayer("Zoe"), false)
+				C.Listen(function(what, value, why) if what == "guild" then late[#late + 1] = value or why end end, true)
+			end)
+			eq(said(log), "addon.Map=true", "nothing of the guild, nothing of the player")
+			eq(C.GuildKey(), key)
+			eq(table.concat(late, ", "), "wait, " .. key, "one that began to listen in the middle")
+			C.Unlisten(fn)
+		end
+	end)
+
+	it("a loading screen for who has no guild: the listener hears nothing, PLAYER_LEAVING_WORLD " .. leaving, function()
+		local g = foreverGame()
+		g.guild = nil
+		local C = loggedIn()
+		local log = hearing(C)
+		eq(all(C.GuildKey()), "nil, none")
+		loadingScreen(g, leaving, function()
+			eq(all(C.GuildKey()), leaving == "never" and "nil, none" or "nil, wait")
+		end)
+		eq(said(log), "addon.Map=true")
+		eq(all(C.GuildKey()), "nil, none")
+	end)
+
+	it("a loading screen that changes the guild: only the new one, or none after a moment, PLAYER_LEAVING_WORLD " .. leaving, function()
+		local g = foreverGame()
+		local C = loggedIn()
+		local log = hearing(C)
+		loadingScreen(g, leaving, nil, "The Owls")
+		eq(said(log), "addon.Map=true; guild=/The Owls")
+		g.states[TYPES.Map] = 0
+		Client.fire("ADDON_RESTRICTION_STATE_CHANGED", TYPES.Map, 0)
+		loadingScreen(g, leaving, nil, false)
+		eq(said(log), "addon.Map=false; addon.Map=true; guild=nil none", "removed from the guild while the screen was up")
+		eq(all(C.GuildKey()), "nil, none")
+	end)
+end
+
+it("a long loading screen in which little is asked is not a moment, also without PLAYER_LEAVING_WORLD", function()
+	local g = foreverGame()
+	local C = loggedIn()
+	local log = hearing(C)
+	loadingScreen(g, "never", function()
+		Client.time = Client.time + 30      -- no timer runs while the screen is up
+		Client.fire("GUILD_ROSTER_UPDATE", false)
+		eq(all(C.GuildKey()), "nil, wait")
+		eq(all(C.GuildKey()), "nil, wait", "asked twice at one time: one moment")
+	end)
+	eq(said(log), "addon.Map=true")
+end)
+
+it("a long loading screen with PLAYER_LEAVING_WORLD: nothing is believed, however often it is asked", function()
+	local g = foreverGame()
+	local C = loggedIn()
+	local log = hearing(C)
+	loadingScreen(g, "before", function()
+		for _ = 1, 10 do
+			Client.advance(3)
+			eq(all(C.GuildKey()), "nil, wait")
+		end
+	end)
+	eq(said(log), "addon.Map=true")
+end)
+
+-- The login of the same day: IsInGuild says no while the addons load, yes at PLAYER_LOGIN, and the name comes later.
+it("a login: no \"none\" for who is in a guild", function()
+	local g = foreverGame()
+	g.guild, g.inGuild = nil, false
+	local C = newClient(true)
+	local log = hearing(C)
+	Client.fire("PLAYER_GUILD_UPDATE", "player")
+	g.inGuild = true
+	Client.fire("PLAYER_LOGIN")
+	Client.fire("PLAYER_ENTERING_WORLD", true, false)
+	g.inGuild = false                       -- also just after entering it
+	Client.fire("GUILD_ROSTER_UPDATE", false)
+	eq(all(C.GuildKey()), "nil, wait")
+	Client.advance(0.4)
+	g.guild, g.inGuild = "The Lamps", nil
+	Client.fire("PLAYER_GUILD_UPDATE", "player")
+	Client.advance(5)
+	eq(said(log), "guild=/The Lamps; player=Anna Bell-")
+end)
+
+it("a login with no guild: \"none\" at PLAYER_ENTERING_WORLD", function()
+	foreverGame().guild = nil
+	local C = newClient(true)
+	local log = hearing(C)
+	Client.fire("PLAYER_LOGIN")
+	Client.fire("PLAYER_ENTERING_WORLD", true, false)
+	eq(said(log), "guild=nil none; player=Anna Bell-")
+end)
+
+it("a /reload: nothing about the guild but its key", function()
+	local g = foreverGame()
+	local C = newClient(true)
+	local log = hearing(C)
+	Client.fire("PLAYER_LOGIN")
+	Client.fire("PLAYER_ENTERING_WORLD", false, true)
+	Client.advance(5)
+	eq(said(log), "guild=/The Lamps; player=Anna Bell-")
+	-- and the guild is known: a loading screen right after is believed no more than a later one
+	loadingScreen(g, "never")
+	eq(said(log), "addon.Map=true")
+	eq(C.GuildKey(), "/The Lamps")
+end)
+
+it("a first question in the middle of a loading screen is answered \"wait\": the module had asked already", function()
+	for _, start in ipairs({ "login", "on demand", "a loading screen" }) do
+		LibStub.libs, LibStub.minors = {}, {}
+		local g = foreverGame()
+		local C
+		if start == "login" then
+			C = loggedIn()
+		elseif start == "on demand" then
+			g.loggedIn = true
+			C = newClient(true)
+		else
+			C = newClient(true)
+			Client.fire("PLAYER_ENTERING_WORLD", false, false)
+		end
+		g.guild = nil
+		eq(all(C.GuildKey()), "nil, wait", start)
+	end
+end)
+
+it("leaving a guild: \"none\" within three seconds, and then nothing runs", function()
+	local g = foreverGame()
+	local C = loggedIn()
+	local log = hearing(C)
+	g.guild = nil
+	Client.fire("PLAYER_GUILD_UPDATE", "player")
+	Client.advance(1.5)
+	eq(said(log), "", "not yet")
+	Client.advance(1.5)
+	eq(said(log), "guild=nil none")
+	Client.advance(3)
+	eq(#Client.timers, 0)
+	g.guild = "The Owls"
+	Client.fire("PLAYER_GUILD_UPDATE", "player")
+	eq(said(log), "guild=/The Owls", "a new one is told at once")
+end)
+
+it("leaving a guild and joining another before the moment is over: no \"none\" between", function()
+	local g = foreverGame()
+	local C = loggedIn()
+	local log = hearing(C)
+	g.guild = nil
+	Client.fire("PLAYER_GUILD_UPDATE", "player")
+	Client.advance(1)
+	g.guild = "The Owls"
+	Client.fire("PLAYER_GUILD_UPDATE", "player")
+	eq(said(log), "guild=/The Owls")
+	eq(C.GuildKey(), "/The Owls")
+end)
+
+it("leaving a guild just before a loading screen: \"none\" is told after it", function()
+	local g = foreverGame()
+	local C = loggedIn()
+	local log = hearing(C)
+	g.guild = nil
+	Client.fire("PLAYER_GUILD_UPDATE", "player")
+	loadingScreen(g, "before", nil, false)
+	eq(said(log), "addon.Map=true; guild=nil none")
+end)
+
+it("leaving a guild, asked without a listener: \"wait\" at two moments, then \"none\"", function()
+	local g = foreverGame()
+	local C = loggedIn()
+	eq(C.GuildKey(), "/The Lamps")
+	g.guild = nil
+	eq(all(C.GuildKey()), "nil, wait")
+	Client.advance(60)
+	eq(all(C.GuildKey()), "nil, wait")
+	Client.advance(1)
+	eq(all(C.GuildKey()), "nil, none")
+	eq(all(C.GuildKey()), "nil, none")
+	eq(#Client.timers, 0)
+end)
+
+it("leaving a guild on a client without a clock, or without timers for the listeners: \"none\" at once", function()
+	for _, missing in ipairs({ "GetTime", "C_Timer" }) do
+		LibStub.libs, LibStub.minors = {}, {}
+		local g = foreverGame()
+		local real = env()[missing]
+		env()[missing] = nil
+		local C = loggedIn()
+		local log, fn = hearing(C)
+		g.guild = nil
+		Client.fire("PLAYER_GUILD_UPDATE", "player")
+		eq(said(log), "guild=nil none", missing)
+		C.Unlisten(fn)
+		env()[missing] = real
+	end
+end)
+
+it("a loading screen on a client with realms that gives neither form of the realm: the keys stay", function()
+	local g = realmGame()
+	local C = loggedIn()
+	local key, guild = C.PlayerKey(), C.GuildKey()
+	Client.fire("PLAYER_LEAVING_WORLD")
+	g.realm, g.normalized = "", nil
+	eq(C.PlayerKey(), key)
+	eq(C.GuildKey(), guild)
+	eq(C.IsPlayer("Anna-StormHill"), true)
+	Client.fire("PLAYER_ENTERING_WORLD", false, false)
+	eq(all(C.Realm()), "nil, none", "in the world the client is believed, as before")
+end)
+
+it("Names: the guild's name is there while the world is left and the client does not say it", function()
+	local g = foreverGame()
+	local C = loggedIn()
+	eq(C.GuildKey(), "/The Lamps")
+	Client.fire("PLAYER_LEAVING_WORLD")
+	g.guild = nil
+	local list = C.Names()
+	table.sort(list)
+	eq(table.concat(list, ", "), "Anna, Bell, The Lamps")
+end)
+
+it("the guild back before its name: a listener keeps the key it knows, and is told only of another", function()
+	for _, leaving in ipairs(LEAVING) do
+		LibStub.libs, LibStub.minors = {}, {}
+		local g = foreverGame()
+		local C = loggedIn()
+		local log = hearing(C)
+		if leaving == "before" then Client.fire("PLAYER_LEAVING_WORLD") end
+		g.guild, g.inGuild = nil, false
+		Client.fire("PLAYER_GUILD_UPDATE", "player")
+		if leaving == "after" then Client.fire("PLAYER_LEAVING_WORLD") end
+		g.inGuild = true
+		Client.fire("PLAYER_GUILD_UPDATE", "player")
+		Client.fire("PLAYER_ENTERING_WORLD", false, false)
+		Client.advance(3)
+		eq(said(log), "", leaving)
+		eq(all(C.GuildKey()), "nil, wait", leaving)
+		g.guild = "The Owls"
+		Client.advance(6)
+		eq(said(log), "guild=/The Owls", leaving)
+	end
+end)
+
+it("leaving a guild, asked once in each zone and without a listener: \"none\" at the third", function()
+	local g = foreverGame()
+	local C = loggedIn()
+	eq(C.GuildKey(), "/The Lamps")
+	g.guild = nil
+	local answers = {}
+	for i = 1, 3 do
+		Client.advance(60)
+		answers[i] = select(2, C.GuildKey())
+		Client.fire("PLAYER_LEAVING_WORLD")
+		Client.fire("PLAYER_ENTERING_WORLD", false, false)
+	end
+	eq(table.concat(answers, " "), "wait wait none")
+end)
+
+it("without a listener, a guild that is there again, or new, ends an old count", function()
+	local g = foreverGame()
+	local C = loggedIn()
+	for _ = 1, 3 do
+		g.guild = nil
+		eq(all(C.GuildKey()), "nil, wait")
+		g.guild = "The Lamps"
+		Client.fire("PLAYER_GUILD_UPDATE", "player")
+		Client.advance(100)
+	end
+	-- joined while nobody asked anything
+	LibStub.libs, LibStub.minors = {}, {}
+	g = foreverGame()
+	g.guild = nil
+	C = loggedIn()
+	g.guild = "The Owls"
+	Client.fire("PLAYER_GUILD_UPDATE", "player")
+	g.guild = nil
+	eq(all(C.GuildKey()), "nil, wait")
+end)
+
+it("a count of \"no guild\" ends with an answer that cannot be read", function()
+	local g = foreverGame()
+	local C = loggedIn()
+	local real = env().IsInGuild
+	g.guild = nil
+	eq(all(C.GuildKey()), "nil, wait")
+	env().IsInGuild = function() return nil end
+	Client.advance(1)
+	C.GuildKey()
+	env().IsInGuild = real
+	for _ = 1, 2 do
+		Client.advance(1)
+		eq(all(C.GuildKey()), "nil, wait", "counted from the first again")
+	end
+	Client.advance(1)
+	eq(all(C.GuildKey()), "nil, none")
 end)
 
 it("a function that is missing, raises or gives a secret or odd value is no answer", function()
@@ -342,6 +693,11 @@ it("Names: every form of every name, once, with realms and without", function()
 	local C = newClient()
 	eq(listed(C), "Anna, Kar'TolPeak, KarTolPeak, Storm Hill, StormHill, The Lamps")
 	g.guild, g.guildRealm = nil, nil
+	eq(listed(C), "Anna, Storm Hill, StormHill, The Lamps", "a \"no guild\" not believed yet: one name more is hidden")
+	for _ = 1, 2 do
+		Client.advance(1)
+		C.Names()
+	end
 	eq(listed(C), "Anna, Storm Hill, StormHill")
 	LibStub.libs, LibStub.minors = {}, {}
 	g = foreverGame()

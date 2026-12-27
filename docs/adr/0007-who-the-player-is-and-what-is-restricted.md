@@ -2,6 +2,7 @@
 
 - Status: Accepted (built in step M2.3; checked on WoW Forever with one client on 2026-12-27, step M2.5); points 1, 4, 8, 9, 10 and 12 amended by [ADR 0009](0009-what-the-addons-need-before-the-names-are-kept.md)
   (2026-12-27: `Identity`, `"name only"`, the present state from `Listen`, the spelling of a realm that is late, no timer without a listener).
+  Point 13 added on 2026-12-27, after the session in the game of [step M6.3](../checklists/M6.md).
   Names amended by the [review M6.1](../STRUCTURE.md#side-by-side) (2026-12-27): `Client.Find` is `Client.SavedKey`; at most fifty distinct errors **of each listener** go to the game's handler, not of all together
 - Date: 2026-12-26
 
@@ -197,6 +198,34 @@ in the game, "M2.5" (2026-12-27, WoW Forever 1.60.1, build 71619, one client, on
     An addon with *Bus* passes the changes on: `Client.Listen(function(...) bus:Emit("CLIENT_CHANGED", ...) end)`.
 
 12. **What a newer `MINOR` finds:** the listeners, what each was told, the last events, the login and the frame are fields of the library.
+
+### A "no guild" that is not believed
+
+13. **WoW Forever said for an instant that there was no guild** while a player in a guild entered a dungeon (2026-12-27): `IsInGuild` was `false`
+    when the restriction of the map began, 0.44 s before `PLAYER_ENTERING_WORLD`, and a listener was told `"none"`. The rule of point 4, which
+    counts only from the first `PLAYER_ENTERING_WORLD`, did not cover it. Now:
+
+    | When the client says "no guild" | The answer |
+    |---|---|
+    | before the first `PLAYER_ENTERING_WORLD`, or from `PLAYER_LEAVING_WORLD` to it | `"wait"` |
+    | to a player who had none | `"none"` at once |
+    | to a player who had one | `"wait"`, until it was said at **three moments** 0.8 s apart at least; then `"none"` |
+    | then "a guild", with no name yet | `"wait"`, as before this point; a listener keeps the key it knows until a name comes |
+
+    - The game did not record whether `PLAYER_LEAVING_WORLD` comes, nor whether before that moment, so the second rule does not count on it. With a listener the
+      module looks each second meanwhile, and a real leaving is told after about two. Moments and not seconds: in a loading screen little is asked, so a long one is not believed.
+    - **A listener that knows the guild is told nothing meanwhile**, not even `"wait"`: nothing changed that it could use, and a key that goes
+      and comes back would be a change for the addon. A listener added meanwhile is told `"wait"`, then the key. The functions answer `"wait"`.
+    - "Had one" is what the client said, asked also at `PLAYER_LOGIN`, when the world is left, at each change of map and at `PLAYER_GUILD_UPDATE`, so that a first
+      question in the middle of a loading screen is not answered `"none"`; over a copy of `v0.1.0`, also the key a listener was told. Without a clock, or for
+      listeners without `C_Timer`, nothing could count the moments: the client is believed at once.
+    - The count begins again at each change of map for listeners, whose timer counts each second. Without a listener it goes on: an addon may ask only once in each
+      zone. A guild that is there again, or an answer that cannot be read, ends it.
+    - While the world is left, a realm that both functions stop giving is the one they gave. `Names` holds the last name of the guild until a "none" is believed.
+    - The player's key showed no such weakness: the listener of the session heard nothing of it at that moment.
+    - Not covered, and seen by nobody: a client that gives no `PLAYER_LEAVING_WORLD`, runs timers during a loading screen and keeps one up for seconds; a client with
+      realms that gives no realm in such a moment without that event, and a surname that is missing in one; a function of the older copy that an addon kept in a
+      local, which answers as before.
 
 ### Left to the addon
 

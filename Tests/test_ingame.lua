@@ -25,7 +25,8 @@ local EVENTS = { CHAT_MSG_ADDON = true, PLAYER_REGEN_DISABLED = true, PLAYER_REG
 	PLAYER_ENTERING_WORLD = true, ADDON_ACTION_BLOCKED = true, ADDON_ACTION_FORBIDDEN = true,
 	PLAYER_LOGIN = true, ADDON_RESTRICTION_STATE_CHANGED = true, PLAYER_GUILD_UPDATE = true, GUILD_ROSTER_UPDATE = true,
 	INITIAL_CLUBS_LOADED = true, ENCOUNTER_START = true, ENCOUNTER_END = true, CHAT_MSG_SYSTEM = true,
-	ADDON_LOADED = true, PLAYER_LOGOUT = true, ADDONS_UNLOADING = true, ZONE_CHANGED_NEW_AREA = true, PLAYER_LEVEL_UP = true, PLAYER_DEAD = true }
+	ADDON_LOADED = true, PLAYER_LOGOUT = true, ADDONS_UNLOADING = true, ZONE_CHANGED_NEW_AREA = true, PLAYER_LEVEL_UP = true, PLAYER_DEAD = true,
+	PLAYER_LEAVING_WORLD = true, LOADING_SCREEN_ENABLED = true, LOADING_SCREEN_DISABLED = true }
 local WIDGET = { "SetWidth", "SetHeight", "SetPoint", "SetFrameStrata", "EnableMouse", "SetAllPoints", "SetColorTexture",
 	"SetMultiLine", "SetAutoFocus", "SetMaxLetters", "SetFontObject", "SetFocus", "ClearFocus", "HighlightText",
 	"SetCursorPosition", "SetVerticalScroll" }
@@ -2304,6 +2305,125 @@ it("go: one command, a fight, three /reload and one logout; then play, and the f
 	for _, name in ipairs({ "Zorvah", "Quillmane", "Tidewardens" }) do lacks(pc.files.SavedVariables:gsub("AzerothLibExampleDB = %b{}", ""), name) end
 	eq(#pc.typed, 3)
 	onPurpose(pc, 2)
+end)
+
+-- A dungeon entered while the owner plays, as on 2026-12-27: for an instant the client says that there is no guild, at the
+-- change of the restriction of the map, and the guild is back before PLAYER_ENTERING_WORLD. signs: the events that say that
+-- the world is left, which the game did not record.
+local function enterDungeon(pc, signs)
+	local C = pc.C
+	local inGuild, info = C.IsInGuild, C.GetGuildInfo
+	for _, sign in ipairs(signs) do C.Client.fire(sign) end
+	C.IsInGuild, C.GetGuildInfo = function() return false end, function() end
+	C.Client.fire("ADDON_RESTRICTION_STATE_CHANGED", 4, 1)
+	pc.wait(0.4)
+	C.IsInGuild, C.GetGuildInfo = inGuild, info
+	C.Client.fire("PLAYER_GUILD_UPDATE", "player")
+	C.Client.fire("INITIAL_CLUBS_LOADED")
+	C.Client.fire("PLAYER_ENTERING_WORLD", false, false)
+	C.Client.fire("LOADING_SCREEN_DISABLED")
+	pc.wait(30)
+end
+
+-- the checks done, as the saved file of the owner says
+local function played(opts)
+	local pc = owner(opts)
+	pc.start("login", 1)
+	pc.type("/aztest go")
+	pc.obey()
+	pc.stop()
+	pc.start("login", 15)
+	return pc
+end
+
+it("go: the chat says when the half hour is over, and then that nothing is missing", function()
+	local pc = played()
+	enterDungeon(pc, {})
+	has(pc.next(), "Still missing: ")
+	has(pc.next(), "more minute(s)")
+	pc.wait(31 * 60)
+	has(pc.next(), "nothing is missing any more")
+end)
+
+for _, signs in ipairs({ {}, { "PLAYER_LEAVING_WORLD" }, { "LOADING_SCREEN_ENABLED", "PLAYER_LEAVING_WORLD" } }) do
+	it(("go: a loading screen while playing is checked by itself, with %d sign(s) of its start"):format(#signs), function()
+		local pc = played()
+		has(pc.next(), "Still missing: one loading screen")
+		has(pc.next(), "more minute(s)")
+		eq(pc.db().loading, nil)
+		enterDungeon(pc, signs)
+		has(said(pc.C), "the loading screen is checked: passed.")
+		lacks(pc.next(), "loading screen")
+		has(pc.next(), "play as you like")
+		pc.stop()
+		local db = pc.db()
+		eq(db.loading.screens, 1)
+		eq(db.loading.failed, 0)
+		local report = db.loading.last.text
+		has(line(report, "never makes Listen"), "[passed] module:")
+		has(report, "PLAYER_GUILD_UPDATE: IsInGuild yes, GetGuildInfo a name")
+		has(report, "ADDON_RESTRICTION_STATE_CHANGED: IsInGuild no, GetGuildInfo no name")
+		lacks(report, "Listen guild = none")
+		if signs[1] then has(report, "first sign " .. signs[1] .. ";") else has(report, "no sign before") end
+		noneOf(report)
+		for _, name in ipairs({ "Zorvah", "Quillmane", "Tidewardens" }) do lacks(report, name) end
+		onPurpose(pc, 2)
+	end)
+end
+
+it("go: a module that tells \"none\" at a loading screen fails the check, and it stays failed", function()
+	local pc = played({ edit = function(path, source)
+		if not path:find("AzerothLib-Client-1.0.lua", 1, true) then return source end
+		local out, n = source:gsub("local function noGuild%(%)", "local function noGuild()\n\tdo return lib.inWorld end")
+		eq(n, 1)
+		return out
+	end })
+	enterDungeon(pc, {})
+	has(said(pc.C), "something is wrong, and it is written down")
+	enterDungeon(pc, {})
+	pc.stop()
+	local db = pc.db()
+	eq(db.loading.screens, 2)
+	eq(db.loading.failed, 2)
+	has(line(db.loading.last.text, "never makes Listen"), "[failed] module:")
+	has(db.loading.last.text, "-- the first one that failed")
+	has(db.loading.last.text, "Listen guild = none")
+	noneOf(db.loading.last.text)
+end)
+
+it("go: a loading screen of a character with no guild is not counted, and a login is none", function()
+	local pc = played()
+	-- the guild is left while playing
+	pc.C.IsInGuild, pc.C.GetGuildInfo = function() return false end, function() end
+	pc.C.Client.fire("PLAYER_GUILD_UPDATE", "player")
+	pc.wait(120)
+	pc.C.Client.fire("PLAYER_ENTERING_WORLD", false, false)
+	pc.wait(30)
+	lacks(said(pc.C), "the loading screen is checked")
+	pc.stop()
+	local db = pc.db()
+	eq(db.loading.screens, 0)
+	eq(db.loading.unjudged, 1)
+	has(line(db.loading.last.text, "never makes Listen"), "[not run] module:")
+end)
+
+it("go: the minutes with the example on are those of all the starts, also of the ones that are no longer kept", function()
+	local pc = played()
+	-- 14 starts of 130 s are 30 minutes, and the checks before them a few more; the 12 that are kept hold only 26
+	for _ = 1, 14 do
+		pc.wait(130)
+		pc.again("login", 1)
+	end
+	pc.again("login", 15)
+	local db = pc.db()
+	eq(#db.example, 12)
+	eq(db.played > 0, true)
+	has(pc.next(), "Still missing: one loading screen")
+	lacks(pc.next(), "more minute")
+	pc.type("/aztest reset")
+	pc.stop()
+	eq(pc.db().played, nil)
+	eq(pc.db().loading, nil)
 end)
 
 -- while Jobs is measured, among the messages of Comm, and in the middle of /aztest all

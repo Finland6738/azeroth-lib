@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+One defect of *Client*, found by the session in the game (2026-12-27) and corrected. The correction is not checked in the game yet.
+
+- AzerothLib-Client-1.0: **fixed**, at a loading screen the client says for an instant that there is no guild, and `Guild`, `GuildKey` and `Listen` said `"none"` to a player who is in one. They say `"wait"` now,
+  and a listener that knows the guild is told nothing. A player who had a guild and really leaves it is told `"none"` about two seconds later ([ADR 0007](docs/adr/0007-who-the-player-is-and-what-is-restricted.md), point 13).
+- The test addon checks this by itself after a loading screen while the player plays, and records when the world is left. `tools/read_game_report.py` says whether that was done, and how long the example addon was on.
+
 The last small gaps, found while the example addon was written ([ADR 0009](docs/adr/0009-what-the-addons-need-before-the-names-are-kept.md#added-at-the-gate-m63)). Not checked in the game yet.
 
 - AzerothLib-Client-1.0 (`MINOR` 2): `Names` gives every name of the player, the realm and the guild in one new list, also what the other functions still call `"wait"`. `names = Client.Names` is
