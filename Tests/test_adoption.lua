@@ -324,10 +324,11 @@ it("Threatwarden: reading in a fight makes no garbage", function()
 			assert(state == "ok" and tanking and status == 3 and scaled == 100 and raw == 90 and value == 5000)
 		end
 	end
+	local before   -- declared before the warm-up: one more local would run pass one slot higher, and Lua's stack may grow for it
 	pass()
 	collectgarbage() collectgarbage("stop")
 	pass()          -- the collection may have made the stack of Lua smaller: this makes it as large as it needs
-	local before = collectgarbage("count")
+	before = collectgarbage("count")
 	pass()
 	local made = collectgarbage("count") - before
 	collectgarbage("restart")

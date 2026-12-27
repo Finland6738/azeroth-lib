@@ -714,12 +714,13 @@ end)
 ---------------------------------------------------------------------------------------------------------------------
 -- The KB that `fn` leaves behind after a warm-up, with the collector stopped.
 local function garbage(fn)
+	local before, after   -- declared before the warm-up: one more local would run fn one slot higher, and Lua's stack may grow for it
 	collectgarbage("collect")
 	collectgarbage("stop")
 	fn()
-	local before = collectgarbage("count")
+	before = collectgarbage("count")
 	fn()
-	local after = collectgarbage("count")
+	after = collectgarbage("count")
 	collectgarbage("restart")
 	return after - before
 end

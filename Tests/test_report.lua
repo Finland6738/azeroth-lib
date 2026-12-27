@@ -688,10 +688,11 @@ end)
 it("log: a full ring makes no table", function()
 	local report = newReport({ maxLines = 50 })
 	for _ = 1, 100 do report:Log("warm") end
+	local before   -- declared before the warm-up: one more local would run Log one slot higher, and Lua's stack may grow for it
 	collectgarbage("collect")
 	collectgarbage("stop")
 	for _ = 1, 100 do report:Log("the same line") end      -- the collection may have made the stack of Lua smaller
-	local before = collectgarbage("count")
+	before = collectgarbage("count")
 	for _ = 1, 2000 do report:Log("the same line") end
 	local grown = collectgarbage("count") - before
 	collectgarbage("restart")

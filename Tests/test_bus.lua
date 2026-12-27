@@ -396,12 +396,15 @@ it("Emit creates no table, nested and in slices too", function()
 			bus:Emit("NOBODY", 1)
 		end
 	end
+	-- Declared before the first round: a local declared between the two rounds makes the second run one slot higher in the stack of Lua.
+	-- When the tests before have left that stack just full, it grows for this one slot, and about 1.6 KB are counted against Emit.
+	local before, after
 	collectgarbage("collect")
 	collectgarbage("stop")
-	round()   -- the stack grows once; after the collection, which may make it smaller
-	local before = collectgarbage("count")
+	round()   -- the stack grows here if it has to: after the collection, which may have made it smaller
+	before = collectgarbage("count")
 	round()
-	local after = collectgarbage("count")
+	after = collectgarbage("count")
 	collectgarbage("restart")
 	eq(after - before, 0, "KB")
 	eq(n, 2 * 200 * 2 * 4)
