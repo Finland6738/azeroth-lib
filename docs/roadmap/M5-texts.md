@@ -3,7 +3,7 @@
 **Goal:** the remaining small pieces that several addons share, **if they are worth a module**: the language of the interface chosen
 by the player, texts with accents, hashes.
 
-**Exit criterion:** each of the three is a released module with an addon that uses it, or a documented *not needed*.
+**Exit criterion:** each of the three is a released module, or a documented *not needed*.
 
 *State (2026-12-26): proposed, **feasibility first**. Nothing built.*
 
@@ -23,8 +23,8 @@ by the player, texts with accents, hashes.
 - Done when:
   - [ ] Tests with texts in Latin, Cyrillic, Chinese and Korean; hashes compared with published examples.
 
-### M5.3 — Manual and adoption
-- Branch: `step/m5-3-manual`, and one for each addon in its repository
+### M5.3 — Manual and check in the game
+- Branch: `step/m5-3-manual`
 - Depends on: M5.2
 
 ### M5.R — Release `v0.5.0`, only if a module was built

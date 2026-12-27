@@ -9,7 +9,7 @@ an answer is missing; its error report names no account, path, character or real
 *State (2026-12-27): started. Safe (M2.1, M2.2), Client (M2.3) and Report (M2.4) are built as [ADR 0006](../adr/0006-safe-calls-with-a-state.md),
 [ADR 0007](../adr/0007-who-the-player-is-and-what-is-restricted.md) and [ADR 0008](../adr/0008-a-report-that-can-be-posted-in-public.md) say,
 with offline tests; they are part of `v0.1.0`, with names not yet fixed. Their checks in the game (M2.5) passed on WoW Forever with
-one client. Left are the adoption (M2.6) and the release `v0.2.0` (M2.R); no client with realms was checked.*
+one client. Left are the last improvements (M2.6) and the release `v0.2.0` (M2.R); no client with realms was checked.*
 
 **Why:** the clients of the game do not have the same functions, and the newest ones return *secret values* that raise an
 error when compared. All six addons compared wrap this again, and the same fact about the client was fixed in one and
@@ -89,9 +89,15 @@ not in another.
   - [x] The same for the list of [ADR 0008](../adr/0008-a-report-that-can-be-posted-in-public.md#to-check-in-the-game-m25).
     Not tried: the error of a saved variables file that cannot be read.
 
-### M2.6 — Adoption
-- Branch: one for each addon, in its repository
-- Depends on: M2.2 to M2.4
-- Scope: the order and the parts in [adoption](adoption.md).
+### M2.6 — What the addons will need
+- Branch: `step/m2-6-needs`
+- Depends on: M2.5
+- Scope: the names of the three modules are kept from `v0.2.0`, and no addon will have used them by then. So their code is held against
+  the code they will replace, by reading only: first Accord, Threatwarden and Unspoken, which are released and in use, then the eleven
+  requests in Prestige's own plan. No addon is changed.
+- Done when:
+  - [ ] Each need is met, met in another way, or refused with a reason.
+  - [ ] For each of the three addons, its real calls written with the modules run in a test here, or the difference is written.
+  - [ ] The changed parts are in the checks for the game.
 
 ### M2.R — Release `v0.2.0`

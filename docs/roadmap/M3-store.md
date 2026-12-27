@@ -45,11 +45,6 @@ their own loader; in two of them a migration that fails leaves the live data hal
 - Done when:
   - [ ] A real saved file goes up one schema and the older addon opens it read-only, in the game.
 
-### M3.5 — Adoption
-- Branch: one for each addon, in its repository
-- Depends on: M3.3
-- Scope: the order in [adoption](adoption.md), one addon at a time, because the data of the players is at stake.
-- Done when:
-  - [ ] For each addon, a saved file of its last release loads with the module and gives the same values as with the old loader.
+The addons move to it later, one at a time, because the data of the players is at stake ([adoption](adoption.md)).
 
 ### M3.R — Release `v0.3.0`

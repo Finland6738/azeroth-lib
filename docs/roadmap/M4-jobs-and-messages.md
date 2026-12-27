@@ -58,11 +58,10 @@ why the module is not needed.
   - [ ] Tests take a byte or a piece out of a message at every position, and no damaged text is accepted.
   - [ ] The texts of the addons' released versions can still be read.
 
-### M4.7 — Manual, check in the game, adoption
-- Branch: `step/m4-7-manual`, and one for each addon in its repository
+### M4.7 — Manual and check in the game
+- Branch: `step/m4-7-manual`
 - Depends on: M4.2, M4.4 and M4.6
 - Done when:
   - [ ] The longest frame with and without *Jobs* is measured in the game and written in the manual.
-  - [ ] The addons follow the order in [adoption](adoption.md).
 
 ### M4.R — Release `v0.4.0`

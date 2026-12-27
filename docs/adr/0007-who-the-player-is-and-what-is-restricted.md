@@ -221,7 +221,7 @@ So a fight costs a listener about 0.03 ms each second. Nothing is kept of the an
 
 ## How Prestige moves
 
-It adopts first (M2.6). Its files are `Core/Compat.lua`, `Core/Config.lua` and `Core/Restrictions.lua`, read on its main branch on 2026-12-26.
+It was meant to adopt first; the order is now in [adoption](../roadmap/adoption.md). Its files are `Core/Compat.lua`, `Core/Config.lua` and `Core/Restrictions.lua`, read on its main branch on 2026-12-26.
 
 | Today | Becomes |
 |---|---|

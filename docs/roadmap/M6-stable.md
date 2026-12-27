@@ -20,14 +20,31 @@ least one released addon.
 - Done when:
   - [ ] It loads in the game and is linked from the manual.
 
-### M6.3 — Distribution
-- Branch: `step/m6-3-distribution`
+### M6.3 — The gate: is the library ready for the addons?
+- Branch: `step/m6-3-gate`
+- Depends on: M2.R to M5, M6.1, M6.2
+- Scope: the owner's condition for touching the addons: the library is complete, and it works. Everything that can be proved with one
+  client and one character is proved; the rest is a list the owner reads before saying yes.
+- Done when:
+  - [ ] Every module planned is released, or a written decision says it is not needed.
+  - [ ] All the tests pass, with each older released copy of a module loaded before the new one.
+  - [ ] Every check of the test addon passed in the game on WoW Forever with the version to be used, all modules in one session.
+  - [ ] The example addon (M6.2) stayed on during normal play, a dungeon included if one happens, with no error in its report.
+  - [ ] No known defect of a module is open, or it is written with what it can cause.
+  - [ ] What is **not** proved is listed in plain words: another player receiving messages, group and raid, clients with realms, retail and
+    Classic, unless they were checked by then.
+  - [ ] The owner said yes.
+
+Then the addons begin ([adoption](adoption.md)).
+
+### M6.4 — Distribution
+- Branch: `step/m6-4-distribution`
 - Scope: the pages on the sites where addon developers look for libraries. Publishing there is done by the owner.
 - Done when:
   - [ ] The text of the page and the package are ready.
 
-### M6.4 — The supported clients
-- Branch: `step/m6-4-clients`
+### M6.5 — The supported clients
+- Branch: `step/m6-5-clients`
 - Scope: the checklists of every module on each client; the table in *Versions and Compatibility*.
 - Done when:
   - [ ] Every client in the table has a date and a result.

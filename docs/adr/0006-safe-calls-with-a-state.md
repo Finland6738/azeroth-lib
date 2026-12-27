@@ -173,7 +173,7 @@ wrappers of today, took 176 to 328 bytes and up to 0.7 µs more than a form with
 
 ## How Prestige moves
 
-It adopts first (M2.6). Its wrapper is `Core/Compat.lua`; the counts are of its main branch on 2026-12-26 and approximate.
+It was meant to adopt first; the order is now in [adoption](../roadmap/adoption.md). Its wrapper is `Core/Compat.lua`; the counts are of its main branch on 2026-12-26 and approximate.
 
 | Today | Becomes | Places |
 |---|---|---|
