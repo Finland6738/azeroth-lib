@@ -32,10 +32,11 @@ This page is the short version and the rules every step follows. **The developme
 - **Everything planned before the gate is built.** The last small gaps are closed: `Client.Names`, and `onError` in *Comm* ([ADR 0009](docs/adr/0009-what-the-addons-need-before-the-names-are-kept.md#added-at-the-gate-m63)).
 - **The owner's session in the game** (M6.3, 2026-12-27, WoW Forever, one client and one character): 51 checks passed, 0 failed; one dungeon entered; no error of the library. It showed one
   defect of *Client* at a loading screen, corrected, and the correction was seen in the game the same day. The modules above were checked in it.
-- **Next: the release**, with the owner's yes to the tag; then the addons begin ([adoption](docs/roadmap/adoption.md)). What stays unproved is
+- **Version `v0.5.0`** (2026-12-27): the milestones M2 to M5 in one release, all eight modules. The names and functions of every module are kept from it.
+- **Next: the addons begin**, Accord, Threatwarden and Unspoken first ([adoption](docs/roadmap/adoption.md)). What stays unproved is
   [on that page](docs/checklists/M6.md#what-stays-not-proved).
 - **One check in the game, at the end** (the owner's decision, 2026-12-27): what is built after `v0.1.0` is checked in one session, when the
-  whole library is written ([M6.3](docs/roadmap/M6-stable.md)). There is no release before it.
+  whole library is written ([M6.3](docs/roadmap/M6-stable.md)). There was no release before it.
 - **The library first, the addons after** (the owner's decision, 2026-12-27): no other addon moves to the library before the library is
   complete and proved in the game. What that means, and the order after it, is in [adoption](docs/roadmap/adoption.md).
 - **Proposed:** the rest of M6, `v1.0.0`; K1 to K3, the kit of the owner's addons. Their
@@ -47,16 +48,16 @@ This page is the short version and the rules every step follows. **The developme
 |---|---|---|---|---|
 | **[M0 – Foundations](docs/roadmap/M0-foundations.md)** | `step/m0-…` | Repository, offline tests with the real ChatThrottleLib and AceComm-3.0, *Bus*, *Comm*, documentation | both modules pass their tests, the manual covers every function | — |
 | **[M1 – First release](docs/roadmap/M1-first-release.md)** | `step/m1-…` | What *Bus* and *Comm* miss, *Timers*, a test addon, the package, the first addon that embeds the library, the check in the game with one client | two long messages of different priorities arrive whole in the game | `v0.1.0` |
-| **[M2 – The client](docs/roadmap/M2-client.md)** | `step/m2-…` | *Safe*: calls that may be missing, raise or return secret values; *Client*: who the player is and what is restricted; *Report*: errors without personal data | an addon reads the client without an error on every client checked | `v0.2.0` |
-| **[M3 – Store](docs/roadmap/M3-store.md)** | `step/m3-…` | Saved variables with a schema number, migrations and defaults | data of a newer version is never damaged by an older one | `v0.3.0` |
-| **[M4 – Long work and messages](docs/roadmap/M4-jobs-and-messages.md)** | `step/m4-…` | *Jobs*: work cut into slices; messages that wait for the right moment (*Comm*, and a page of the manual); damaged messages (a page of the manual) | a job of one second never holds a frame longer than its limit; a damaged message is refused | `v0.4.0` |
-| **[M5 – Texts and languages](docs/roadmap/M5-texts.md)** | `step/m5-…` | Language chosen by the player and texts with accents (two pages of the manual), hashes (not needed) | a module in use, or a documented *not needed* | none: no module was built |
+| **[M2 – The client](docs/roadmap/M2-client.md)** | `step/m2-…` | *Safe*: calls that may be missing, raise or return secret values; *Client*: who the player is and what is restricted; *Report*: errors without personal data | an addon reads the client without an error on every client checked | in `v0.5.0` |
+| **[M3 – Store](docs/roadmap/M3-store.md)** | `step/m3-…` | Saved variables with a schema number, migrations and defaults | data of a newer version is never damaged by an older one | in `v0.5.0` |
+| **[M4 – Long work and messages](docs/roadmap/M4-jobs-and-messages.md)** | `step/m4-…` | *Jobs*: work cut into slices; messages that wait for the right moment (*Comm*, and a page of the manual); damaged messages (a page of the manual) | a job of one second never holds a frame longer than its limit; a damaged message is refused | in `v0.5.0` |
+| **[M5 – Texts and languages](docs/roadmap/M5-texts.md)** | `step/m5-…` | Language chosen by the player and texts with accents (two pages of the manual), hashes (not needed) | a module in use, or a documented *not needed* | `v0.5.0`; no module was built |
 | **[M6 – Stable](docs/roadmap/M6-stable.md)** | `step/m6-…` | Review of every public function, a complete example addon, **then the owner's addons**, distribution | checked in the game on every client named as supported, and used by a released addon | `v1.0.0` |
 
 The kit and the work in the owner's addons are in [docs/roadmap/](docs/roadmap/README.md#the-kit-and-the-owners-addons).
 
-**Versions:** the milestone N is `v0.N.0`; fixes raise only the last number. The milestones checked together at the end come out as one release,
-with the number of the last one: what is promised "from `v0.2.0`" or "from `v0.3.0`" is promised from it. The tag of the repository and
+**Versions:** the milestone N is `v0.N.0`; fixes raise only the last number. M2 to M5 were checked together at the end and came out as one release,
+`v0.5.0`: what older documents promise "from `v0.2.0`", "from `v0.3.0`" or "from `v0.4.0`" is promised from it. The tag of the repository and
 the `MINOR` of a module are separate numbers ([Versions](docs/wiki/Versions-and-Compatibility.md)).
 
 ## Rules for every step

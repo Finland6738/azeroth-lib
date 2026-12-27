@@ -26,7 +26,7 @@ jobs:Run(rebuild, "list")
 - **Call `yield()` after every unit**, and keep the units small. With room left it costs almost nothing: it reads the clock.
 - **The module cannot cut a unit.** One that takes 30 ms holds the frame for 30 ms, for every addon.
 
-> **Not in a release yet.** Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). Its names are fixed only from `v0.4.0`.
+> Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). Its names are kept from `v0.5.0` on.
 > The rules, and their reasons, are in
 > [ADR 0011](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0011-long-work-in-slices-with-one-limit-for-all-the-addons.md).
 
@@ -228,7 +228,7 @@ A job that raises is over; the others go on. `jobs.errors` keeps the last ten, t
 
 ## What is promised
 
-From `v0.4.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
+From `v0.5.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
 
 | | |
 |---|---|

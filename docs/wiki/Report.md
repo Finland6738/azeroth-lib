@@ -28,8 +28,8 @@ sound = on
 [3 s] login
 ```
 
-> Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). **Its names are fixed only from `v0.2.0`**:
-> until then they may change. The rules, and their reasons, are in
+> Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). Its names are kept from `v0.5.0` on.
+> The rules, and their reasons, are in
 > [ADR 0008](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0008-a-report-that-can-be-posted-in-public.md).
 
 ## What a report does not hold
@@ -249,7 +249,7 @@ it**: put your message before such a path, or the path in quotes.
 
 ## What is promised
 
-From `v0.2.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
+From `v0.5.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
 
 | | |
 |---|---|

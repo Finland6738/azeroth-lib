@@ -75,6 +75,6 @@ The model and the effort of each step are a proposal for who starts it.
 The addons move to it later, one at a time, because the data of the players is at stake ([adoption](adoption.md)).
 
 ### M3.R — Release
-- With the other milestones, after the check of [M6.3](M6-stable.md).
+- Done with the other milestones, after the check of [M6.3](M6-stable.md): [`v0.5.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.5.0).
 - Suggested: Sonnet, low effort: the same steps as the releases before.
 - From this release the names of *Store* and the form of its list `setAside` are kept.

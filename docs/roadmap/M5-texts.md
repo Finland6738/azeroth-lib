@@ -28,4 +28,4 @@ Done with M5.1.
   - [x] The test addon asks the client in the same command as the others: [M5](../checklists/M5.md).
 
 ### M5.R — Release
-None: no module was built. The pages come out with the release after [M6.3](M6-stable.md).
+No module was built. The pages are of [`v0.5.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.5.0), after [M6.3](M6-stable.md).

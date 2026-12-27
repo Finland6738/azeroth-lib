@@ -6,7 +6,7 @@
 |---|---|
 | Offline tests: Lua 5.1 on a simulated client, with ChatThrottleLib, AceComm-3.0 and AceDB-3.0 of Ace3 r1403 | passing |
 | World of Warcraft: Forever 1.60.1, build 71619, enUS, on 2026-12-27: one client, one character in a guild | the checks of every module of `v0.1.0` passed |
-| On WoW Forever: what was added after `v0.1.0`, in every module, on 2026-12-27: one client, one character, one party dungeon | the checks passed (51 of 51); one defect of *Client* at a loading screen found, corrected, and seen correct in the game the same day |
+| On WoW Forever: the modules of `v0.5.0`, all of them, on 2026-12-27: one client, one character, one party dungeon | the checks passed (51 of 51); one defect of *Client* at a loading screen found, corrected, and seen correct in the game the same day |
 | On WoW Forever: another client receiving the messages, group and raid, encounters, PvP, chat lockdown | not checked yet |
 | Clients with realms, retail, Classic, other clients of the game | not checked yet |
 
@@ -32,7 +32,7 @@ No module depends on an interface number.
 
 ## Two numbers
 
-- **The tag of the repository**, such as `v0.1.0`, is what you name in `.pkgmeta`. It covers all the modules together.
+- **The tag of the repository**, such as `v0.5.0`, is what you name in `.pkgmeta`. It covers all the modules together.
 - **The MINOR of a module** is a whole number inside its file. LibStub compares it.
 
 When several addons embed the same module, LibStub keeps the copy with the highest `MINOR` and all of them use it, also for what
@@ -52,9 +52,7 @@ The page of each module has a part *What is promised*, in the same form for all:
 | Module | Promised from |
 |---|---|
 | [[Bus]], [[Comm]], [[Timers]] | `v0.1.0` |
-| [[Safe]], [[Client]], [[Report]] | `v0.2.0` |
-| [[Store]] | `v0.3.0` |
-| [[Jobs]] | `v0.4.0` |
+| [[Safe]], [[Client]], [[Report]], [[Store]], [[Jobs]] | `v0.5.0` |
 
 *Safe*, *Client* and *Report* are in `v0.1.0` too, outside the promise. If you use them from there, these names are other ones now:
 

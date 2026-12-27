@@ -6,7 +6,7 @@ the other copies of itself in your guild which version you have. Its licence is 
 
 The code is in [Examples/AzerothLibExample](https://github.com/Finland6738/azeroth-lib/tree/main/Examples/AzerothLibExample).
 
-> Its tests run on a mock client, like those of the modules. It ran on WoW Forever on 2026-12-27 with no error, with one client. It uses *Store* and *Jobs*, which are not in a release.
+> Its tests run on a mock client, like those of the modules. It ran on WoW Forever on 2026-12-27 with no error, with one client. It needs the modules of `v0.5.0` or newer.
 
 ## Try it
 
@@ -151,8 +151,7 @@ the repository does not have. Give it your name, and change what must be your ow
 Your saved data is new: give `Store:Open` `schema = 1` and `steps = { function() end }`. The second step of the example brings an old shape of
 its own up to date, which your addon never had.
 
-**Keep the copied `Libs/` until a release has *Store* and *Jobs*:** the tag `v0.1.0` does not hold them, and its *Client* and *Timers* are older
-than the example needs. From then on, take the modules from a [tag](https://github.com/Finland6738/azeroth-lib/tags) with your packager, as in
+**The copied `Libs/` is for the first try.** Then take the modules from a [tag](https://github.com/Finland6738/azeroth-lib/tags), `v0.5.0` or newer, with your packager, as in
 [[Installation|Installation]], keep only those you use, and take LibStub and ChatThrottleLib as your other externals.
 
 Next: the page of each module, starting from [[Bus|Bus]]; how they are built, in

@@ -19,10 +19,10 @@ Name a tag of the repository in the `.pkgmeta` of your addon:
 externals:
   Libs/AzerothLib:
     url: https://github.com/Finland6738/azeroth-lib
-    tag: v0.1.0
+    tag: v0.5.0
 ```
 
-`v0.1.0` is the version to take; a newer one is among the [tags](https://github.com/Finland6738/azeroth-lib/tags) of the
+`v0.5.0` is the version to take; a newer one is among the [tags](https://github.com/Finland6738/azeroth-lib/tags) of the
 repository. A version looks like `vX.Y.Z`; one that ends in `-alpha`, `-beta` or `-rc` (with an optional number, as in
 `-beta.1`) is a pre-release: it is embedded in the same way, and what it offers may still change. Always name a tag: without
 one you get whatever is on the main branch that day.
@@ -30,7 +30,7 @@ one you get whatever is on the main branch that day.
 The path is that of the folder inside your addon. If your `.pkgmeta` uses `move-folders`, so that your other externals begin
 with the name of the package, write this one like them.
 
-What arrives, whatever the tag:
+What arrives:
 
 ```
 Libs/AzerothLib/
@@ -38,17 +38,19 @@ Libs/AzerothLib/
   AzerothLib-Bus-1.0/     AzerothLib-Bus-1.0.lua, AzerothLib-Bus-1.0.xml
   AzerothLib-Client-1.0/  AzerothLib-Client-1.0.lua, AzerothLib-Client-1.0.xml
   AzerothLib-Comm-1.0/    AzerothLib-Comm-1.0.lua, AzerothLib-Comm-1.0.xml
+  AzerothLib-Jobs-1.0/    AzerothLib-Jobs-1.0.lua, AzerothLib-Jobs-1.0.xml
   AzerothLib-Report-1.0/  AzerothLib-Report-1.0.lua, AzerothLib-Report-1.0.xml
   AzerothLib-Safe-1.0/    AzerothLib-Safe-1.0.lua, AzerothLib-Safe-1.0.xml
+  AzerothLib-Store-1.0/   AzerothLib-Store-1.0.lua, AzerothLib-Store-1.0.xml
   AzerothLib-Timers-1.0/  AzerothLib-Timers-1.0.lua, AzerothLib-Timers-1.0.xml
 ```
 
 The tests, the tools, the examples, the documents and the pictures of the repository stay out. You load only the modules you use.
-*Safe*, *Client* and *Report* are in `v0.1.0`, but their names are fixed only from `v0.2.0`. [[Store|Store]] and [[Jobs|Jobs]] are newer than `v0.1.0`: they are only in the repository.
+`v0.1.0` had no [[Store|Store]] and no [[Jobs|Jobs]], and some names of *Client* and *Report* were [[others|Versions-and-Compatibility#what-is-promised]].
 
 ## By hand
 
-1. Download `AzerothLib-v0.1.0.zip`, or the zip of a newer version, from the
+1. Download `AzerothLib-v0.5.0.zip`, or the zip of a newer version, from the
    [releases](https://github.com/Finland6738/azeroth-lib/releases). It holds one folder, `AzerothLib`, with what is listed
    above. For what is newer than the last release, download the [repository](https://github.com/Finland6738/azeroth-lib) instead.
 2. Copy into `Libs/AzerothLib/` of your addon the folders of the modules you want, for example `AzerothLib-Bus-1.0`, and
@@ -74,7 +76,7 @@ Load the modules after the libraries they need and before your own files. In the
 </Ui>
 ```
 
-Keep the lines of the modules you use. None needs another, so their order does not matter. The last two are not in `v0.1.0`.
+Keep the lines of the modules you use. None needs another, so their order does not matter.
 
 With Ace3, the first two paths are usually `Libs\Ace3\LibStub\LibStub.lua` and
 `Libs\Ace3\AceComm-3.0\ChatThrottleLib.lua`.

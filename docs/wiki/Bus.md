@@ -170,8 +170,8 @@ From `v0.1.0`, in the sense of [[Versions and Compatibility|Versions-and-Compati
 |---|---|
 | Functions | `New`, `On`, `Off`, `OffOwner`, `Emit`, `EmitPaced`, `Emitting`, `Count`, `DebugLines`, with their arguments and what they return |
 | Options | `passEvent`, `accept`, `onError`, `cleanError`, `quietErrors`, `onMeasure`, `events` |
-| Fields you may read | `bus.errorCount` and `bus.errors`, whose entries have `event`, `message` and, from `v0.2.0`, `kind` |
-| Fixed words | `"unknown"`, the `kind` of a mistyped name, from `v0.2.0` |
+| Fields you may read | `bus.errorCount` and `bus.errors`, whose entries have `event`, `message` and, from `v0.5.0`, `kind` |
+| Fixed words | `"unknown"`, the `kind` of a mistyped name, from `v0.5.0` |
 | Not promised | every other field of a bus and of the library, `Trap` included; the words of `DebugLines` and of the messages; how many errors are kept, and how long a text |
 
 ## If your addon already has a bus

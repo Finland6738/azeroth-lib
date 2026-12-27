@@ -146,9 +146,9 @@ From `v0.1.0`, in the sense of [[Versions and Compatibility|Versions-and-Compati
 | | |
 |---|---|
 | Functions | `New`, `After`, `Within`, `Every`, `AfterCombat`, `Cancel`, `Waiting`, `DebugLines`, with their arguments and what they return; `Cancel` and `Waiting` of a handle |
-| Options | `onError`, `cleanError`, `quietErrors`, `onMeasure`; `maxFailures` from `v0.2.0` |
-| Fields you may read | `timers.errorCount` and `timers.errors`, whose entries have `key`, `message` and, from `v0.2.0`, `kind` |
-| Fixed words | `"stopped"`, the `kind` of a repetition that stopped, from `v0.2.0` |
+| Options | `onError`, `cleanError`, `quietErrors`, `onMeasure`; `maxFailures` from `v0.5.0` |
+| Fields you may read | `timers.errorCount` and `timers.errors`, whose entries have `key`, `message` and, from `v0.5.0`, `kind` |
+| Fixed words | `"stopped"`, the `kind` of a repetition that stopped, from `v0.5.0` |
 | Not promised | every other field of the timers, of a handle and of the library, `Trap` included; the words of `DebugLines` and of the messages; how many errors are kept, and how long a text |
 
 ## If your addon already has timers

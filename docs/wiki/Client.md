@@ -12,8 +12,8 @@ if not key then print("not known: " .. why) end
 if Client.Restricted("combat") then print("in combat") end
 ```
 
-> Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). **Its names are fixed only from `v0.2.0`**:
-> until then they may change. The facts about the client, and their sources, are in
+> Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). Its names are kept from `v0.5.0` on.
+> The facts about the client, and their sources, are in
 > [ADR 0007](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0007-who-the-player-is-and-what-is-restricted.md).
 
 ## Functions
@@ -189,7 +189,7 @@ there is no timer**, and the module asks the client only when you call it; once 
 
 ## What is promised
 
-From `v0.2.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
+From `v0.5.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
 
 | | |
 |---|---|

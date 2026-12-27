@@ -41,7 +41,7 @@ end)
 - **Keep the lines for the player.** Without them a player loses the changes of every session and does not know why. Each reason needs its own words:
   only `"newer"` is solved by an update.
 
-> **Not in a release yet.** Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). Its names are fixed only from `v0.3.0`.
+> Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). Its names are kept from `v0.5.0` on.
 > The rules, and their reasons, are in
 > [ADR 0010](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0010-saved-data-that-survives-the-versions-of-its-addon.md).
 
@@ -246,7 +246,7 @@ end
 
 ## What is promised
 
-From `v0.3.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
+From `v0.5.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
 
 | | |
 |---|---|

@@ -4,7 +4,7 @@
 
 [![Licence: MIT](https://img.shields.io/github/license/Finland6738/azeroth-lib)](LICENSE)
 ![Lua 5.1](https://img.shields.io/badge/Lua-5.1-000080)
-![Release: v0.1.0](https://img.shields.io/badge/release-v0.1.0-blue)
+![Release: v0.5.0](https://img.shields.io/badge/release-v0.5.0-blue)
 
 **Small, independent libraries for World of Warcraft addons.**
 
@@ -17,11 +17,11 @@ and does not replace it.
 [Decisions](docs/adr/README.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 > [!IMPORTANT]
-> **Version `v0.1.0`, checked in the game only in part.** The modules pass their offline tests on a simulated client, with the real
-> ChatThrottleLib and AceComm-3.0, and their checks on WoW Forever 1.60.1 with one client and one character. The modules as they are on `main` were checked there too, on 2026-12-27,
-> with dungeons. Not checked: another
+> **Version `v0.5.0`, checked in the game only in part.** The modules pass their offline tests on a simulated client, with the real
+> ChatThrottleLib and AceComm-3.0, and their checks on WoW Forever 1.60.1 with one client and one character. The last ones were on 2026-12-27,
+> with 42 minutes of play and dungeons. Not checked: another
 > client receiving the messages, group and raid, encounters, PvP, chat lockdown, clients with realms, retail and Classic.
-> The names of *Bus*, *Comm* and *Timers* are kept from this version on; those of *Safe*, *Client* and *Report* only from `v0.2.0`.
+> The names and functions of all the modules are kept from this version on.
 
 ## Modules
 
@@ -30,13 +30,13 @@ and does not replace it.
 | **[AzerothLib-Bus-1.0](docs/wiki/Bus.md)** | Events between the parts of one addon: an error in one listener does not stop the others, and the listeners of a window go away together | LibStub |
 | **[AzerothLib-Comm-1.0](docs/wiki/Comm.md)** | Long addon messages that do not break each other, with limits on what others can make you store. Understands AceComm-3.0 and is understood by it | LibStub, ChatThrottleLib |
 | **[AzerothLib-Timers-1.0](docs/wiki/Timers.md)** | Delayed and repeated calls that can always be cancelled, a key that replaces the call that waits, and work kept until combat ends | LibStub |
-| **[AzerothLib-Safe-1.0](docs/wiki/Safe.md)** | Calls to the client that say whether the function was missing, raised, was refused or gave secret values, and copies that hold only what can be read. Its names are fixed only from `v0.2.0` | LibStub |
-| **[AzerothLib-Client-1.0](docs/wiki/Client.md)** | Who the player is, with keys for saved data that also work on a client without realms, and what is restricted now, with every change. Its names are fixed only from `v0.2.0` | LibStub |
-| **[AzerothLib-Report-1.0](docs/wiki/Report.md)** | The last errors with their count, a short log and a report in plain text that can be posted in public: no paths, no account name, none of the names you give it. Its names are fixed only from `v0.2.0` | LibStub |
-| **[AzerothLib-Store-1.0](docs/wiki/Store.md)** | Saved variables with a schema number: old data is brought to today's shape whole or not at all, and data of a newer version of the addon is left as it was. Works next to AceDB-3.0. Not in a release yet; its names are fixed only from `v0.3.0` | LibStub |
-| **[AzerothLib-Jobs-1.0](docs/wiki/Jobs.md)** | Long work cut into slices, so that the game does not freeze, with one limit for each frame shared by all the addons that use it. Not in a release yet; its names are fixed only from `v0.4.0` | LibStub |
+| **[AzerothLib-Safe-1.0](docs/wiki/Safe.md)** | Calls to the client that say whether the function was missing, raised, was refused or gave secret values, and copies that hold only what can be read | LibStub |
+| **[AzerothLib-Client-1.0](docs/wiki/Client.md)** | Who the player is, with keys for saved data that also work on a client without realms, and what is restricted now, with every change | LibStub |
+| **[AzerothLib-Report-1.0](docs/wiki/Report.md)** | The last errors with their count, a short log and a report in plain text that can be posted in public: no paths, no account name, none of the names you give it | LibStub |
+| **[AzerothLib-Store-1.0](docs/wiki/Store.md)** | Saved variables with a schema number: old data is brought to today's shape whole or not at all, and data of a newer version of the addon is left as it was. Works next to AceDB-3.0 | LibStub |
+| **[AzerothLib-Jobs-1.0](docs/wiki/Jobs.md)** | Long work cut into slices, so that the game does not freeze, with one limit for each frame shared by all the addons that use it | LibStub |
 
-All the modules planned are built. The session in the game that checked everything new is [on one page](docs/checklists/M6.md). Next on the [roadmap](ROADMAP.md): the release.
+All the modules planned are built. The session in the game that checked everything new is [on one page](docs/checklists/M6.md). Next on the [roadmap](ROADMAP.md): the owner's addons.
 
 ## Quick start
 

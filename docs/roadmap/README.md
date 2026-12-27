@@ -9,11 +9,11 @@ request. The short overview and the rules of every step are in [ROADMAP.md](../.
 |---|---|---|---|---|---|
 | **M0** | [M0-foundations.md](M0-foundations.md) | Repository, tests, *Bus*, *Comm*, documentation | 4 | — | done |
 | **M1** | [M1-first-release.md](M1-first-release.md) | *Bus* and *Comm* completed, *Timers*, package, check in the game | 7 + R | `v0.1.0` | done |
-| **M2** | [M2-client.md](M2-client.md) | *Safe*, *Client*, *Report*: calls without errors, who the player is, error reports | 6 + R | `v0.2.0` | built; checked in the game, again in M6.3 on 2026-12-27 |
-| **M3** | [M3-store.md](M3-store.md) | *Store*: saved variables with schema and migrations | 4 + R | `v0.3.0` | built; checked in the game on 2026-12-27 (M6.3) |
-| **M4** | [M4-jobs-and-messages.md](M4-jobs-and-messages.md) | *Jobs*, *Comm*, two pages of the manual: long work, waiting messages, damaged messages | 7 + R | `v0.4.0` | built: *Jobs*, and *Comm* corrected, with manual and checks; no *Outbox* and no *Codec*, a page for each; checked in the game on 2026-12-27 (M6.3) |
-| **M5** | [M5-texts.md](M5-texts.md) | Language, text and hash: two pages of the manual, no module | 3 | none | done; its lines for the game passed on 2026-12-27 (M6.3) |
-| **M6** | [M6-stable.md](M6-stable.md) | Review, example addon, the gate for the addons, distribution | 5 + R | `v1.0.0` | M6.1 and M6.2 done; M6.3 passed in the game ([results](../checklists/M6.md)); next: the release |
+| **M2** | [M2-client.md](M2-client.md) | *Safe*, *Client*, *Report*: calls without errors, who the player is, error reports | 6 + R | in `v0.5.0` | done |
+| **M3** | [M3-store.md](M3-store.md) | *Store*: saved variables with schema and migrations | 4 + R | in `v0.5.0` | done |
+| **M4** | [M4-jobs-and-messages.md](M4-jobs-and-messages.md) | *Jobs*, *Comm*, two pages of the manual: long work, waiting messages, damaged messages | 7 + R | in `v0.5.0` | done: *Jobs*, and *Comm* corrected; no *Outbox* and no *Codec*, a page for each |
+| **M5** | [M5-texts.md](M5-texts.md) | Language, text and hash: two pages of the manual, no module | 3 | `v0.5.0` | done |
+| **M6** | [M6-stable.md](M6-stable.md) | Review, example addon, the gate for the addons, distribution | 5 + R | `v1.0.0` | M6.1 and M6.2 done; M6.3 passed in the game ([results](../checklists/M6.md)); `v0.5.0` released; next: the addons, then M6.4 |
 
 ## The kit and the owner's addons
 
@@ -41,7 +41,7 @@ flowchart LR
 ```
 
 **One check in the game, at the end:** each step writes its checks in the test addon, and the owner runs them all in one session (M6.3). The `R`
-steps of M2 to M5 wait for it and become one release.
+steps of M2 to M5 waited for it and became one release, `v0.5.0`.
 
 **The addons come after the library:** adoption starts only when the gate M6.3 is passed ([adoption](adoption.md)).
 

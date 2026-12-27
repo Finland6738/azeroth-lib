@@ -9,7 +9,7 @@ why the module is not needed.
 
 *State (2026-12-27): M4.1 and M4.2 done together: the module Jobs is built, with its manual and its checks for the game, which are
 run at the end. M4.3 and M4.4 done together: no module Outbox, a page of the manual with a tested queue instead, and Comm corrected.
-M4.5 to M4.7 done together: no module Codec, a page of the manual with tested code instead, and its checks for the game. Those checks passed on 2026-12-27 in the session of M6.3. Left: the release.*
+M4.5 to M4.7 done together: no module Codec, a page of the manual with tested code instead, and its checks for the game. Those checks passed on 2026-12-27 in the session of M6.3.*
 
 ### M4.1 — Jobs: specification
 - Branch: `step/m4-1-jobs-spec`
@@ -75,4 +75,4 @@ M4.5 to M4.7 done together: no module Codec, a page of the manual with tested co
   - [x] The manual has *Jobs*, *Comm* as it is now, [the send queue](../wiki/Send-Queue.md) and [the texts of others](../wiki/Texts-From-Others.md); every example runs in the tests.
 
 ### M4.R — Release
-With the other milestones, after the check of [M6.3](M6-stable.md).
+Done with the other milestones, after the check of [M6.3](M6-stable.md): [`v0.5.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.5.0).

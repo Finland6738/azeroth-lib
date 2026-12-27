@@ -7,9 +7,9 @@
 AzerothLib is a set of modules for addon developers. Each module is one Lua file registered with LibStub, and none needs
 another: take the one you want and leave the rest. It works next to Ace3 and does not replace it.
 
-> **Version `v0.1.0`.** The modules pass their offline tests on a simulated client, with the real ChatThrottleLib and
-> AceComm-3.0, and their checks in the game on WoW Forever **with one client only**. The names of *Safe*, *Client* and *Report*
-> are fixed only from `v0.2.0`. See [[Versions and Compatibility|Versions-and-Compatibility]].
+> **Version `v0.5.0`.** The modules pass their offline tests on a simulated client, with the real ChatThrottleLib and
+> AceComm-3.0, and their checks in the game on WoW Forever **with one client only**. The names and functions of all
+> the modules are kept from this version on. See [[Versions and Compatibility|Versions-and-Compatibility]].
 
 ## Start here
 
@@ -41,11 +41,11 @@ another: take the one you want and leave the rest. It works next to Ace3 and doe
 | [AzerothLib-Bus-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Bus) | events between the parts of one addon; an error in one listener does not stop the others | LibStub |
 | [AzerothLib-Comm-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Comm) | long addon messages that do not break each other, with limits on what others can make you store | LibStub, ChatThrottleLib |
 | [AzerothLib-Timers-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Timers) | delayed and repeated calls that can always be cancelled, and work kept until combat ends | LibStub |
-| [AzerothLib-Safe-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Safe) | calls to the client that say whether it ran, raised, was refused or gave secret values (names fixed only from `v0.2.0`) | LibStub |
-| [AzerothLib-Client-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Client) | who the player is, with keys that also work on a client without realms, and what is restricted, with every change (names fixed only from `v0.2.0`) | LibStub |
-| [AzerothLib-Report-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Report) | the last errors, a short log and a report without paths, account names and the names you give it (names fixed only from `v0.2.0`) | LibStub |
-| [AzerothLib-Store-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Store) | saved variables with a schema number: old data comes to the shape of today, newer data is left as it was (not in a release yet; names fixed only from `v0.3.0`) | LibStub |
-| [AzerothLib-Jobs-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Jobs) | long work in slices, with one limit for each frame shared by all the addons (not in a release yet; names fixed only from `v0.4.0`) | LibStub |
+| [AzerothLib-Safe-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Safe) | calls to the client that say whether it ran, raised, was refused or gave secret values | LibStub |
+| [AzerothLib-Client-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Client) | who the player is, with keys that also work on a client without realms, and what is restricted, with every change | LibStub |
+| [AzerothLib-Report-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Report) | the last errors, a short log and a report without paths, account names and the names you give it | LibStub |
+| [AzerothLib-Store-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Store) | saved variables with a schema number: old data comes to the shape of today, newer data is left as it was | LibStub |
+| [AzerothLib-Jobs-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Jobs) | long work in slices, with one limit for each frame shared by all the addons | LibStub |
 
 More modules are proposed in the [roadmap](https://github.com/Finland6738/azeroth-lib/blob/main/ROADMAP.md).
 

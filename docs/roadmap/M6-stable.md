@@ -6,7 +6,7 @@
 least one released addon.
 
 *State (2026-12-27): M6.1 and M6.2 are done, and the session of M6.3 passed: 51 of 51, with one defect found, corrected and seen
-correct in the game ([one page](../checklists/M6.md)). Left of the gate: the release. The addons do not wait for the kit: the two have their own versions.*
+correct in the game ([one page](../checklists/M6.md)). The gate is passed, with [`v0.5.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.5.0). The addons do not wait for the kit: the two have their own versions.*
 
 ### M6.1 — Review of the public functions
 - Branch: `step/m6-1-review`
@@ -45,7 +45,7 @@ correct in the game ([one page](../checklists/M6.md)). Left of the gate: the rel
   - [x] No known defect of a module is open, or it is written with what it can cause. *One was found, the guild at a loading screen: corrected, and the correction was seen in the game at two loading screens.*
   - [x] What is **not** proved is [listed in plain words](../checklists/M6.md#what-stays-not-proved): another player receiving messages, group and raid, clients with realms, retail and
     Classic, unless they were checked by then.
-  - [ ] The version is released, with the owner's yes to the tag.
+  - [x] The version is released, with the owner's yes to the tag. *[`v0.5.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.5.0), 2026-12-27.*
 
 **If every check passes, the addons begin** ([adoption](adoption.md)): that is the owner's decision of 2026-12-27.
 

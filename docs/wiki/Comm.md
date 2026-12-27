@@ -250,7 +250,7 @@ From `v0.1.0`, in the sense of [[Versions and Compatibility|Versions-and-Compati
 | | |
 |---|---|
 | Functions | `Register`, `Unregister`, `Send`, `Cancel`, `Stats`, `Frame`, with their arguments and what they return |
-| Options | `maxBytes`, `timeout`, `maxStreams`, `wireLimit`, and what each is when missing; `onError` from `v0.2.0` |
+| Options | `maxBytes`, `timeout`, `maxStreams`, `wireLimit`, and what each is when missing; `onError` from `v0.5.0` |
 | Fields you may read | those of the table of `Stats`: `sent`, `refused`, `waited`, `replaced`, `cancelled`, `received`, `expired`, `oversize`, `evicted`, `crossed`, `orphans`, `streams`, `waiting` |
 | Fixed words | of `Register`: `"prefix"`, `"handler"`, `"taken"`, `"client"`; of `Send`: `"nolib"`, `"stalled"`, `"replaced"`, `"cancelled"`, and a text that begins with `"error: "` |
 | The pieces | the wire format: AceComm-3.0 and every version of *Comm* read them |

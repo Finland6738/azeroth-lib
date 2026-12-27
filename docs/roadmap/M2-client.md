@@ -105,4 +105,4 @@ not in another.
   - [x] The changed parts are in the checks for the game ([two lines](../checklists/M2.md#before-v020-what-m26-changed), passed on 2026-12-27 with [M6](../checklists/M6.md#results-of-2026-12-27)).
 
 ### M2.R — Release
-With the other milestones, after the check of [M6.3](M6-stable.md).
+Done with the other milestones, after the check of [M6.3](M6-stable.md): [`v0.5.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.5.0).

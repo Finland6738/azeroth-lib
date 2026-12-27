@@ -12,8 +12,8 @@ if state == "ok" then print(name, realm) end
 local now = Safe.Get("GetTime")      -- nil when the client cannot say
 ```
 
-> Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). **Its names are fixed only from `v0.2.0`**:
-> until then they may change. The full rules, and their sources, are in
+> Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). Its names are kept from `v0.5.0` on.
+> The full rules, and their sources, are in
 > [ADR 0006](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0006-safe-calls-with-a-state.md).
 
 ## Functions
@@ -116,7 +116,7 @@ local function itemCount(id) return (Safe.Get("C_Item.GetItemCount", id)) end
 
 ## What is promised
 
-From `v0.2.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
+From `v0.5.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
 
 | | |
 |---|---|
