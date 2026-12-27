@@ -111,7 +111,7 @@ gets `"replaced"`. The key is any text you choose; messages without a key never 
   already leaving, the short one waits for it and goes next, so that the older text does not arrive after the newer one.
   While it waits it can be cancelled or replaced, like any other.
 - **What does not wait for another message** is not replaced: one of one piece, or one that has begun. A message of one piece may
-  be overtaken by a newer one of a higher priority: give both the same priority if their order matters.
+  be overtaken by a newer one of another priority, now and then also a lower one: give both the same priority if their order matters.
 
 ### Options of Register
 
