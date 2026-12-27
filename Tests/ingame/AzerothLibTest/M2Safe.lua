@@ -270,12 +270,12 @@ local function makeFrame()
 end
 
 local listener = CreateFrame("Frame")
-listener:SetScript("OnEvent", function(_, event, addon, name)
+listener:SetScript("OnEvent", ns.guard("an event", function(_, event, addon, name)
 	refusals.count = refusals.count + 1
 	local who = "none"
 	if m2.secret(addon) then who = "secret" elseif addon == ADDON then who = "this one" elseif addon then who = "another" end
 	refusals.last = ("%s, addon named: %s, function: %s"):format(event, who, m2.outline(name))
-end)
+end))
 pcall(listener.RegisterEvent, listener, "ADDON_ACTION_BLOCKED")
 pcall(listener.RegisterEvent, listener, "ADDON_ACTION_FORBIDDEN")
 
@@ -297,7 +297,7 @@ local function refused(fight)
 	set("event", fact, "fact", inside > 0 and ("%d inside the call: %s"):format(inside, refusals.last)
 		or "none inside the call")
 	if type(C_Timer) == "table" then
-		C_Timer.After(1, function()
+		ns.later(1, function()
 			local after = refusals.count - before - inside
 			set("late", "client: events that came after the refused call", "fact",
 				after == 0 and "none in 1 s" or ("%d: %s"):format(after, refusals.last))

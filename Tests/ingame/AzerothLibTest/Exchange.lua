@@ -40,6 +40,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- done(result) once, when the last piece has left: 0, a code of the client, or a text.
 local function transmit(text, dist, target, prio, done, key)
+	done = done and ns.guard("a message sent", done)
 	if ex.engine == "comm" then
 		return Comm:Send(PREFIX, text, dist, target, prio, done, key)
 	end
@@ -113,8 +114,10 @@ local function receive(text, dist, sender)
 	end
 end
 
+local heard = ns.guard("a message received", receive)
+
 local function register()
-	local ok, why = Comm:Register(PREFIX, receive, OPTIONS)
+	local ok, why = Comm:Register(PREFIX, heard, OPTIONS)
 	if not ok then ns.say("Comm did not register the prefix: " .. tostring(why)) end
 	return ok
 end
@@ -125,7 +128,7 @@ function ns.useEngine(name)
 	if name == "ace" then
 		ex.stats = Comm:Stats(PREFIX)
 		Comm:Unregister(PREFIX)
-		AceComm.RegisterComm(ace, PREFIX, function(_, text, dist, sender) receive(text, dist, sender) end)
+		AceComm.RegisterComm(ace, PREFIX, function(_, text, dist, sender) heard(text, dist, sender) end)
 	else
 		AceComm.UnregisterComm(ace, PREFIX)
 		if not register() then return false end
@@ -241,7 +244,7 @@ end
 -- The shape of the sender's name, as the event gives it
 ---------------------------------------------------------------------------------------------------------------------
 local frame = CreateFrame("Frame")
-frame:SetScript("OnEvent", function(_, _, prefix, _, _, sender)
+frame:SetScript("OnEvent", ns.guard("an event", function(_, _, prefix, _, _, sender)
 	if issecretvalue and (issecretvalue(prefix) or issecretvalue(sender)) then return end
 	if prefix ~= PREFIX or type(sender) ~= "string" then return end
 	ns.remember(sender)
@@ -249,7 +252,7 @@ frame:SetScript("OnEvent", function(_, _, prefix, _, _, sender)
 	ns.remember(short)
 	local shape = "as the event gives it: " .. ns.shape(sender) .. "; after Ambiguate: " .. ns.shape(short)
 	ex.shapes[shape] = (ex.shapes[shape] or 0) + 1
-end)
+end))
 frame:RegisterEvent("CHAT_MSG_ADDON")
 
 register()

@@ -299,14 +299,14 @@ local function links()
 end
 
 local ear = CreateFrame("Frame")
-ear:SetScript("OnEvent", function(_, _, message)
+ear:SetScript("OnEvent", ns.guard("an event", function(_, _, message)
 	if heardCount >= 3 or not m2.text(message) then return end
 	-- only the link itself, never the words around it
 	for link in message:gmatch("|H[^|]*|h.-|h") do
 		local form = m2.linkForm(link)
 		if not heard[form] and heardCount < 3 then heard[form], heardCount = true, heardCount + 1 end
 	end
-end)
+end))
 pcall(ear.RegisterEvent, ear, "CHAT_MSG_SYSTEM")
 
 ---------------------------------------------------------------------------------------------------------------------

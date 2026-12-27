@@ -50,7 +50,7 @@ local function ended(...)
 end
 
 local frame = CreateFrame("Frame")
-frame:SetScript("OnEvent", function(_, event, ...)
+frame:SetScript("OnEvent", ns.guard("an event", function(_, event, ...)
 	if event == "PLAYER_REGEN_DISABLED" then
 		started(...)
 	elseif event == "PLAYER_REGEN_ENABLED" then
@@ -58,7 +58,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
 	else
 		combat.screens = combat.screens + 1
 	end
-end)
+end))
 for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do
 	pcall(frame.RegisterEvent, frame, event)
 end

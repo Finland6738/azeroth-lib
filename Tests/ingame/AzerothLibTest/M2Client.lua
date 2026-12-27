@@ -14,7 +14,7 @@ local function Client() return LibStub("AzerothLib-Client-1.0") end
 local started = GetTime()
 local function clock() return GetTime() - started end
 local function after(seconds, fn)
-	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then C_Timer.After(seconds, fn) end
+	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then ns.later(seconds, fn) end
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -250,7 +250,7 @@ local function onEvent(_, event, first, second)
 	log("event", event, "")
 end
 
-frame:SetScript("OnEvent", onEvent)
+frame:SetScript("OnEvent", ns.guard("an event", onEvent))
 for _, event in ipairs({ "PLAYER_LOGIN", MOMENT, "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
 	"ADDON_RESTRICTION_STATE_CHANGED", "ENCOUNTER_START", "ENCOUNTER_END", "PLAYER_GUILD_UPDATE", "INITIAL_CLUBS_LOADED",
 	"GUILD_ROSTER_UPDATE" }) do
@@ -325,10 +325,10 @@ local function received(text, dist, sender)
 end
 
 local ear = CreateFrame("Frame")
-ear:SetScript("OnEvent", function(_, _, prefix, text, dist, sender)
+ear:SetScript("OnEvent", ns.guard("an event", function(_, _, prefix, text, dist, sender)
 	if m2.secret(prefix) or prefix ~= PREFIX or m2.secret(text) or m2.secret(dist) then return end
 	received(text, dist, sender)
-end)
+end))
 pcall(ear.RegisterEvent, ear, "CHAT_MSG_ADDON")
 if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX) end
 

@@ -3,6 +3,7 @@
 ## Notes: Checks of AzerothLib in the game, with /aztest. For its development, never distributed.
 ## Author: Finland6738
 ## Version: dev
+## SavedVariables: AzerothLibTestDB
 
 embeds.xml
 Core.lua

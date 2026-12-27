@@ -37,8 +37,27 @@ they install it too.
 
 Out of combat, with a character in a guild: `/aztest all`, then fight anything for a few seconds. It runs, one after the other,
 `/aztest check`, `/aztest m2` and `/aztest solo`, records the fight, runs `/aztest m2` once more, and after about 2 min 30 s
-opens one window with everything. Select all (`Ctrl+A`), copy (`Ctrl+C`), paste it where you keep the results.
-`/aztest all report` shows it again.
+opens one window with everything. `/aztest all report` shows it again.
+
+## Where a report goes
+
+Each report of `all`, `solo`, `check`, `report` and `m2` is kept in the saved variable `AzerothLibTestDB`, with the build of the
+client and the seconds since the addon loaded: the latest of each and the one before. The chat says `report ready: …` with its
+counts and its bytes. **The next `/reload` or logout writes it to disk**, in the folder of the game:
+`WTF\Account\<your account's folder>\SavedVariables\AzerothLibTest.lua`. Nothing of `/aztest m2 text`, which may hold names,
+is saved.
+
+The window is the second way: select all (`Ctrl+A`), copy (`Ctrl+C`), paste it where you keep the results. It writes the sign
+`|` twice, so that the client shows it instead of reading a code; the saved file holds it once. If the box holds less than it
+was given, or fails, the chat says so. A frame after the box was given its text, what it holds, its size and whether it is
+visible are saved with the report, as `window`: an empty window can then be explained from the file.
+
+**Errors.** The client hides Lua errors by default. What the addon's own code raises (commands, timers, events, the window) is
+caught, said once in the chat as `an error of the test addon`, and kept without names in the saved variable, under `errors`
+(the last 20), and at the end of the reports made afterwards. The game's error handler is not replaced. Errors in the library
+itself show only with `/console scriptErrors 1`.
+
+## The commands
 
 | Command | What it does |
 |---|---|
@@ -79,7 +98,7 @@ on **both** clients: the sender's says what arrived, the receiver's what it saw.
   (about half a minute). Look at the counters in the **other** client's report: the unfinished message, and `expired` two
   minutes after its last piece, or up to 15 seconds later. A client that reloads or logs out forgets its results, and `/aztest listen` must be typed again.
 - `/aztest reset` forgets the results, but not the counters of Comm: a `/reload` clears those, and so does `/aztest use comm`
-  after `use ace`. Nothing is saved between sessions.
+  after `use ace`. Only the reports are saved between sessions: nothing of them is read back by the addon.
 
 ## Safe, Client and Report
 

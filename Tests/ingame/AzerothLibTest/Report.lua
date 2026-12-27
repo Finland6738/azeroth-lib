@@ -224,5 +224,5 @@ function ns.report()
 		received(out)
 	end
 	facts(out)
-	return table.concat(out, "\n")
+	return ns.join(out)
 end

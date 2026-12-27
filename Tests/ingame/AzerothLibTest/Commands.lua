@@ -29,15 +29,15 @@ local commands = {}
 function commands.check()
 	local started = ns.runChecks(function()
 		ns.say("checks done; fight something, then type /aztest report for the combat lines")
-		ns.show(ns.report())
+		ns.publish("check", ns.report())
 	end)
 	ns.say(started and "checking, a few seconds..." or "the checks are already running")
 end
 
-function commands.report() ns.show(ns.report()) end
+function commands.report() ns.publish("report", ns.report()) end
 
 function commands.solo()
-	ns.solo.run(function() ns.outOfCombat(function() ns.show(ns.report()) end) end)
+	ns.solo.run(function() ns.outOfCombat(function() ns.publish("solo", ns.report()) end) end)
 end
 
 function commands.all(rest)
@@ -85,6 +85,9 @@ local function handle(line)
 end
 
 SLASH_AZEROTHLIBTEST1 = "/aztest"
-SlashCmdList.AZEROTHLIBTEST = handle
+SlashCmdList.AZEROTHLIBTEST = function(line)
+	local word = (line or ""):match("^%s*(%S*)"):lower()
+	ns.guard("/aztest " .. ((commands[word] or SEND[word]) and word or ""), handle)(line)
+end
 
 ns.say("loaded: /aztest")

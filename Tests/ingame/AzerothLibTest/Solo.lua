@@ -24,7 +24,7 @@ local s                         -- the state of the latest run
 local registered
 
 local function fmt(...) return string.format(...) end
-local function after(seconds, fn) C_Timer.After(seconds, fn) end
+local function after(seconds, fn) ns.later(seconds, fn) end
 local function secret(value) return issecretvalue and issecretvalue(value) end
 local function inFight() return InCombatLockdown and InCombatLockdown() and true or false end
 
@@ -33,11 +33,11 @@ local function inFight() return InCombatLockdown and InCombatLockdown() and true
 ---------------------------------------------------------------------------------------------------------------------
 local later = {}
 local quiet = CreateFrame("Frame")
-quiet:SetScript("OnEvent", function()
+quiet:SetScript("OnEvent", ns.guard("an event", function()
 	local list = later
 	later = {}
 	for _, fn in ipairs(list) do after(1, fn) end
-end)
+end))
 quiet:RegisterEvent("PLAYER_REGEN_ENABLED")
 
 function ns.outOfCombat(fn)
@@ -66,20 +66,22 @@ local function receive(library, text)
 	entry.got[library] = { good = good, length = length }
 end
 
+local heard = ns.guard("a message received", receive)
+
 local function register()
 	if registered then return true end
 	local options = { maxBytes = 32 * KB, maxStreams = 8 }
-	local ok, why = Comm:Register(PREFIX, function(text) receive("comm", text) end, options)
-	if ok then ok, why = Comm:Register(HALF, function(text) receive("comm", text) end, options) end
+	local ok, why = Comm:Register(PREFIX, function(text) heard("comm", text) end, options)
+	if ok then ok, why = Comm:Register(HALF, function(text) heard("comm", text) end, options) end
 	if not ok then return false, "Comm did not register the prefix: " .. tostring(why) end
-	AceComm.RegisterComm(ace, PREFIX, function(_, text) receive("ace", text) end)
+	AceComm.RegisterComm(ace, PREFIX, function(_, text) heard("ace", text) end)
 	registered = true
 	return true
 end
 
 -- The sender as the event gives it: a form for the report, and in memory only the name to whisper to.
 local frame = CreateFrame("Frame")
-frame:SetScript("OnEvent", function(_, _, prefix, text, _, sender)
+frame:SetScript("OnEvent", ns.guard("an event", function(_, _, prefix, text, _, sender)
 	if not s or secret(prefix) or secret(sender) or secret(text) then return end
 	if (prefix ~= PREFIX and prefix ~= HALF) or type(sender) ~= "string" then return end
 	-- the first piece of a long message has the header behind its control byte; the later ones have none
@@ -91,7 +93,7 @@ frame:SetScript("OnEvent", function(_, _, prefix, text, _, sender)
 	s.me = sender
 	local shape = "as the event gives it: " .. ns.shape(sender) .. "; after Ambiguate: " .. ns.shape(short)
 	s.shapes[shape] = (s.shapes[shape] or 0) + 1
-end)
+end))
 frame:RegisterEvent("CHAT_MSG_ADDON")
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -123,12 +125,12 @@ end
 local function leave(entry, text, key, thenDo)
 	local run = s
 	local prefix = entry.prefix or PREFIX
-	local function done(result)
+	local done = ns.guard("a message sent", function(result)
 		if s ~= run or entry.result ~= nil then return end
 		entry.result, entry.doneAt = result, GetTime()
 		if result ~= "replaced" and result ~= "cancelled" then noteCode(result) end
 		if thenDo then thenDo() end
-	end
+	end)
 	local ok, handle
 	if entry.engine == "comm" then
 		ok, handle = pcall(Comm.Send, Comm, prefix, text, entry.dist, entry.target, entry.prio, done, key)
@@ -171,11 +173,11 @@ local function half()
 	s.half = { handed = 3, answered = 0 }
 	for i = 1, 3 do
 		local ok = pcall(ChatThrottleLib.SendAddonMessage, ChatThrottleLib, "NORMAL", HALF, pieces[i], "GUILD", nil,
-			HALF .. "\tGUILD", function()
+			HALF .. "\tGUILD", ns.guard("a message sent", function()
 				if s ~= run then return end
 				s.half.answered = s.half.answered + 1
 				s.half.at = GetTime()
-			end)
+			end))
 		if not ok then s.half.handed = s.half.handed - 1 end
 	end
 end
@@ -299,6 +301,9 @@ local function announce(step, more)
 	ns.say(fmt("one client, step %d of %d: %s%s", s.shown, math.max(s.shown, s.total), step[1], more or ""))
 end
 
+-- A part of a step that raises must not stop the run.
+local function try(fn) if fn then return ns.guard("a step of the check with one client", fn)() end end
+
 local function finish(run)
 	s.running, s.finished = false, true
 	s.seconds = GetTime() - s.startedAt
@@ -310,14 +315,14 @@ end
 local function tick(run)
 	if s ~= run or not s.running then return end
 	local step = STEPS[s.at]
-	if step.done() or GetTime() - s.stepAt >= (step.limit or LIMIT) then
-		if step.after then step.after() end
+	if try(step.done) or GetTime() - s.stepAt >= (step.limit or LIMIT) then
+		try(step.after)
 		repeat s.at = s.at + 1 until not STEPS[s.at] or applies(STEPS[s.at])
 		step = STEPS[s.at]
 		if not step or s.gaveUp then return finish(run) end
 		s.stepAt = GetTime()
 		announce(step)
-		step.start()
+		try(step.start)
 	end
 	after(TICK, function() tick(run) end)
 end
@@ -347,7 +352,7 @@ function solo.run(onEnd)
 		if applies(step) then s.total = s.total + 1 end
 	end
 	announce(STEPS[1], ". The whole check takes about 3 minutes")
-	STEPS[1].start()
+	try(STEPS[1].start)
 	local run = s
 	after(TICK, function() tick(run) end)
 	return true
@@ -496,6 +501,7 @@ function solo.report(out)
 		neverEnded(body)
 	end
 	facts(body)
+	ns.plain(body)
 	local count = {}
 	for _, text in ipairs(body) do
 		local status = text:match("^%[([%a ]+)%] ")

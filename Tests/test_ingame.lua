@@ -24,7 +24,8 @@ local EVENTS = { CHAT_MSG_ADDON = true, PLAYER_REGEN_DISABLED = true, PLAYER_REG
 	PLAYER_LOGIN = true, ADDON_RESTRICTION_STATE_CHANGED = true, PLAYER_GUILD_UPDATE = true, GUILD_ROSTER_UPDATE = true,
 	INITIAL_CLUBS_LOADED = true, ENCOUNTER_START = true, ENCOUNTER_END = true, CHAT_MSG_SYSTEM = true }
 local WIDGET = { "SetWidth", "SetHeight", "SetPoint", "SetFrameStrata", "EnableMouse", "SetAllPoints", "SetColorTexture",
-	"SetMultiLine", "SetAutoFocus", "SetMaxLetters", "SetFontObject", "SetScrollChild", "SetFocus", "HighlightText" }
+	"SetMultiLine", "SetAutoFocus", "SetMaxLetters", "SetFontObject", "SetScrollChild", "SetFocus", "HighlightText",
+	"SetCursorPosition", "SetVerticalScroll" }
 
 -- What the test addon asks of a client beyond the mock of the libraries. `name` is the player's.
 local function furnish(C, name)
@@ -59,8 +60,9 @@ local function furnish(C, name)
 		frame.CreateFontString = frame.CreateTexture
 		return frame
 	end
-	C.CreateFrame = function(kind, _, _, template)
+	C.CreateFrame = function(kind, frameName, _, template)
 		local frame = widget(create())
+		if frameName == "AzerothLibTestWindow" then Client.window = frame end
 		local register = frame.RegisterEvent
 		function frame:RegisterEvent(event)
 			if not EVENTS[event] then error("unknown event " .. event) end
@@ -70,7 +72,19 @@ local function furnish(C, name)
 		if template == "SecureHandlerBaseTemplate" then
 			function frame:IsProtected() return true, true end
 		end
-		if kind == "EditBox" then Client.box = frame end
+		if kind == "EditBox" then
+			Client.box = frame
+			-- a single "|" starts a code: the game may refuse the whole text of one it cannot read
+			function frame:SetText(text)
+				self.setWhileShown = Client.window.shown
+				self.text = text:gsub("||", ""):find("|", 1, true) and "" or text
+			end
+			function frame:GetText() return self.text end
+			function frame:GetNumLetters() return #self.text end
+			function frame:GetWidth() return 630 end
+			function frame:GetHeight() return 3000.4 end
+			function frame:IsVisible() return Client.window.shown end
+		end
 		return frame
 	end
 end
@@ -525,7 +539,7 @@ end
 local function m2(C)
 	command(C, "m2")
 	C.Client.advance(5)
-	return C.Client.box.text
+	return (C.Client.box.text:gsub("||", "|"))     -- as the box shows it
 end
 
 local function moduleLines(report)
@@ -1024,4 +1038,231 @@ it("all: after a login, every module line of M2 passes with this one command, as
 	has(line(report, "a refused protected call"), "[passed]")
 	has(line(report, "sender: own message on GUILD"), "[fact]")
 	eq(lines(section(report), "failed"), 0, section(report))
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- The window and the saved reports
+---------------------------------------------------------------------------------------------------------------------
+local function doubled(text) return (text:gsub("|", "||")) end
+
+it("window: a report with codes of the client is shown with the sign doubled, and saved as it is", function()
+	local C = client()
+	install(C, "Zorvah", modern)
+	enterWorld(C, true)
+	m2(C)
+	local saved = C.AzerothLibTestDB.m2.last
+	has(saved.text, "a link to a player: |Hplayer:Aaaaaa|h[Aaaaaa]|h")
+	eq(Client.box.text, doubled(saved.text))
+	has(Client.box.text, "||Hplayer:Aaaaaa||h[Aaaaaa]||h")
+	eq(Client.box.setWhileShown, false, "the box holds its text before the window is shown")
+	eq(Client.window.shown, true)
+	eq(saved.build, "1.60.1 70170 16001")
+	eq(saved.seconds > 0 and saved.seconds < 60, true, "seconds since the load: " .. saved.seconds)
+end)
+
+it("window: the chat says the report is ready, with its counts and bytes", function()
+	local C = client()
+	local ns = install(C, "Zorvah")
+	command(C, "check")
+	Client.advance(5)
+	local text = C.AzerothLibTestDB.check.last.text
+	eq(text, ns.report())
+	-- seven lines of a fight that has not happened, and two of the checks with two clients
+	has(said(C), ("report ready: %d passed, 0 failed, %d not run, %d bytes; saved at the next /reload")
+		:format(lineCount(ns), 9, #text))
+	lacks(said(C), "the window holds")
+	lacks(said(C), "the window failed")
+end)
+
+it("window: each command saves under its own key, the latest and the one before", function()
+	local C, ns = solo()
+	command(C, "check")
+	Client.advance(5)
+	local first = C.AzerothLibTestDB.check.last
+	eq(C.AzerothLibTestDB.check.before, nil)
+	command(C, "report")
+	Client.advance(1)
+	eq(C.AzerothLibTestDB.report.last.text, ns.report())
+	command(C, "solo")
+	Client.advance(220)
+	has(C.AzerothLibTestDB.solo.last.text, "== One client, its own messages back:")
+	command(C, "check")
+	Client.advance(5)
+	eq(C.AzerothLibTestDB.check.before, first)
+	local second = C.AzerothLibTestDB.check.last
+	ns.publish("check", second.text)        -- the same text once more keeps the one before
+	eq(C.AzerothLibTestDB.check.before, first)
+	eq(C.AzerothLibTestDB.all, nil)
+	noSoloNames(C.AzerothLibTestDB.solo.last.text)
+end)
+
+it("window: /aztest all saves both parts, and nothing of /aztest m2 text is saved", function()
+	local C = solo({ setup = modern, me = "Zorvah-Quillmane" })
+	enterWorld(C, true)
+	command(C, "all")
+	Client.advance(8)
+	Client.fire("PLAYER_REGEN_DISABLED")
+	Client.lockdown = true
+	Client.advance(4)
+	Client.lockdown = false
+	Client.fire("PLAYER_REGEN_ENABLED")
+	Client.advance(220)
+	local saved = C.AzerothLibTestDB.all.last
+	has(saved.text, "== One client, its own messages back:")
+	has(saved.text, ", part M2 (Safe, Client, Report)")
+	eq(Client.box.text, doubled(saved.text))
+	eq(C.AzerothLibTestDB.m2, nil, "a step of all is saved with all")
+
+	local function everything(value, out)
+		if type(value) == "table" then
+			for key, v in pairs(value) do out[#out + 1] = tostring(key) everything(v, out) end
+		else out[#out + 1] = tostring(value) end
+		return out
+	end
+	local before = table.concat(everything(C.AzerothLibTestDB, {}), "\n")
+	command(C, "m2 text")
+	has(Client.box.text, "Ysolde")
+	local after = table.concat(everything(C.AzerothLibTestDB, {}), "\n")
+	eq(after, before, "the saved variable did not change")
+	for _, name in ipairs({ "Zorvah", "Quillmane", "Ysolde", "Tidewardens", "Brannoc", "Grimwald", "Pemberton" }) do
+		lacks(after, name)
+	end
+end)
+
+it("window: a damaged saved variable is written anew, and what is good in it is kept", function()
+	local C = client()
+	local ns = install(C, "Zorvah")
+	local old = { text = "an earlier report" }
+	for _, damaged in ipairs({ "text", 5, true, { report = "text" }, { report = { last = "text", before = 5 } },
+		{ report = { last = { text = 5 }, before = { seconds = 1 } } } }) do
+		C.AzerothLibTestDB = damaged
+		command(C, "report")
+		eq(C.AzerothLibTestDB.report.last.text, ns.report())
+		eq(C.AzerothLibTestDB.report.before, nil)
+	end
+	C.AzerothLibTestDB = { report = { last = { text = 5 }, before = old }, m2 = "kept as it is" }
+	command(C, "report")
+	eq(C.AzerothLibTestDB.report.before, old)
+	eq(C.AzerothLibTestDB.m2, "kept as it is")
+	eq(Client.errors[1], nil)
+end)
+
+it("window: what the box holds a frame later is saved with the report, and said when it is not the text", function()
+	local C = client()
+	local ns = install(C, "Zorvah")
+	command(C, "report")
+	local entry = C.AzerothLibTestDB.report.last
+	eq(entry.window, nil, "a frame has not passed yet")
+	Client.advance(1)
+	local n = #entry.text
+	eq(entry.window, ("given %d bytes; the box holds %d, %d letters, 630 x 3000, visible true; the scroll frame ? x ?; "
+		.. "the window visible ?"):format(n, n, n))
+	lacks(said(C), "the window holds")
+
+	Client.box.GetText = function(self) return self.text:sub(1, 100) end
+	command(C, "report")
+	Client.advance(1)
+	has(said(C), ("the window holds 100 bytes of %d: do not copy it, the saved report is whole"):format(n))
+	has(C.AzerothLibTestDB.report.last.window, "the box holds 100, ")
+
+	Client.box.SetText = function() error("no text for this box") end
+	C.AzerothLibTestDB = nil
+	command(C, "report")
+	has(said(C), "an error of the test addon, kept in the saved reports: the window: ")
+	eq(C.AzerothLibTestDB.report.last.text, ns.report())
+	has(C.AzerothLibTestDB.errors[1].text, "no text for this box")
+	eq(Client.errors[1], nil, "nothing reaches the game")
+end)
+
+it("errors: what the addon's own code raises is caught, said once, kept without names, and in the reports", function()
+	local C = client()
+	local ns = install(C, "Zorvah")
+	local handler = C.geterrorhandler
+	for _ = 1, 2 do ns.later(0, function() error("Zorvah of Testrealm broke\nit") end) end
+	Client.advance(1)
+	eq(Client.errors[1], nil, "nothing reaches the game")
+	eq(C.geterrorhandler, handler, "the handler of the game is not replaced")
+	local saved = C.AzerothLibTestDB.errors
+	eq(#saved, 1)
+	eq(saved[1].times, 2)
+	eq(saved[1].build, "1.60.1 70170 16001")
+	has(saved[1].text, "a timer: ")
+	has(saved[1].text, "<name> of <name> broke it")
+	lacks(saved[1].text, "Zorvah")
+	lacks(saved[1].text, "Testrealm")
+	lacks(saved[1].text, "\n")
+	local chat = 0
+	for _, text in ipairs(Client.printed) do
+		if text:find("an error of the test addon", 1, true) then chat = chat + 1 end
+	end
+	eq(chat, 1, "one line in the chat")
+
+	command(C, "report")
+	local report = C.AzerothLibTestDB.report.last.text
+	has(report, "== Errors of the test addon: 1 ==")
+	has(line(report, "test addon: a timer"), "(2 time(s))")
+	has(said(C), "report ready: 0 passed, 1 failed")
+end)
+
+it("errors: a command, an event and a message that raise are caught; the list saved is a short one", function()
+	local C, ns = solo()
+	ns.report = function() error("no report today") end
+	command(C, "report")
+	has(said(C), "kept in the saved reports: /aztest report: ")
+	command(C, "check")
+	ns.runChecks = function() error("no checks today") end
+	command(C, "check")
+	has(said(C), "kept in the saved reports: /aztest check: ")
+
+	ns.parse = function() error("cannot parse") end
+	Client.hear("AzLibTest", "D:1:1:1:1:x", "GUILD", "Brannoc-Testrealm")
+	Client.advance(1)
+	has(said(C), "cannot parse")
+	eq(Client.errors[1], nil)
+
+	C.AzerothLibTestDB.errors = {}
+	for i = 1, 25 do C.AzerothLibTestDB.errors[i] = { text = "old " .. i } end
+	ns.later(0, function() error("one more") end)
+	Client.advance(1)
+	eq(#C.AzerothLibTestDB.errors, 20)
+	has(C.AzerothLibTestDB.errors[20].text, "one more")
+end)
+
+it("errors: a step of solo that raises does not stop the run", function()
+	local C, ns = solo()
+	command(C, "solo")
+	local body, failed = ns.body, false
+	ns.body = function(...)
+		if not failed then failed = true error("no body") end
+		return body(...)
+	end
+	Client.advance(900)     -- the step that lost a message waits its whole time
+	has(said(C), "one client: finished in ")
+	has(said(C), "a step of the check with one client: ")
+end)
+
+it("errors: a part of the report of all that cannot be made does not take the other with it", function()
+	local C, ns = solo()
+	ns.report = function() error("no first part") end
+	command(C, "all")
+	Client.advance(8)
+	fight(C)
+	Client.advance(220)
+	local saved = C.AzerothLibTestDB.all.last.text
+	has(saved, "[failed] a part of the report could not be made")
+	has(saved, ", part M2 (Safe, Client, Report)")
+	has(saved, "no first part")
+end)
+
+it("window: no secret line, secret text, control byte or broken character gets through", function()
+	local C = client()
+	local secret
+	local ns = install(C, "Zorvah", function(E) secret = withSecrets(E) end)
+	local hidden = secret("string")
+	eq(ns.join({ "one", hidden, "three" }), "one\n[a secret line is left out]\nthree")
+	ns.publish("report", hidden)
+	eq(C.AzerothLibTestDB.report.last.text, "[this report is secret and cannot be shown]")
+	eq(Client.box.text, "[this report is secret and cannot be shown]")
+	ns.publish("report", "a\0b\1c\tdA \195\168 \195 \168 \226\130\172 \226\130 |")
+	eq(C.AzerothLibTestDB.report.last.text, "a?b?c\tdA \195\168 ? ? \226\130\172 ?? |")
 end)

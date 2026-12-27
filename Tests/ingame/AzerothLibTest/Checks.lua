@@ -168,7 +168,7 @@ check(client, "negative", delays("negative", -1))
 check(client, "behind", function()
 	if not (hasTimer("NewTicker") and hasTimer("After")) then return set("behind", nil, "no C_Timer.NewTicker") end
 	local from, perFrame, passes, early, handle = 0, {}, 0, 0, nil
-	C_Timer.After(SECONDS - 1, function()
+	ns.later(SECONDS - 1, function()
 		from = frames
 		handle = C_Timer.NewTicker(0.1, function()
 			local at = frames - from
@@ -486,6 +486,6 @@ function ns.runChecks(onDone)
 		ns.checking = false
 		if onDone then onDone() end
 	end
-	if hasTimer("After") then C_Timer.After(SECONDS, finish) else finish() end
+	if hasTimer("After") then ns.later(SECONDS, finish) else finish() end
 	return true
 end

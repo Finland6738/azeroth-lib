@@ -40,13 +40,13 @@ function m2.reportText()
 		step("the report of " .. part[1], part[2], body, part[3])
 	end
 	for _, line in pairs(broken) do body[#body + 1] = line end
-	local modules, all = counted(body)
+	local modules, all = counted(ns.plain(body))
 	out[#out + 1] = ("== Module checks: %d passed, %d failed, %d not run =="):format(modules.passed or 0, modules.failed or 0,
 		modules["not run"] or 0)
 	out[#out + 1] = ("With the facts about the client: %d passed, %d failed, %d not run, %d facts"):format(all.passed or 0,
 		all.failed or 0, all["not run"] or 0, all.fact or 0)
 	for _, line in ipairs(body) do out[#out + 1] = line end
-	return table.concat(out, "\n")
+	return ns.join(out)
 end
 
 local function finish(done)
@@ -54,7 +54,7 @@ local function finish(done)
 	step("Report", m2.reportLater)
 	if done then return done() end
 	if inFight() then return ns.say("recorded; type /aztest m2 again after the fight") end
-	ns.show(m2.reportText())
+	ns.publish("m2", m2.reportText())
 end
 
 -- done: called at the end in place of the window. inCombat: what to say after what is recorded in a fight.
@@ -76,7 +76,7 @@ function m2.run(done, inCombat)
 	step("the errors of Report", m2.reportChecks)
 	ns.say("checking, a few seconds...")
 	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-		C_Timer.After(SECONDS, function() finish(done) end)
+		ns.later(SECONDS, function() finish(done) end)
 	else
 		finish(done)
 	end

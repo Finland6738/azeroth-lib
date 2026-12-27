@@ -18,7 +18,7 @@ function ns.remember(name)
 end
 
 -- A text of the client or of an error, short and without the names this client knows.
-function ns.scrub(value)
+function ns.scrub(value, limit)
 	local text = tostring(value)
 	local own = {}
 	if UnitName then own[#own + 1] = UnitName("player") end
@@ -38,7 +38,7 @@ function ns.scrub(value)
 		text = text:gsub(name:gsub("%p", "%%%0"), "<name>")
 	end
 	text = text:gsub("[\r\n]+", " ")
-	return text:sub(1, 120)
+	return text:sub(1, limit or 120)
 end
 
 -- What a name looks like, and nothing of the name.
@@ -135,3 +135,67 @@ function ns.parseWhere(text)
 	if (first == "party" or first == "guild" or first == "raid") and rest == "" then return first:upper() end
 	if first == "whisper" and rest ~= "" then return "WHISPER", rest end
 end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The saved variable
+---------------------------------------------------------------------------------------------------------------------
+local loaded = GetTime()
+
+-- What the client loaded may be anything: a file edited by hand, or damaged.
+function ns.db()
+	if type(AzerothLibTestDB) ~= "table" then AzerothLibTestDB = {} end
+	return AzerothLibTestDB
+end
+
+-- A text to save, with the build of the client and the seconds since the addon loaded.
+function ns.stamp(text)
+	local version, build, _, interface
+	if GetBuildInfo then version, build, _, interface = GetBuildInfo() end
+	return { text = text, build = ("%s %s %s"):format(tostring(version), tostring(build), tostring(interface)),
+		seconds = math.floor(GetTime() - loaded) }
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The errors of the addon's own code
+---------------------------------------------------------------------------------------------------------------------
+-- The client hides Lua errors unless the player asked to see them. What the addon's own code raises is caught, said once
+-- in the chat and kept without names, at once in the saved variable. The error handler of the game is not touched.
+ns.errors = {}            -- of this session
+local KEPT = 20
+
+local function cleaned(err)
+	if type(err) == "string" then err = err:gsub("Interface[/\\]AddOns[/\\]AzerothLibTest[/\\]", "") end
+	local text = ns.scrub(err, 200)
+	if issecretvalue and issecretvalue(text) then return "an error with a secret text" end
+	return text
+end
+
+function ns.caught(where, err)
+	local ok, text = pcall(cleaned, err)
+	text = where .. ": " .. (ok and text or "an error whose text cannot be read")
+	for _, entry in ipairs(ns.errors) do
+		if entry.text == text then entry.times = entry.times + 1 return end
+	end
+	if #ns.errors >= KEPT then return end
+	local entry = ns.stamp(text)
+	entry.times = 1
+	ns.errors[#ns.errors + 1] = entry
+	local saved = ns.db()
+	local list = type(saved.errors) == "table" and saved.errors or {}
+	list[#list + 1] = entry
+	while #list > KEPT do table.remove(list, 1) end
+	saved.errors = list
+	ns.say("an error of the test addon, kept in the saved reports: " .. text)
+end
+
+local function after(where, ok, ...)
+	if ok then return ... end
+	pcall(ns.caught, where, ...)
+end
+
+-- fn as it is, with its errors caught.
+function ns.guard(where, fn)
+	return function(...) return after(where, pcall(fn, ...)) end
+end
+
+function ns.later(seconds, fn) C_Timer.After(seconds, ns.guard("a timer", fn)) end

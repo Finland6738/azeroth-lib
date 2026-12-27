@@ -8,9 +8,17 @@ local state      -- of the latest /aztest all: { running, fought, waiting }
 
 local function inFight() return InCombatLockdown and InCombatLockdown() and true or false end
 
-local function text() return ns.report() .. "\n\n" .. m2.reportText() end
+-- Each part on its own: one that cannot be made does not take the other with it.
+local function part(make)
+	local ok, text = pcall(make)
+	if ok then return text end
+	ns.caught("the report", text)
+	return "[failed] a part of the report could not be made"
+end
 
-local function show() ns.show(text()) end
+local function text() return part(ns.report) .. "\n\n" .. part(m2.reportText) end
+
+local function show() ns.publish("all", text()) end
 
 -- After the fight and the messages, /aztest m2 once more, as its checklist asks after a fight: then the window.
 local function lastLook(run)
@@ -33,23 +41,23 @@ local function finished(run)
 end
 
 local frame = CreateFrame("Frame")
-frame:SetScript("OnEvent", function(_, event)
+frame:SetScript("OnEvent", ns.guard("an event", function(_, event)
 	local run = state
 	if not run then return end
 	if event == "PLAYER_REGEN_DISABLED" then
 		if run.fought then return end
 		-- the lockdown comes after the event
-		C_Timer.After(1, function()
+		ns.later(1, function()
 			if state ~= run or run.fought or not inFight() then return end
 			run.fought = true
 			m2.run(nil, "the checks of a fight are recorded; nothing to type")
 		end)
 	elseif run.waiting and run.fought then
-		C_Timer.After(2, function()
+		ns.later(2, function()
 			if state == run and run.waiting then lastLook(run) end
 		end)
 	end
-end)
+end))
 frame:RegisterEvent("PLAYER_REGEN_DISABLED")
 frame:RegisterEvent("PLAYER_REGEN_ENABLED")
 
