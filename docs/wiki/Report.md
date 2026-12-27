@@ -217,7 +217,25 @@ lines. Sections keep the order of `Add`; adding a title again replaces its funct
 The header is your addon's name and version and the client's. **Nothing about the player goes in by itself.** Then the errors, the latest
 first, your sections, and the log, which takes the room that is left, newest lines first.
 
-It is plain text for the clipboard, in English. If you print it in the chat, double each `|` first.
+It is plain text for the clipboard, in English.
+
+## Showing the report
+
+The module shows nothing. The usual way is a box that the player copies from: an `EditBox` with `SetMultiLine(true)`, its text selected with
+`HighlightText()`. In a box, as in the chat, `|` starts a code of the client, and a text with a lone one may be shown in part or not at all:
+**double each one** when you show the text.
+
+```lua
+local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon")
+local box      -- your EditBox
+local function show()
+    if box then box:SetText((report:Text():gsub("|", "||"))) end
+end
+show()
+```
+
+A whole window of some twenty lines is in the [[Example addon|Example-Addon#windowlua-the-text-to-copy]]. Making the report takes some
+milliseconds: not at each frame, and better not in a fight.
 
 ## Paths
 

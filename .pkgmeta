@@ -4,6 +4,7 @@
 package-as: AzerothLib
 
 ignore:
+  - Examples
   - Tests
   - assets
   - docs

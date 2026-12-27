@@ -31,13 +31,15 @@ ns.versions = {}
 -- 1. A message arrives: check it, keep it, tell the rest of the addon.
 local function onMessage(text, dist, sender)
     local version = text:match("^version:([%d%.]+)$")
-    if not version then return end          -- never trust what another client sends
+    if not version or #version > 20 then return end          -- never trust what another client sends
     ns.versions[sender] = version
     ns.bus:Emit("VERSION_RECEIVED", sender, version)
 end
-Comm:Register(PREFIX, onMessage)
+local ready, why = Comm:Register(PREFIX, onMessage)
+if not ready then print("MyAddon: no messages:", why) end
 
 -- 2. Another part of the addon listens. It knows nothing about messages.
+--    (To see it work it writes in the chat. A real addon writes there only when asked: see the Example addon.)
 ns.bus:On("VERSION_RECEIVED", function(sender, version)
     print(sender, "has version", version)
 end)
@@ -110,6 +112,8 @@ end)
 - **Send tables as text.** Comm moves text: turn a table into text with the serializer you prefer, such as AceSerializer-3.0.
 - **Give listeners an owner** when they belong to a window or a feature that can be turned off, and remove them together with
   [[OffOwner|Bus#owners]].
+
+A whole addon that uses all eight modules, file by file: [[Example addon|Example-Addon]].
 
 Next: every function of [[Bus|Bus]], [[Comm|Comm]], [[Timers|Timers]], [[Safe|Safe]], [[Client|Client]] and [[Report|Report]]; for the data your addon saves,
 [[Store|Store]]; for work that takes longer than a frame, [[Jobs|Jobs]].

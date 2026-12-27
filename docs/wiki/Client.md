@@ -141,6 +141,9 @@ end)
 | a `kind` | as `Restricted` answers | |
 
 - `fn` runs only at a change, never for what is already true. What changes together comes in no fixed order.
+- **Do not count on being told that the chat opened.** The client has no event for it that the module knows: the module sees a closed chat only
+  if something else made it look. To send when the chat is open, ask `Client.Restricted("chat")` when you are about to send, and ask again
+  later while it is not `false`, as [the example addon](https://github.com/Finland6738/azeroth-lib/blob/main/Examples/AzerothLibExample/Guild.lua) does.
 - **`Client.Listen(fn, true)` first tells `fn` everything as it is**, before it returns, so that you write one function and not two. Calling it again for
   the same `fn` tells everything again.
 - `why` is also `"name only"`, with a key that is [the name alone](#keys).

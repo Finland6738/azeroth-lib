@@ -117,7 +117,7 @@ gets `"replaced"`. The key is any text you choose; messages without a key never 
 
 | Option | When missing | Meaning |
 |---|---|---|
-| `maxBytes` | 65536 | a longer message is thrown away while it arrives |
+| `maxBytes` | 65536 | a message in pieces that grows longer is thrown away while it arrives. One that fits in one piece, up to 255 bytes, arrives whatever `maxBytes` says |
 | `timeout` | 120 | seconds without a new piece before an unfinished message is forgotten |
 | `maxStreams` | 64 | long messages arriving at the same time; past it, the one silent for longest is dropped |
 | `wireLimit` | 255 minus the length of the prefix | bytes of each piece |

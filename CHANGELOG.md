@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+A complete example addon, in `Examples/AzerothLibExample` (M6.2). Not checked in the game yet.
+
+- A diary of the character, day by day, that uses all eight modules and tells the guild its version; `/azexample`. It is not part of the package.
+  `tools/build_test_addon.py` builds it next to the test addon, and `Tests/test_example.lua` keeps it working.
+- The manual has a new page that walks through it, *Example addon*. Corrected while writing it: *Installation* lists *Store* and *Jobs* among the files to load;
+  *Report* says how to show a report in a box; *Client* says that a listener may not hear that the chat opened.
+  *Comm* says that `maxBytes` does not stop a message of one piece; the addon of *Getting started* checks what `Comm:Register` returns and the length it keeps.
+
 The modules side by side ([How the modules are built](docs/STRUCTURE.md#side-by-side)). Not checked in the game yet.
 
 - **Names changed before they are promised**, only in modules that were outside the promise of `v0.1.0`: `Client.Find` is `Client.SavedKey`; `report:Errors()`, the two numbers, is `report:Count()`; the list of the errors

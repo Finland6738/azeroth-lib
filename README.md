@@ -13,6 +13,7 @@ Take one module or all of them: each is a folder with one Lua file, registered w
 and does not replace it.
 
 [Manual](docs/wiki/Home.md) · [Install](docs/wiki/Installation.md) · [Getting started](docs/wiki/Getting-Started.md) ·
+[Example addon](docs/wiki/Example-Addon.md) ·
 [Decisions](docs/adr/README.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 > [!IMPORTANT]
@@ -34,7 +35,7 @@ and does not replace it.
 | **[AzerothLib-Store-1.0](docs/wiki/Store.md)** | Saved variables with a schema number: old data is brought to today's shape whole or not at all, and data of a newer version of the addon is left as it was. Works next to AceDB-3.0. Not in a release and not checked in the game yet; its names are fixed only from `v0.3.0` | LibStub |
 | **[AzerothLib-Jobs-1.0](docs/wiki/Jobs.md)** | Long work cut into slices, so that the game does not freeze, with one limit for each frame shared by all the addons that use it. Not in a release and not checked in the game yet; its names are fixed only from `v0.4.0` | LibStub |
 
-Next on the [roadmap](ROADMAP.md): a complete example; one check in the game of everything new closes the work.
+Next on the [roadmap](ROADMAP.md): one check in the game of everything new.
 
 ## Quick start
 
@@ -58,7 +59,8 @@ Comm:Send("MyAddon", ("x"):rep(5000), "GUILD", nil, "BULK", function(result)
 end)
 ```
 
-A complete small addon is in [Getting started](docs/wiki/Getting-Started.md).
+A complete small addon is in [Getting started](docs/wiki/Getting-Started.md). A whole one that uses all eight modules, made to be read
+and copied, is in [Examples/AzerothLibExample](Examples/AzerothLibExample), and the [manual walks through it](docs/wiki/Example-Addon.md).
 
 ## Do I need Comm?
 
@@ -70,7 +72,7 @@ when you receive from people you do not trust, because it limits what they can m
 ## Manual
 
 The [wiki](https://github.com/Finland6738/azeroth-lib/wiki) is the manual; its source is [docs/wiki](docs/wiki/Home.md):
-[Installation](docs/wiki/Installation.md) · [Getting started](docs/wiki/Getting-Started.md) · [Bus](docs/wiki/Bus.md) ·
+[Installation](docs/wiki/Installation.md) · [Getting started](docs/wiki/Getting-Started.md) · [Example addon](docs/wiki/Example-Addon.md) · [Bus](docs/wiki/Bus.md) ·
 [Comm](docs/wiki/Comm.md) · [A send queue](docs/wiki/Send-Queue.md) · [Texts from other players](docs/wiki/Texts-From-Others.md) · [Languages](docs/wiki/Languages.md) ·
 [Letters and accents](docs/wiki/Letters-And-Accents.md) · [Timers](docs/wiki/Timers.md) · [Safe](docs/wiki/Safe.md) ·
 [Client](docs/wiki/Client.md) · [Report](docs/wiki/Report.md) · [Store](docs/wiki/Store.md) · [Jobs](docs/wiki/Jobs.md) ·

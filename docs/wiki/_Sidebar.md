@@ -3,6 +3,7 @@
 **Getting started**
 - [[Installation|Installation]]
 - [[Getting started|Getting-Started]]
+- [[Example addon|Example-Addon]]
 
 **Modules**
 - [[Bus|Bus]]

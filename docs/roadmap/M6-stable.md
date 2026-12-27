@@ -5,7 +5,7 @@
 **Exit criterion:** every module was checked in the game on every client the manual names as supported, and used by at
 least one released addon.
 
-*State (2026-12-27): M6.1 is done, the next step is M6.2. It does not wait for the kit: the two have their own versions.*
+*State (2026-12-27): M6.1 is done and M6.2 is built, not tried in the game; the next step is M6.3. They do not wait for the kit: the two have their own versions.*
 
 ### M6.1 — Review of the public functions
 - Branch: `step/m6-1-review`
@@ -19,8 +19,11 @@ least one released addon.
 ### M6.2 — A complete example
 - Branch: `step/m6-2-example`
 - Scope: a small addon that uses every module, kept working by the tests.
+- Built: `Examples/AzerothLibExample`, a diary of the character that tells the guild its version, with the page
+  [Example addon](../wiki/Example-Addon.md). `tools/build_test_addon.py` builds it next to the test addon; `Tests/test_example.lua` plays days of it on the
+  mock client. It is not in the package.
 - Done when:
-  - [ ] It loads in the game and is linked from the manual.
+  - [ ] It loads in the game and is linked from the manual. *Linked; loading in the game is checked with M6.3.*
 
 ### M6.3 — The gate: is the library ready for the addons?
 - Branch: `step/m6-3-gate`

@@ -43,7 +43,7 @@ Libs/AzerothLib/
   AzerothLib-Timers-1.0/  AzerothLib-Timers-1.0.lua, AzerothLib-Timers-1.0.xml
 ```
 
-The tests, the tools, the documents and the pictures of the repository stay out. You load only the modules you use.
+The tests, the tools, the examples, the documents and the pictures of the repository stay out. You load only the modules you use.
 *Safe*, *Client* and *Report* are in `v0.1.0`, but their names are fixed only from `v0.2.0`. [[Store|Store]] and [[Jobs|Jobs]] are newer than `v0.1.0`: they are only in the repository.
 
 ## By hand
@@ -69,8 +69,12 @@ Load the modules after the libraries they need and before your own files. In the
 	<Include file="Libs\AzerothLib\AzerothLib-Safe-1.0\AzerothLib-Safe-1.0.xml"/>
 	<Include file="Libs\AzerothLib\AzerothLib-Client-1.0\AzerothLib-Client-1.0.xml"/>
 	<Include file="Libs\AzerothLib\AzerothLib-Report-1.0\AzerothLib-Report-1.0.xml"/>
+	<Include file="Libs\AzerothLib\AzerothLib-Store-1.0\AzerothLib-Store-1.0.xml"/>
+	<Include file="Libs\AzerothLib\AzerothLib-Jobs-1.0\AzerothLib-Jobs-1.0.xml"/>
 </Ui>
 ```
+
+Keep the lines of the modules you use. None needs another, so their order does not matter. The last two are not in `v0.1.0`.
 
 With Ace3, the first two paths are usually `Libs\Ace3\LibStub\LibStub.lua` and
 `Libs\Ace3\AceComm-3.0\ChatThrottleLib.lua`.

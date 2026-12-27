@@ -15,8 +15,9 @@ It needs Python 3 and, the first time, the internet (for Ace3 r1403). From the r
 python tools/build_test_addon.py
 ```
 
-It prints the folder it built, `build/AzerothLibTest`. Copy that folder into `Interface/AddOns` of the game client, or name that
-`AddOns` folder as the argument and the script writes it there:
+It prints the two folders it built: `build/AzerothLibTest`, and `build/AzerothLibExample`, the
+[example addon](../../../docs/wiki/Example-Addon.md), which the same command makes. Copy the folders into `Interface/AddOns` of the game client, or name that
+`AddOns` folder as the argument and the script writes them there:
 
 ```
 python tools/build_test_addon.py <path to Interface/AddOns>

@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: AzerothLib Example
+## Notes: A small diary of your character: /azexample. An example of the AzerothLib modules, for addon developers.
+## Author: Finland6738
+## Version: 1.0.0
+## X-License: MIT
+## SavedVariables: AzerothLibExampleDB
+
+embeds.xml
+Core.lua
+Watch.lua
+Diary.lua
+Summary.lua
+Guild.lua
+Window.lua
+Commands.lua

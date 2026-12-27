@@ -50,6 +50,21 @@ def test_interface_number(ace3):
     assert [read(SOURCE, toc) for toc in TOCS] == before, "the source was written"
 
 
+def test_example_addon(ace3):
+    source = os.path.join(ROOT, "Examples", "AzerothLibExample")
+    with tempfile.TemporaryDirectory() as out:
+        folder = os.path.join(out, "AzerothLibExample")
+        assert build("--interface", "120107", out) == 0
+        for toc in ("AzerothLibExample.toc", "AzerothLibExample_Camelot.toc"):
+            assert b"## Interface: 16001, 120107" in read(folder, toc), toc
+        assert build(out) == 0
+        for name in os.listdir(source):
+            assert read(folder, name) == read(source, name), name
+        assert read(folder, "LICENSE") == read(ROOT, "LICENSE")
+        # only the two libraries the modules need
+        assert sorted(os.listdir(os.path.join(folder, "Libs"))) == ["AzerothLib", "ChatThrottleLib", "LibStub"]
+
+
 def test_without_interface_number(ace3):
     with tempfile.TemporaryDirectory() as out:
         folder = os.path.join(out, "AzerothLibTest")
