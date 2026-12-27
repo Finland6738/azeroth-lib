@@ -232,18 +232,18 @@ local made      -- the report of the module, for /aztest m2 text
 local function listCheck(found)
 	local given = {}      -- the client's own answers: what Client can say of them is the check above
 	for i, piece in ipairs(found) do given[i] = piece.text end
-	local report = lib("Report"):New(NAME, { names = given, errors = 100 })
+	local report = lib("Report"):New(NAME, { names = given, maxErrors = 100 })
 	for i, line in ipairs(written(found)) do report:Error(("%d did not answer: %s ."):format(i, line), "in function of " .. line) end
-	local errors, left = report:List(), 0
+	local errors, left = report:Errors(), 0
 	for _, entry in ipairs(errors) do
-		local low = (entry.text .. " " .. tostring(entry.stack)):lower()
+		local low = (entry.message .. " " .. tostring(entry.stack)):lower()
 		for _, piece in ipairs(found) do
 			if #piece.text > 1 and holds(low, piece.text:lower()) then left = left + 1 end
 		end
 	end
 	local ok
 	if found[1] then ok = errors[1] ~= nil and left == 0 end      -- nil: the client gave no name yet
-	set("list", "module: Report's List() holds none of the names given", ok, ("%d error(s), %d name(s) left"):format(#errors, left))
+	set("list", "module: Report's Errors() holds none of the names given", ok, ("%d error(s), %d name(s) left"):format(#errors, left))
 	local why = lib("Report"):New(NAME, { names = function() return "no list" end }):Text()
 	set("why", "module: a report withheld for its names says why", why:find("gave no list", 1, true) ~= nil and why:find("<withheld>", 1, true) ~= nil,
 		"looked for in its text")
@@ -253,7 +253,7 @@ local function namesCheck()
 	local title = "module: the names given as the manual says are in no report made in the game"
 	local found = pieces()
 	local ok, text = pcall(function()
-		local report = lib("Report"):New(NAME, { names = names, lines = 200 })
+		local report = lib("Report"):New(NAME, { names = names, maxLines = 200 })
 		for _, line in ipairs(written(found)) do report:Log("seen: " .. line .. " .") end
 		for _, err in ipairs(real) do report:Error(err, stacks.bus or nil) end
 		report:Error("did not answer: " .. table.concat(written(found), " , "))

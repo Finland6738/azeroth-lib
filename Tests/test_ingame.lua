@@ -611,7 +611,7 @@ it("m2: every module line passes through a fight, and the report holds no name",
 	has(line(report, "Client.Identity gives the parts"), "[passed]")
 	has(report, "Client.Identity: 4 results: ")
 	has(line(report, "Client.Listen(fn, true)"), "[passed]")
-	has(line(report, "Report's List()"), " 0 name(s) left")
+	has(line(report, "Report's Errors()"), " 0 name(s) left")
 	has(line(report, "Timers stops a repetition"), "2 run(s)")
 	-- Safe
 	has(line(report, "secret values had"), "number from UnitHealth")

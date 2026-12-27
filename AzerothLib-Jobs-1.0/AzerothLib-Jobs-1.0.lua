@@ -35,7 +35,7 @@ local MAJOR, MINOR = "AzerothLib-Jobs-1.0", 1
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
-local type, tostring, ipairs, pcall, error, max, huge = type, tostring, ipairs, pcall, error, math.max, math.huge
+local type, tostring, ipairs, pcall, error, max, min, huge = type, tostring, ipairs, pcall, error, math.max, math.min, math.huge
 local setmetatable, getmetatable, tinsert, tremove = setmetatable, getmetatable, table.insert, table.remove
 local create, resume, status, running, giveWay = coroutine.create, coroutine.resume, coroutine.status, coroutine.running, coroutine.yield
 
@@ -46,6 +46,7 @@ local SAME = 50            -- looks at the clock in a frame that may say the sam
 local LEAST = 0.01         -- ms that a slice counts at least: with a clock that says 0 a frame ends all the same
 local MAX_ERRORS = 10      -- errors kept in jobs.errors
 local MAX_LENGTH = 160     -- characters kept of each
+local MAX_NAME = 48        -- bytes a name may take, in the lines of DebugLines
 local MAX_REPORTED = 50    -- distinct texts sent to the game's handler: a text with a changing value cannot flood it
 
 -- What a newer MINOR finds and goes on with. It fills the method tables again, and what has begun calls lib._Yield.
@@ -68,14 +69,17 @@ lib.limit = lib.limit or 0      -- the limit of this frame
 local Jobs, Handle = lib.prototype, lib.handlePrototype
 
 function lib:New(name, opts)
+	if type(name) ~= "string" or name == "" then error(MAJOR .. ": New: the name of the addon must be a text", 2) end
+	if opts ~= nil and type(opts) ~= "table" then error(MAJOR .. ": New: the options must be a table", 2) end
 	opts = opts or {}
 	if opts.hold ~= nil and type(opts.hold) ~= "function" then error(MAJOR .. ": New: hold must be a function", 2) end
 	return setmetatable({
-		name = tostring(name),
+		name = name,
 		list = {},                   -- the jobs that have not ended, the first to run first
 		queued = {}, begun = {},     -- key -> the job that has not begun, and the one that has
 		errors = {}, errorCount = 0,
 		reported = {}, reportedCount = 0,
+		place = nil,                 -- in `list`, the last job looked at when `hold` took all the time of a frame
 		hold = opts.hold, onError = opts.onError, cleanError = opts.cleanError, quietErrors = opts.quietErrors,
 		onMeasure = opts.onMeasure,
 	}, lib.meta)
@@ -84,23 +88,57 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Errors
 ---------------------------------------------------------------------------------------------------------------------
--- True for a secret value, and when the client cannot say.
-local function hidden(value)
-	if not issecretvalue then return false end
-	local told, secret = pcall(issecretvalue, value)
-	return not told or secret
+local function says(check, value, wanted) return check(value) == wanted end
+
+-- Written the same in every module (docs/STRUCTURE.md): a check that raises, or answers anything but yes or no, means secret.
+local function isSecret(value)
+	local kind = type(value)
+	if kind == "nil" then return false end
+	if issecretvalue ~= nil then
+		local ok, yes = pcall(says, issecretvalue, value, false)
+		if not (ok and yes) then return true end
+	end
+	if canaccessvalue ~= nil then
+		local ok, yes = pcall(says, canaccessvalue, value, true)
+		if not (ok and yes) then return true end
+	end
+	if kind == "table" and canaccesstable ~= nil then
+		local ok, yes = pcall(says, canaccesstable, value, true)
+		if not (ok and yes) then return true end
+	end
+	return false
 end
 
--- Keeps an error and tells whoever wants to know. It never raises. co: the coroutine that holds the stack of the error.
-local function record(self, err, key, kind, co)
+-- The text kept of an error, never more than MAX_LENGTH. A secret one is neither measured nor used as a key.
+local function textOf(self, err)
 	local ok, text = true, nil
 	if self.cleanError then ok, text = pcall(self.cleanError, err) end
 	if not ok or type(text) ~= "string" then
+		if isSecret(err) then return "<secret>" end
 		ok, text = pcall(tostring, err)
-		if hidden(err) then text = "<secret>" elseif not ok or type(text) ~= "string" then text = "<an error without a text>" end
+		if not ok or type(text) ~= "string" then return "<an error without a text>" end
 	end
-	if hidden(text) then text = "<secret>" end
-	if #text > MAX_LENGTH then text = text:sub(1, MAX_LENGTH) end
+	if isSecret(text) then return "<secret>" end
+	return text:sub(1, MAX_LENGTH)
+end
+
+-- A message as DebugLines shows it. One that was cut may end in half a name or half a link: a report made of these lines could not hide
+-- it, so the last word goes, or the last bytes of a word too long to be a name, and a link without its end.
+local function shown(text)
+	if #text < MAX_LENGTH then return text end
+	local word = #text:match("[^ \t\n]*$")
+	if word > MAX_NAME then word = #text:match("[A-Za-z0-9#'\128-\255-]*$") end
+	text = text:sub(1, #text - min(word, MAX_NAME)):gsub("[\192-\255][\128-\191]*$", "")
+	local link = text:match("^.*()|H")
+	if link and not text:find("|h.-|h", link) then text = text:sub(1, link - 1) end
+	return (text:gsub("[ \t\n]+$", ""))
+end
+
+local function tell(err) geterrorhandler()(err) end
+
+-- Keeps an error and tells whoever wants to know. It never raises. co: the coroutine that holds the stack of the error.
+local function record(self, err, key, kind, co)
+	local text = textOf(self, err)
 	self.errorCount = self.errorCount + 1
 	tinsert(self.errors, { key = key, message = text, kind = kind })
 	if #self.errors > MAX_ERRORS then tremove(self.errors, 1) end
@@ -112,7 +150,7 @@ local function record(self, err, key, kind, co)
 	if self.quietErrors or not geterrorhandler then return end
 	if not self.reported[text] and self.reportedCount < MAX_REPORTED then
 		self.reported[text], self.reportedCount = true, self.reportedCount + 1
-		pcall(function() geterrorhandler()(err) end)
+		pcall(tell, err)
 	end
 end
 
@@ -192,7 +230,7 @@ function Jobs:Count() return #self.list end
 local function ask(fn)
 	if type(fn) ~= "function" then return nil end
 	local ok, answer = pcall(fn)
-	if ok and not hidden(answer) then return answer end
+	if ok and not isSecret(answer) then return answer end
 end
 
 -- A clock that says the same as in the frame before stands still: with it a job would never give way.
@@ -320,7 +358,7 @@ local function slice(job)
 	if now and self.onMeasure then pcall(self.onMeasure, max(now - from, 0), key, job.fn) end
 	if not ok or status(job.co) == "dead" then
 		leave(job)
-		local lua = not ok and not hidden(err) and type(err) == "string" and err:find("attempt to yield", 1, true)
+		local lua = not ok and not isSecret(err) and type(err) == "string" and err:find("attempt to yield", 1, true)
 		if job.asked and not lua then misuse(job, INSIDE) end
 		if not ok then record(self, err, key, job.asked and lua and "yield" or nil, job.co) end
 	end
@@ -395,6 +433,6 @@ function Jobs:DebugLines()
 			job.co and ("begun, %d slice(s)"):format(job.slices) or "not begun",
 			job.priority ~= 0 and (", priority %g"):format(job.priority) or "")
 	end
-	for _, e in ipairs(self.errors) do lines[#lines + 1] = ("  error in %s: %s"):format(tostring(e.key or "-"), e.message) end
+	for _, e in ipairs(self.errors) do lines[#lines + 1] = ("  error in %s: %s"):format(tostring(e.key or "-"), shown(e.message)) end
 	return lines
 end

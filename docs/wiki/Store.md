@@ -69,7 +69,7 @@ end)
 | `store.why` | after `"failed"`, the step and the error. It may hold a name or a path: clean it with [Report](https://github.com/Finland6738/azeroth-lib/wiki/Report) before you show it |
 | `store.found`, `store.schema` | the number found, `nil` for none, and the one of today |
 | `store.fresh` | `true` when nothing was saved. A file that the client could not read probably looks the same |
-| `store.problems` | what was found wrong, as `{ kind, path, text }`, at most 50. `kind` is `"number"`, `"type"` or `"dropped"` |
+| `store.problems` | what was found wrong, as `{ kind, path, message }`, at most 50. `kind` is `"number"`, `"type"` or `"dropped"` |
 
 Wrong arguments raise in your line; what is in the file never raises. The module does nothing at the logout.
 
@@ -242,6 +242,19 @@ end
 - If your loader took a damaged number for 0, `unnumbered = 0` does the same.
 - Count your steps: a loader that skips a missing one hides that it is missing.
 - Look for every use of the global by its name.
+
+## What is promised
+
+From `v0.3.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
+
+| | |
+|---|---|
+| Functions | `Open`, `Fill`, `SetAside`, with their arguments and what they return |
+| Options | `schema`, `steps`, `field`, `unnumbered`, `check`, `within` |
+| Fields you may read | `store.data`, `store.readOnly`, `store.why`, `store.found`, `store.schema`, `store.fresh`, and `store.problems`, whose entries have `kind`, `path` and `message`. Write only in `store.data` |
+| Fixed words | of `readOnly`: `"newer"`, `"failed"`, `"damaged"`; of `kind`: `"number"`, `"type"`, `"dropped"` |
+| What is saved | the number where `field` says, and the list `setAside` of `{ path = ..., value = ... }` |
+| Not promised | every other field of a store and of the library; the words of `why` and of the messages; how many values are set aside, and how many problems are kept |
 
 ## Cost
 

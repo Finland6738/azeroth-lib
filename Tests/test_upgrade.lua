@@ -194,15 +194,15 @@ it("Report: errors, log and sections stay, and the old object has the new functi
 	report:Add("S", function() return "WoW Forever" end)
 	renew()
 	eq(report:Error("boom Anna"), 2)
-	eq(report:List()[1].text, "boom <name 1>")
-	eq(report:List()[1].stack, "stack <name 1>")
+	eq(report:Errors()[1].message, "boom <name 1>")
+	eq(report:Errors()[1].stack, "stack <name 1>")
 	local text = report:Text()
 	for _, shown in ipairs({ "x2 ", "boom <name 1>", "WoW Forever", "<name 2>-<name 3> came" }) do
 		eq(text:find(shown, 1, true) ~= nil, true, shown .. " in " .. text)
 	end
 	eq(clean(report, "Anna"), "<name 1>", "a method kept in a local")
 	names = nil
-	eq(report:List()[1].text, "<withheld>")
+	eq(report:Errors()[1].message, "<withheld>")
 	eq(report:Text():find("the function gave no list", 1, true) ~= nil, true)
 end)
 

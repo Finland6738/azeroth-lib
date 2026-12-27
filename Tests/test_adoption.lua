@@ -105,7 +105,7 @@ end
 function accordMoved.GuildKey(guilds)
 	local C = lib("Client")
 	local guild, realm = C.Guild()
-	return C.Find(guilds, (C.GuildKey()), guild and (realm or "Forever") .. "/" .. guild)
+	return C.SavedKey(guilds, (C.GuildKey()), guild and (realm or "Forever") .. "/" .. guild)
 end
 
 function accordMoved.IsSelf(sender) return lib("Client").IsPlayer(sender) == true end
@@ -275,7 +275,7 @@ it("Accord: its report, with the names it gives today", function()
 		end
 		return list
 	end
-	local report = lib("Report"):New("Accord", { version = "3.2.1", names = names, keep = { "Forever" }, limit = 60000 })
+	local report = lib("Report"):New("Accord", { version = "3.2.1", names = names, keep = { "Forever" }, maxBytes = 60000 })
 	for _ = 1, 3 do report:Error("Interface/AddOns/Accord/Core.lua:4: Anna Bell of The Lamps did not answer Bruna Stone") end
 	report:Add("Empty", function() return false end)
 	report:Add("Sync", function() return { "WoW Forever, asked Zoe Hill, |cffff0000red|r" } end)
@@ -421,10 +421,10 @@ it("Threatwarden: a tick stops at its first error, which is kept once with the t
 	eq(good > 5, true)
 	eq(timers:Waiting("threat"), false)
 	-- differs: two entries, the error and that the tick stopped; Threatwarden writes one
-	local list = report:List()
+	local list = report:Errors()
 	eq(#list, 2)
-	eq(list[1].text, "tick threat: the repetition stopped: 1 error(s) in a row")
-	eq(list[2].text, "tick threat: boom")
+	eq(list[1].message, "tick threat: the repetition stopped: 1 error(s) in a row")
+	eq(list[2].message, "tick threat: boom")
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -467,7 +467,7 @@ it("Unspoken: the relations of a character are found, on a realm and on Forever"
 	enter()
 	eq((own()), "Anna-Kar'TolPeak")
 	eq((own()), unspokenKey("Anna", nil, "Kar'TolPeak"))
-	eq(C.Find({ ["Anna-Kar'TolPeak"] = { 1 } }, C.PlayerKey(), (own())), "Anna-Kar'TolPeak", "or with Find, over the key of the module")
+	eq(C.SavedKey({ ["Anna-Kar'TolPeak"] = { 1 } }, C.PlayerKey(), (own())), "Anna-Kar'TolPeak", "or with SavedKey, over the key of the module")
 
 	LibStub.libs, LibStub.minors = {}, {}
 	g = onForever()
@@ -476,9 +476,9 @@ it("Unspoken: the relations of a character are found, on a realm and on Forever"
 	-- today some places give the first name alone, others both names: both keys may be there
 	for _, saved in ipairs({ "Anna", "Anna-Bell" }) do
 		local key, name = own()
-		eq(C.Find({ [saved] = { 1 } }, key, name), saved)
+		eq(C.SavedKey({ [saved] = { 1 } }, key, name), saved)
 	end
-	eq(C.Find({}, (own())), "Anna-Bell", "a new one is Name-Surname, as its keys of other players")
+	eq(C.SavedKey({}, (own())), "Anna-Bell", "a new one is Name-Surname, as its keys of other players")
 	g.surname = nil
 	eq((own()), "Anna")
 end)
@@ -520,7 +520,7 @@ it("Unspoken: its errors, by module, in lines for the chat", function()
 	onForever()
 	enter()
 	local C = lib("Client")
-	local report = lib("Report"):New("Unspoken", { errors = 30, names = function() return { (C.Name()), (C.Surname()), (C.Guild()) } end })
+	local report = lib("Report"):New("Unspoken", { maxErrors = 30, names = function() return { (C.Name()), (C.Surname()), (C.Guild()) } end })
 	-- its Guard: runs a function for a module and keeps what it raises
 	local function guard(module, fn, ...)
 		local args, n = { ... }, select("#", ...)
@@ -531,10 +531,10 @@ it("Unspoken: its errors, by module, in lines for the chat", function()
 	guard("Skies", function() error("late", 0) end)
 	eq(guard("Skies", function(a) return a end, 1), true)
 	local lines = {}
-	for i, e in ipairs(report:List()) do lines[i] = ("%dx %s"):format(e.count, e.text:gsub("|", "||")) end
+	for i, e in ipairs(report:Errors()) do lines[i] = ("%dx %s"):format(e.count, e.message:gsub("|", "||")) end
 	-- differs, for the better: today the player's own name is in these lines
 	eq(table.concat(lines, "; "), "1x [Skies] late; 2x [Relations] no data for <name 1> <name 2>")
-	local list = report:List()
+	local list = report:Errors()
 	eq(list[1].last - list[2].first > 4.5, true)
 	eq(list[1].stack, "a stack")
 end)

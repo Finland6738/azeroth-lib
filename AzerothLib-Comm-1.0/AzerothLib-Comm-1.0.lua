@@ -52,7 +52,8 @@ lib.STALL = 120     -- seconds without an answer of ChatThrottleLib before a mes
 lib.prefixes = lib.prefixes or {}     -- prefix -> { fn, maxBytes, timeout, maxStreams, wireLimit, stats }
 lib.streams = lib.streams or {}       -- prefix \t dist \t sender -> { prefix, parts, bytes, at }
 lib.lanes = lib.lanes or {}           -- prefix \t dist \t target -> { key, active = job, waiting = { job, ... } }
--- A job is also the handle Send returns. job.key is the caller's (lane.key is the name of the lane).
+-- A job is also the handle Send returns: { prefix, pieces, dist, target, prio, done, key, answered, handed, at, passed, sentAs, feed,
+-- lane, ahead, refusal, finished, leftover, adopted }. job.key is the caller's (lane.key is the name of the lane).
 lib.unanswered = lib.unanswered or {} -- job -> true: a message with no lane whose answer has not come yet
 -- What is leaving. The client counts the messages of each prefix, and outside instances not the whispers: a feed for each.
 -- name -> { name, prefix, out = pieces ChatThrottleLib holds, held = { [job of theirs] = true }, prio = their priority,
@@ -63,8 +64,31 @@ lib.feeds = lib.feeds or {}
 lib.leftovers = lib.leftovers or {}
 lib.frame = lib.frame or CreateFrame("Frame")
 
+local function says(check, value, wanted) return check(value) == wanted end
+
+-- Written the same in every module (docs/STRUCTURE.md): a check that raises, or answers anything but yes or no, means secret.
+local function isSecret(value)
+	local kind = type(value)
+	if kind == "nil" then return false end
+	if issecretvalue ~= nil then
+		local ok, yes = pcall(says, issecretvalue, value, false)
+		if not (ok and yes) then return true end
+	end
+	if canaccessvalue ~= nil then
+		local ok, yes = pcall(says, canaccessvalue, value, true)
+		if not (ok and yes) then return true end
+	end
+	if kind == "table" and canaccesstable ~= nil then
+		local ok, yes = pcall(says, canaccesstable, value, true)
+		if not (ok and yes) then return true end
+	end
+	return false
+end
+
+-- The message handler of `fn` and `done`. Each error goes to the game: with no onError here, nobody else would hear it.
+local function tell(err) geterrorhandler()(err) end
 local function raise(err)
-	geterrorhandler()(err)
+	pcall(tell, err)      -- a handler that raises would be called again, for its own error
 	return err
 end
 
@@ -176,7 +200,7 @@ local function feedName(prefix, whisper) return prefix .. "\t" .. (whisper and "
 local function inInstance()
 	if type(IsInInstance) ~= "function" then return false end
 	local ok, inside = pcall(IsInInstance)
-	return ok and not (issecretvalue and issecretvalue(inside)) and inside == true
+	return ok and not isSecret(inside) and inside == true
 end
 
 -- The pipe of the feed `name` with the messages of the same priority and distribution as `job`.
@@ -525,11 +549,9 @@ local function makeRoom(prefix, reg)
 end
 
 function lib._OnMessage(prefix, message, dist, sender)
-	if issecretvalue and (issecretvalue(prefix) or issecretvalue(message) or issecretvalue(dist) or issecretvalue(sender)) then
-		return
-	end
+	if isSecret(prefix) then return end
 	local reg = lib.prefixes[prefix]
-	if not reg then return end
+	if not reg or isSecret(message) or isSecret(dist) or isSecret(sender) then return end
 	sender = Ambiguate(sender, "none")
 	local control = byte(message, 1)
 	if not control or control == 0 or control > 9 then return deliver(reg, message, dist, sender) end

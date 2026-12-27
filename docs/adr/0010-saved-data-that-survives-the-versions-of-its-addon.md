@@ -1,7 +1,8 @@
 # 0010. Saved data that survives the versions of its addon
 
 - Status: Accepted (specified in step M3.1, built in M3.2, its checks written in M3.3, which [settled and corrected some points](#settled-while-building-m32); nothing of it
-  checked in the game)
+  checked in the game).
+  Amended by the [review M6.1](../STRUCTURE.md#side-by-side) (2026-12-27): the text of an entry of `problems` is `message`, not `text`
 - Date: 2026-12-27
 
 ## Context

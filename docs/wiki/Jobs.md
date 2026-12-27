@@ -39,7 +39,7 @@ when a fight ends, use [[Timers|Timers]].
 
 | Call | What it does | Returns |
 |---|---|---|
-| `Jobs:New(name [, options])` | the jobs of one addon. Give the name of your addon: objects with one name share one part of the time. Keys and priorities are of one object | the object `jobs` |
+| `lib:New(name [, options])` | the jobs of one addon. `name` is a text, the name of your addon: objects with one name share one part of the time. Keys and priorities are of one object | the object `jobs` |
 | `jobs:Run(fn [, key [, options]])` | runs `fn(yield)`, now when there is room, else in the next frames | a handle; `nil` when the client has no frames, and then `fn` is **not** run |
 | `yield()` | inside `fn`: goes on in the next frame if the time of this one is over | |
 | `yield(seconds)` | gives way in any case, for that long at least; `yield(0)` is the next frame | |
@@ -216,8 +216,8 @@ changed()
 
 ## Errors
 
-A job that raises is over; the others go on. `jobs.errors` keeps the last ten, each with `key` and `message`, and `kind = "yield"` for the mistakes with `yield`;
-`jobs.errorCount` counts them all. The same text goes to the game's error handler once. Wrong arguments of `New`, `Run` and `yield` raise in your line.
+A job that raises is over; the others go on. `jobs.errors` keeps the last ten, the newest last, each with `key` and `message` (cut at 160 bytes, also in the middle of a name: for a [[Report|Report]] use `onError` or `DebugLines`), and `kind = "yield"` for the mistakes with `yield`;
+`jobs.errorCount` counts them all. The same text goes to the game's error handler once, and at most fifty different ones. Wrong arguments of `New`, `Run` and `yield` raise in your line.
 
 ## What to know
 
@@ -225,6 +225,18 @@ A job that raises is over; the others go on. `jobs.errors` keeps the last ten, e
 - A job that never ends keeps its part of every frame. `DebugLines` shows it by its slices.
 - `coroutine.yield()` works inside a job too, but it gives way at each call.
 - `yield()` with room takes about 0.2 millionths of a second, and coming back in another frame 5, measured in Lua 5.1 on a computer and not in the game.
+
+## What is promised
+
+From `v0.4.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
+
+| | |
+|---|---|
+| Functions | `New`, `Run`, `Cancel`, `Waiting`, `Count`, `DebugLines`, with their arguments and what they return; `yield`; `Cancel` and `Waiting` of a handle |
+| Options | of `New`: `hold`, `onError`, `cleanError`, `quietErrors`, `onMeasure`; of `Run`: `priority`, `combat` |
+| Fields you may read | `jobs.errorCount` and `jobs.errors`, whose entries have `key`, `message` and `kind` |
+| Fixed words | `"yield"`, the `kind` of a mistake with `yield` |
+| Not promised | every other field of the jobs, of a handle and of the library; the numbers of the limit; the words of `DebugLines` and of the messages; how many errors are kept, and how long a text |
 
 ## Another library
 

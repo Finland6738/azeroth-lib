@@ -60,8 +60,8 @@ whatever you give it.
 | `report:Error(err, stack)` | how many times this error has come; `stack` is optional |
 | `report:Log(text)` | nothing |
 | `report:Add(title, fn)` | `true`; `false` for a wrong title or function |
-| `report:Errors()` | how many different errors are kept, and how many came in all |
-| `report:List()` | the errors kept, [as a list](#the-errors-as-a-list), without paths and names |
+| `report:Count()` | how many different errors are kept, and how many came in all |
+| `report:Errors()` | the errors kept, [as a list](#the-errors-as-a-list), without paths and names |
 | `report:Clean(text)` | the text without paths and names |
 | `report:Text()` | the report |
 
@@ -70,9 +70,9 @@ whatever you give it.
 | `version` | none | the version of your addon |
 | `names` | none | the names to hide: see below |
 | `keep` | none | words that are no name in the place of a realm: [see below](#a-word-of-yours-for-no-realm) |
-| `errors` | 10 | different errors kept, up to 100 |
-| `lines` | 100 | lines of the log, up to 1000; 0 for no log |
-| `limit` | 30000 | bytes of the whole report, 1000 to 200000 |
+| `maxErrors` | 10 | different errors kept, up to 100 |
+| `maxLines` | 100 | lines of the log, up to 1000; 0 for no log |
+| `maxBytes` | 30000 | bytes of the whole report, 1000 to 200000 |
 
 ## Names
 
@@ -111,6 +111,7 @@ local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon", { names = names }
 - A word written next to a name, like a surname or a realm, goes with it; so does the word before it when a hyphen joins them, like another
   player's name before your realm.
 - **A name that is a common word is hidden everywhere.**
+- **At most 20,000 names.** A longer list withholds the report, which says so. So many take more than half a second on a computer. An entry of more than 500 bytes is no name and is not looked for.
 - Each name becomes `<name 1>`, `<name 2>`, ...: the same name has the same number in one report.
 
 **Pass your texts as they are.** The report cleans everything itself; a text you cleaned on your own has numbers of its own.
@@ -145,11 +146,13 @@ against it. Write `quest 55012` or `quest:55012`.
 
 ```lua
 local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon")
-local function onError(err) report:Error(err, debugstack and debugstack()) end
+-- Bus and Timers call it while the stack is still there; Jobs gives the stack of the job
+local function onError(err, _, stack) report:Error(err, stack or debugstack and debugstack()) end
 
--- the errors of your listeners and timers
+-- the errors of your listeners, timers and jobs
 local bus = LibStub("AzerothLib-Bus-1.0"):New("MyAddon", { onError = onError })
 local timers = LibStub("AzerothLib-Timers-1.0"):New("MyAddon", { onError = onError })
+local jobs = LibStub("AzerothLib-Jobs-1.0"):New("MyAddon", { onError = onError })
 
 -- and of a call of your own
 xpcall(function() error("boom") end, onError)
@@ -180,15 +183,15 @@ Think twice: other addons wrap it too, and a wrapper may make the client name **
 
 ### The errors as a list
 
-For a window or a chat command of your own, `report:List()` gives the errors kept, the latest first, cleaned as in the report:
+For a window or a chat command of your own, `report:Errors()` gives the errors kept, the latest first, cleaned as in the report:
 
 ```lua
 local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon")
 report:Error("did not answer")
-for _, e in ipairs(report:List()) do print(e.count .. "x " .. e.text:gsub("|", "||")) end
+for _, e in ipairs(report:Errors()) do print(e.count .. "x " .. e.message:gsub("|", "||")) end
 ```
 
-Each entry has `text`, `count`, `first` and `last` (what `GetTime` said, or `nil`) and `stack` (or `nil`). A name has the same number in the whole list. The
+Each entry has `message`, `count`, `first` and `last` (what `GetTime` said, or `nil`) and `stack` (or `nil`). A name has the same number in the whole list. The
 table is yours to change. When your `names` cannot be had, the texts are `<withheld>`.
 
 ## Log
@@ -229,6 +232,18 @@ It is plain text for the clipboard, in English. If you print it in the chat, dou
 A path outside the addons' folder ends at a file name, a `:` or a quote. **A folder that none of these ends takes the rest of its line with
 it**: put your message before such a path, or the path in quotes.
 
+## What is promised
+
+From `v0.2.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
+
+| | |
+|---|---|
+| Functions | `New`, `Error`, `Log`, `Add`, `Count`, `Errors`, `Clean`, `Text`, with their arguments and what they return |
+| Options | `version`, `names`, `keep`, `maxErrors`, `maxLines`, `maxBytes` |
+| Fields you may read | those of the entries of `Errors`: `message`, `count`, `first`, `last`, `stack` |
+| What is hidden | all that is said in [What a report does not hold](#what-a-report-does-not-hold); a later version may hide more |
+| Not promised | the text of a report, `<name 1>` and `<withheld>` included: do not read it with code; every field of a report and of the library |
+
 ## If your addon already has a report
 
 - **Your rules for paths and names can go.** Give the names with `names`.
@@ -252,6 +267,6 @@ Seen on WoW Forever with one client (2026-12-27), where every check of the modul
 Not checked:
 
 - a client with realms;
-- `List`, `keep` and the word before a name, which are newer than that check;
+- `Errors`, `keep` and the word before a name, which are newer than that check;
 - the error of a saved variables file that cannot be read, and whether any other error holds an absolute path;
 - a line of chat of the game that holds a link to a player.

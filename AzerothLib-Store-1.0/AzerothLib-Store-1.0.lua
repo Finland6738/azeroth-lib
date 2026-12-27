@@ -18,7 +18,7 @@
 --     data         the table to work on, always; never the global
 --     readOnly     nil, or why nothing will be saved: "newer", "damaged", "failed"
 --     why          after "failed", what happened
---     found, schema, fresh, problems = { { kind = "number" | "type" | "dropped", path, text } }
+--     found, schema, fresh, problems = { { kind = "number" | "type" | "dropped", path, message } }
 --
 -- Rules (docs/adr/0010):
 --   * data that is newer, damaged, or whose migration failed is never written: store.data is then a copy;
@@ -50,7 +50,7 @@ local Store = lib.prototype
 ---------------------------------------------------------------------------------------------------------------------
 local function says(check, value, wanted) return check(value) == wanted end
 
--- As in AzerothLib-Safe-1.0: a check that raises, or answers anything but yes or no, means secret.
+-- Written the same in every module (docs/STRUCTURE.md): a check that raises, or answers anything but yes or no, means secret.
 local function isSecret(value)
 	local kind = type(value)
 	if kind == "nil" then return false end
@@ -126,8 +126,8 @@ local function same(a, b)
 	return true
 end
 
-local function problem(store, kind, path, text)
-	if #store.problems < MAX_PROBLEMS then store.problems[#store.problems + 1] = { kind = kind, path = path, text = text } end
+local function problem(store, kind, path, message)
+	if #store.problems < MAX_PROBLEMS then store.problems[#store.problems + 1] = { kind = kind, path = path, message = message } end
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -243,12 +243,14 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Migration
 ---------------------------------------------------------------------------------------------------------------------
+local function tell(err) geterrorhandler()(err) end
+
 -- fn(a, b): true and what it returned, or false and the text of its error, which goes to the game's error handler too.
 local function run(fn, a, b)
 	local text
 	local ok, first, second = xpcall(function() return fn(a, b) end, function(err)
 		text = words(err)
-		if geterrorhandler then pcall(geterrorhandler(), err) end
+		if geterrorhandler then pcall(tell, err) end
 		return text
 	end)
 	if ok then return true, first, second end

@@ -1,7 +1,9 @@
 # 0008. A report that can be posted in public
 
 - Status: Accepted (built in step M2.4; checked on WoW Forever with one client on 2026-12-27, step M2.5); "Names" and "The functions" amended by [ADR 0009](0009-what-the-addons-need-before-the-names-are-kept.md)
-  (2026-12-27: `List`, `keep`, why a report is withheld, the word before a name)
+  (2026-12-27: `List`, `keep`, why a report is withheld, the word before a name).
+  Names amended by the [review M6.1](../STRUCTURE.md#side-by-side) (2026-12-27): `Errors()`, the two numbers, is `Count()`; `List()` is `Errors()`, and its entries have `message`; the options `errors`, `lines` and `limit` are
+  `maxErrors`, `maxLines` and `maxBytes`; a list of more than 20,000 names withholds the report
 - Date: 2026-12-26
 
 ## Context

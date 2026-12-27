@@ -967,7 +967,7 @@ it("problems: at most 50, in words that hold no value", function()
 	s:Fill(defaults)
 	eq(#s.problems, 50)
 	for _, p in ipairs(s.problems) do
-		eq(p.text:find("SECRET", 1, true), nil)
+		eq(p.message:find("SECRET", 1, true), nil)
 		eq(p.kind == "type" or p.kind == "dropped", true)
 		eq(type(p.path), "string")
 	end

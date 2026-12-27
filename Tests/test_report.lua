@@ -465,7 +465,7 @@ it("errors: the same text counts once, with the first and the last time, the lat
 	local text = body(report)
 	has(text, "== Errors: 2 different, 3 in all ==\nx2 from 0 s to 40 s: a.lua:1: first\n    a.lua:1: in function 'x'\n    [C]: ?\nx1 at 10 s: b.lua:2: second")
 	hasNot(text, "another stack")
-	local different, total = report:Errors()
+	local different, total = report:Count()
 	eq(different, 2)
 	eq(total, 3)
 end)
@@ -484,7 +484,7 @@ it("errors: none, and without a clock", function()
 end)
 
 it("errors: as many as asked are kept, the one seen longest ago goes", function()
-	local report = newReport({ errors = 3 })
+	local report = newReport({ maxErrors = 3 })
 	for _, message in ipairs({ "one", "two", "three", "one", "four" }) do report:Error("error " .. message) end
 	local text = body(report)
 	has(text, "3 different, 5 in all")
@@ -492,11 +492,11 @@ it("errors: as many as asked are kept, the one seen longest ago goes", function(
 	for _, message in ipairs({ "one", "three", "four" }) do has(text, "error " .. message) end
 	eq(report:Error("error two"), 1, "it counts again from one")
 	for given, kept in pairs({ [0] = 1, [-5] = 1, [1000] = 100 }) do
-		local other = newReport({ errors = given })
+		local other = newReport({ maxErrors = given })
 		for i = 1, 120 do other:Error("e" .. i) end
-		eq((other:Errors()), kept, given)
+		eq((other:Count()), kept, given)
 	end
-	eq((newReport():Errors()), 0)
+	eq((newReport():Count()), 0)
 end)
 
 it("errors: a secret text is counted, and neither read nor kept", function()
@@ -549,59 +549,73 @@ it("errors: a huge text is cut, and a name is not shown by half", function()
 	end
 end)
 
-it("List: the errors kept, the latest first, cleaned, with their count, times and stack", function()
+it("Errors: the errors kept, the latest first, cleaned, with their count, times and stack", function()
 	local names = {}
 	local report = newReport({ names = function() return names end })
 	local began = Client.time
-	eq(#report:List(), 0)
+	eq(#report:Errors(), 0)
 	report:Error("first of Anna", "[Interface/AddOns/MyAddon/Core.lua]:4: in function of Anna")
 	Client.advance(10)
 	report:Error("second of Bruna and Anna")
 	Client.advance(5)
 	report:Error("first of Anna")
 	names = { "Anna", "Bruna" }                -- learned later
-	local list = report:List()
+	local list = report:Errors()
 	eq(#list, 2)
-	eq(list[1].text, "first of <name 1>")
+	eq(list[1].message, "first of <name 1>")
 	eq(list[1].stack, "[Interface/AddOns/MyAddon/Core.lua]:4: in function of <name 1>")
 	eq(list[1].count, 2)
 	eq(list[1].first, began, "the client's clock, as GetTime gives it")
 	eq(math.floor(list[1].last - began + 0.5), 15)
-	eq(list[2].text, "second of <name 2> and <name 1>", "one number for each name in the whole list")
+	eq(list[2].message, "second of <name 2> and <name 1>", "one number for each name in the whole list")
 	eq(list[2].stack, nil)
 	eq(list[2].count, 1)
 	-- a list of the addon's own: changing it changes nothing here
-	list[1].text, list[1].count, list[2] = "x", 99, nil
-	eq(report:List()[1].text, "first of <name 1>")
-	eq(report:List()[1].count, 2)
-	eq((report:Errors()), 2)
+	list[1].message, list[1].count, list[2] = "x", 99, nil
+	eq(report:Errors()[1].message, "first of <name 1>")
+	eq(report:Errors()[1].count, 2)
+	eq((report:Count()), 2)
 end)
 
-it("List: a name is not given out when the names cannot be had, a secret is told, a long text is cut", function()
+it("names: more than the module looks for withhold the report and say so, instead of showing the others", function()
+	local names = {}
+	for i = 1, 20000 do names[i] = "Zorvah" .. ("x"):rep(i % 7) .. string.char(97 + i % 26, 97 + math.floor(i / 26) % 26, 97 + math.floor(i / 676) % 26) end
+	names[20000] = "Quillmane"
+	local report = newReport({ names = function() return names end })
+	report:Error("Quillmane is not there")
+	eq(report:Clean("Quillmane is not there"), "<name 1> is not there")
+	names[20001] = "Thornwick"
+	eq(report:Clean("Thornwick is not there"), "<withheld>")
+	local text = report:Text()
+	has(text, "it has more than 20000 names")
+	hasNot(text, "Quillmane")
+end)
+
+it("Errors: a name is not given out when the names cannot be had, a secret is told, a long text is cut", function()
 	local secret = newSecrets()
 	local report = newReport({ names = function() error("Anna") end })
 	report:Error("boom Anna", "stack of Anna")
-	local list = report:List()
+	local list = report:Errors()
 	eq(#list, 1)
-	eq(list[1].text, "<withheld>")
+	eq(list[1].message, "<withheld>")
 	eq(list[1].stack, "<withheld>")
 	eq(list[1].count, 1)
 	report = newReport({ names = { "Thornwick" } })
 	report:Error(secret(), secret())
 	report:Error(("x"):rep(5000) .. " Thornwick")
-	list = report:List()
-	eq(list[2].text, "<secret>")
-	eq(#list[1].text <= 1003, true, #list[1].text)
-	eq(realType(newReport().List()), "table", "called with a dot")
+	list = report:Errors()
+	eq(list[2].message, "<secret>")
+	eq(#list[1].message <= 1003, true, #list[1].message)
+	eq(realType(newReport().Errors()), "table", "called with a dot")
 end)
 
-it("List: without a clock there are no times", function()
+it("Errors: without a clock there are no times", function()
 	local E = env()
 	E.GetTime = nil
 	local report = newReport()
 	report:Error("boom")
-	eq(report:List()[1].first, nil)
-	eq(report:List()[1].last, nil)
+	eq(report:Errors()[1].first, nil)
+	eq(report:Errors()[1].last, nil)
 end)
 
 it("errors: from Bus, from Timers and from an xpcall of the addon; the game's handler stays", function()
@@ -619,7 +633,7 @@ it("errors: from Bus, from Timers and from an xpcall of the addon; the game's ha
 	Client.advance(2)
 	xpcall(function() error("from xpcall") end, pass)
 	for _, message in ipairs({ "from the bus", "from a timer", "from xpcall" }) do has(report:Text(), message) end
-	eq((report:Errors()), 3)
+	eq((report:Count()), 3)
 	eq(E.geterrorhandler, handler)
 	eq(E.seterrorhandler, nil)
 	for _, frame in ipairs(Client.frames) do
@@ -643,7 +657,7 @@ end)
 -- 4. Log
 ---------------------------------------------------------------------------------------------------------------------
 it("log: a ring of the newest lines, the oldest first", function()
-	local report = newReport({ lines = 3 })
+	local report = newReport({ maxLines = 3 })
 	for i = 1, 5 do
 		report:Log("line " .. i)
 		Client.advance(1)
@@ -652,7 +666,7 @@ it("log: a ring of the newest lines, the oldest first", function()
 end)
 
 it("log: none kept when asked, and no section without lines", function()
-	local report = newReport({ lines = 0 })
+	local report = newReport({ maxLines = 0 })
 	report:Log("line")
 	hasNot(report:Text(), "== Log ==")
 	hasNot(newReport():Text(), "== Log ==")
@@ -672,7 +686,7 @@ it("log: any value, several lines, secrets", function()
 end)
 
 it("log: a full ring makes no table", function()
-	local report = newReport({ lines = 50 })
+	local report = newReport({ maxLines = 50 })
 	for _ = 1, 100 do report:Log("warm") end
 	collectgarbage("collect")
 	collectgarbage("stop")
@@ -751,7 +765,7 @@ it("report: the same input gives the same text", function()
 end)
 
 it("report: the limit cuts at a line, and the newest lines of the log stay", function()
-	local report = newReport({ limit = 1000 })
+	local report = newReport({ maxBytes = 1000 })
 	report:Error("boom")
 	for i = 1, 100 do report:Log("line " .. i .. " " .. ("x"):rep(50)) end
 	local text = report:Text()
@@ -763,10 +777,10 @@ it("report: the limit cuts at a line, and the newest lines of the log stay", fun
 	report:Add("Big", function() local t = {} for i = 1, 1000 do t[i] = "row " .. i end return t end)
 	text = report:Text()
 	eq(#text <= 1000, true, #text)
-	has(text, "... report cut at 1000 characters")
+	has(text, "... report cut at 1000 bytes")
 	has(text, "x1 at 0 s: boom")
 	eq(text:match("\n(row %d+)\n%.%.%. report cut") ~= nil, true, "cut at the end of a line")
-	for _, limit in ipairs({ 0, -1, 1e9 }) do newReport({ limit = limit }):Text() end
+	for _, limit in ipairs({ 0, -1, 1e9 }) do newReport({ maxBytes = limit }):Text() end
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -784,9 +798,9 @@ it("no function raises, whatever it is given", function()
 	for i = 0, n do
 		local value = values[i]      -- values[0] is nil
 		local report = Report:New(value, value)
-		Report:New("a", { version = value, names = value, errors = value, lines = value, limit = value })
-		local other = Report:New(value, { version = value, names = function() return { value } end, errors = value,
-			lines = value, limit = value })
+		Report:New("a", { version = value, names = value, maxErrors = value, maxLines = value, maxBytes = value })
+		local other = Report:New(value, { version = value, names = function() return { value } end, maxErrors = value,
+			maxLines = value, maxBytes = value })
 		for _, object in ipairs({ report, other }) do
 			object:Error(value, value)
 			object:Log(value)
@@ -795,7 +809,7 @@ it("no function raises, whatever it is given", function()
 			object:Add("u", function() return { value } end)
 			eq(realType(object:Clean(value)), "string")
 			eq(realType(object:Text()), "string")
-			object:Errors()
+			object:Count()
 		end
 		-- called with a dot, on the value
 		report.Error(value, value)

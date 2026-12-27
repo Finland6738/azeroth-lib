@@ -34,10 +34,11 @@ local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
 local type, tostring, pairs, ipairs, pcall, xpcall, setmetatable = type, tostring, pairs, ipairs, pcall, xpcall, setmetatable
-local sort, tinsert, tremove = table.sort, table.insert, table.remove
+local sort, tinsert, tremove, min = table.sort, table.insert, table.remove, math.min
 
 local MAX_ERRORS = 10      -- errors kept in bus.errors
 local MAX_LENGTH = 160     -- characters kept of each
+local MAX_NAME = 48        -- bytes a name may take, in the lines of DebugLines
 local MAX_REPORTED = 50    -- distinct texts sent to the game's handler: a text with a changing value cannot flood it
 
 -- A newer MINOR fills the same two tables again, so the buses already made get the new methods.
@@ -61,21 +62,57 @@ function lib:New(name, opts)
 	return bus
 end
 
--- True for a secret value, and when the client cannot say.
-local function hidden(value)
-	if not issecretvalue then return false end
-	local told, secret = pcall(issecretvalue, value)
-	return not told or secret
+local function says(check, value, wanted) return check(value) == wanted end
+
+-- Written the same in every module (docs/STRUCTURE.md): a check that raises, or answers anything but yes or no, means secret.
+local function isSecret(value)
+	local kind = type(value)
+	if kind == "nil" then return false end
+	if issecretvalue ~= nil then
+		local ok, yes = pcall(says, issecretvalue, value, false)
+		if not (ok and yes) then return true end
+	end
+	if canaccessvalue ~= nil then
+		local ok, yes = pcall(says, canaccessvalue, value, true)
+		if not (ok and yes) then return true end
+	end
+	if kind == "table" and canaccesstable ~= nil then
+		local ok, yes = pcall(says, canaccesstable, value, true)
+		if not (ok and yes) then return true end
+	end
+	return false
 end
+
+-- The text kept of an error, never more than MAX_LENGTH. A secret one is neither measured nor used as a key.
+local function textOf(self, err)
+	local ok, text = true, nil
+	if self.cleanError then ok, text = pcall(self.cleanError, err) end
+	if not ok or type(text) ~= "string" then
+		if isSecret(err) then return "<secret>" end
+		ok, text = pcall(tostring, err)
+		if not ok or type(text) ~= "string" then return "<an error without a text>" end
+	end
+	if isSecret(text) then return "<secret>" end
+	return text:sub(1, MAX_LENGTH)
+end
+
+-- A message as DebugLines shows it. One that was cut may end in half a name or half a link: a report made of these lines could not hide
+-- it, so the last word goes, or the last bytes of a word too long to be a name, and a link without its end.
+local function shown(text)
+	if #text < MAX_LENGTH then return text end
+	local word = #text:match("[^ \t\n]*$")
+	if word > MAX_NAME then word = #text:match("[A-Za-z0-9#'\128-\255-]*$") end
+	text = text:sub(1, #text - min(word, MAX_NAME)):gsub("[\192-\255][\128-\191]*$", "")
+	local link = text:match("^.*()|H")
+	if link and not text:find("|h.-|h", link) then text = text:sub(1, link - 1) end
+	return (text:gsub("[ \t\n]+$", ""))
+end
+
+local function tell(err) geterrorhandler()(err) end
 
 -- Keeps an error and tells whoever wants to know. It never raises: an error here would hide the first one.
 local function record(self, err, event, kind)
-	local ok, text = true, nil
-	if self.cleanError then ok, text = pcall(self.cleanError, err) end
-	-- a secret text cannot be measured or used as a key: that would raise here, in the message handler
-	if not ok or type(text) ~= "string" then text = hidden(err) and "<secret>" or tostring(err) end
-	if hidden(text) then text = "<secret>" end
-	if #text > MAX_LENGTH then text = text:sub(1, MAX_LENGTH) end
+	local text = textOf(self, err)
 	self.errorCount = self.errorCount + 1
 	tinsert(self.errors, { event = event, message = text, kind = kind })
 	if #self.errors > MAX_ERRORS then tremove(self.errors, 1) end
@@ -83,7 +120,7 @@ local function record(self, err, event, kind)
 	if self.quietErrors or not geterrorhandler then return end
 	if not self.reported[text] and self.reportedCount < MAX_REPORTED then
 		self.reported[text], self.reportedCount = true, self.reportedCount + 1
-		pcall(geterrorhandler(), err)
+		pcall(tell, err)
 	end
 end
 
@@ -227,6 +264,6 @@ function Bus:DebugLines()
 	end
 	sort(lines)
 	tinsert(lines, 1, ("Events: %d with listeners, %d error(s)"):format(events, self.errorCount))
-	for _, e in ipairs(self.errors) do lines[#lines + 1] = ("  error in %s: %s"):format(tostring(e.event), e.message) end
+	for _, e in ipairs(self.errors) do lines[#lines + 1] = ("  error in %s: %s"):format(tostring(e.event), shown(e.message)) end
 	return lines
 end

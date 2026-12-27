@@ -34,7 +34,7 @@ and does not replace it.
 | **[AzerothLib-Store-1.0](docs/wiki/Store.md)** | Saved variables with a schema number: old data is brought to today's shape whole or not at all, and data of a newer version of the addon is left as it was. Works next to AceDB-3.0. Not in a release and not checked in the game yet; its names are fixed only from `v0.3.0` | LibStub |
 | **[AzerothLib-Jobs-1.0](docs/wiki/Jobs.md)** | Long work cut into slices, so that the game does not freeze, with one limit for each frame shared by all the addons that use it. Not in a release and not checked in the game yet; its names are fixed only from `v0.4.0` | LibStub |
 
-Next on the [roadmap](ROADMAP.md): a review of every public function and a complete example; one check in the game of everything new closes the work.
+Next on the [roadmap](ROADMAP.md): a complete example; one check in the game of everything new closes the work.
 
 ## Quick start
 

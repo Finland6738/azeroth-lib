@@ -5,16 +5,16 @@
 **Exit criterion:** every module was checked in the game on every client the manual names as supported, and used by at
 least one released addon.
 
-*State (2026-12-27): the next step is M6.1. Nothing built. It does not wait for the kit: the two have their own versions.*
+*State (2026-12-27): M6.1 is done, the next step is M6.2. It does not wait for the kit: the two have their own versions.*
 
 ### M6.1 — Review of the public functions
 - Branch: `step/m6-1-review`
 - Scope: names, arguments and results of all modules side by side; what is unused or unclear. What was already released stays
   working. The structure too: each module against [How the modules are built](../STRUCTURE.md).
 - Done when:
-  - [ ] The same thing has the same name in every module, and the manual says what is promised.
-  - [ ] The list [What does not follow this yet](../STRUCTURE.md#what-does-not-follow-this-yet) is empty, or says why a point stays; a test gives the same
-    values to every copy of the check for secret values.
+  - [x] The same thing has the same name in every module, and the manual says what is promised.
+  - [x] The list *What does not follow this yet* is empty, or says why a point stays; a test gives the same
+    values to every copy of the check for secret values. It became [Side by side](../STRUCTURE.md#side-by-side): what was made the same, what stays and why.
 
 ### M6.2 — A complete example
 - Branch: `step/m6-2-example`

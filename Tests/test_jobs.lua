@@ -451,6 +451,18 @@ it("wrong arguments raise in the line of the caller", function()
 	bad(fn, nil, { priority = "1" })
 	bad(fn, nil, { priority = 0 / 0 })
 	eq(pcall(function() newJobs(nil, { hold = true }) end), false)
+	-- two addons without a name would share one part of the frames
+	for i = 1, 4 do
+		local name = ({ "", 5, {} })[i]
+		local ok, err = pcall(function() local made = LibStub("AzerothLib-Jobs-1.0"):New(name) return made end)
+		eq(ok, false, i)
+		eq(err:find("^%[?.*test_jobs.lua") ~= nil and err:find("New: the name", 1, true) ~= nil, true, err)
+	end
+	for _, opts in ipairs({ 5, "x", true }) do
+		local ok, err = pcall(function() local made = LibStub("AzerothLib-Jobs-1.0"):New("Test", opts) return made end)
+		eq(ok, false)
+		eq(err:find("^%[?.*test_jobs.lua") ~= nil and err:find("New: the options", 1, true) ~= nil, true, err)
+	end
 	local quiet = newJobs(nil, { quietErrors = true })
 	for _, seconds in ipairs({ "1", 0 / 0, math.huge, {} }) do quiet:Run(function(yield) yield(seconds) end) end
 	eq(quiet.errorCount, 4)

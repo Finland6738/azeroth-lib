@@ -29,10 +29,10 @@ Call them with a **dot**: there is no object to make. **No function raises**, wh
 | `Client.Identity()` | the first name, the surname, and the two results of `Realm`, [all of one moment](#the-parts-of-the-name); or `nil, "wait"` |
 | `Client.PlayerKey()` | [the key](#keys) of the character; then `"name only"` when it holds neither a realm nor a surname |
 | `Client.GuildKey()` | [the key](#keys) of the guild |
-| `Client.Find(saved, key, ...)` | the first of the older keys (`...`) with data in `saved`, else `key`: see [below](#if-your-addon-already-has-keys) |
+| `Client.SavedKey(saved, key, ...)` | the first of the older keys (`...`) with data in `saved`, else `key`: see [below](#if-your-addon-already-has-keys) |
 | `Client.IsPlayer(sender)` | `true`, `false`, or `nil` when it cannot be sure |
 | `Client.Restricted(kind)` | `true`, `false`, or `nil` when the client cannot say |
-| `Client.Listen(fn [, now])` | `true`; `fn(what, value, why)` then runs at each [change](#changes). With `now` `true` it is also told at once everything as it is |
+| `Client.Listen(fn [, now])` | `true`, or `false` when `fn` is no function; `fn(what, value, why)` then runs at each [change](#changes). With `now` `true` it is also told at once everything as it is |
 | `Client.Unlisten(fn)` | `true` when it was listening |
 
 When there is no answer, the first seven give `nil` and one of two words:
@@ -144,12 +144,23 @@ end)
 - **`Client.Listen(fn, true)` first tells `fn` everything as it is**, before it returns, so that you write one function and not two. Calling it again for
   the same `fn` tells everything again.
 - `why` is also `"name only"`, with a key that is [the name alone](#keys).
-- An error in a listener stops nobody and goes once to the game's error handler.
+- An error in a listener stops nobody. Each distinct text goes once to the game's error handler, and at most fifty of one listener.
 - With [[Bus|Bus]], pass them on: `Client.Listen(function(...) bus:Emit("CLIENT_CHANGED", ...) end)`.
 
 **What it costs.** The client's events are heard at once. While something is restricted the module also looks once a second, and every five
 seconds while a key is not known; otherwise nothing runs. One look takes about 0.03 ms on a computer, with a fake client. **Without a listener
 there is no timer**, and the module asks the client only when you call it; once when it loads, at the login and at each loading screen it asks the name of the realm.
+
+## What is promised
+
+From `v0.2.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
+
+| | |
+|---|---|
+| Functions | `Name`, `Surname`, `Realm`, `Guild`, `Identity`, `PlayerKey`, `GuildKey`, `SavedKey`, `IsPlayer`, `Restricted`, `Listen`, `Unlisten`, with their arguments and what they return |
+| Fixed words | `"none"`, `"wait"`, `"name only"`; `"player"`, `"guild"`, `"combat"`, `"chat"`, and `"addon."` with a name of the client |
+| What you save | the form of the two keys: the same character and the same guild have the same key in every version |
+| Not promised | every field of the library; the order of the changes told together; how often the module looks |
 
 ## If your addon already has keys
 
@@ -161,7 +172,7 @@ There are two ways to go on:
 
 1. **Keep your form**, and build it from the parts. Best when the key is inside your records or goes to other players. Do not build it while a
    part says `"wait"`.
-2. **Give your older keys to `Find`**, in the order you trust them. The first one with data stays in use. A new guild gets the new key.
+2. **Give your older keys to `SavedKey`**, in the order you trust them. The first one with data stays in use. A new guild gets the new key.
 
 ```lua
 local Client = LibStub("AzerothLib-Client-1.0")
@@ -170,13 +181,13 @@ MyAddonDB = MyAddonDB or {}
 local function guildKey()
     local guild, realm, written = Client.Guild()
     if not guild then return nil end
-    return Client.Find(MyAddonDB, Client.GuildKey(),
+    return Client.SavedKey(MyAddonDB, Client.GuildKey(),
         written and written .. "/" .. guild,       -- with the realm as the client writes it
         not realm and "Forever/" .. guild)         -- a word of your own for "no realm"
 end
 ```
 
-- An empty table is no data. An older key that is `nil` or `false` is skipped. While the key is `nil`, `Find` gives `nil`.
+- An empty table is no data. An older key that is `nil` or `false` is skipped. While the key is `nil`, `SavedKey` gives `nil`.
 - When both the old and the new key have data, the old one wins.
 - Other things to look at:
   - a second result of `UnitFullName` used as a realm: on WoW Forever it is the surname;

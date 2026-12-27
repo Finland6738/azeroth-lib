@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+The modules side by side ([How the modules are built](docs/STRUCTURE.md#side-by-side)). Not checked in the game yet.
+
+- **Names changed before they are promised**, only in modules that were outside the promise of `v0.1.0`: `Client.Find` is `Client.SavedKey`; `report:Errors()`, the two numbers, is `report:Count()`; the list of the errors
+  is `report:Errors()`, and its entries have `message`; the options `errors`, `lines` and `limit` of *Report* are `maxErrors`, `maxLines` and `maxBytes`; the entries of `store.problems` have `message`.
+- AzerothLib-Jobs-1.0: `New` raises when the name of the addon is no text or is empty, and when its options are no table. Two addons without a name shared one part of the frames.
+- *Bus*, *Comm*, *Timers* and *Jobs*: **fixed**, a value that `canaccessvalue` or `canaccesstable` refuses counts as secret too, as in the other modules.
+- *Bus*, *Timers* and *Jobs*: **fixed**, an error whose text cannot be made is kept as `<an error without a text>` in all three; without a game's error handler that can be had, one error no longer counts
+  as several, and *Store* keeps the reason of a step that failed. `DebugLines` ends a long message before the word or the link that was cut, so that a report made of them shows no half name. What `errors` keeps is as before.
+- *Report*: **fixed**, with more than 5,000 names the others were shown. The limit is 20,000, and a longer list withholds the report, which says why.
+- *Timers*: **fixed**, a `GetTime` that answers something else than a number counts as no clock. *Comm*: **fixed**, a check for secrets that raises no longer ends in an error of Lua for a message that arrives, and
+  a game's error handler that raises is called once for each error, not again for its own.
+- *Client*: **fixed**, an addon whose listener raised fifty different errors took the errors of every other addon's listeners away from the game's handler. The limit is of each listener now.
+- The manual of each module says in the same form what is promised: functions, options, fields that may be read, words, and what is not.
+- Tests: three addons that use every module at once, with the files of `v0.1.0` and newer copies loaded before, after and in the middle, in both orders; the same values given to every copy of the check for secrets;
+  the promises of the manual compared with the code.
+
 Languages, letters and hashes ([ADR 0014](docs/adr/0014-no-module-for-languages-letters-and-hashes.md)). Not checked in the game yet.
 
 - There is no module for them. The new page of the manual *Languages* says when AceLocale-3.0 or LibLocaleOverride is enough, and has the code for many languages chosen by the player with only two kept in memory, plurals and numbers included. The new page

@@ -1,6 +1,7 @@
 # 0011. Long work in slices, with one limit for all the addons
 
-- Status: Accepted (steps M4.1 and M4.2, specified and built together; nothing of it checked in the game)
+- Status: Accepted (steps M4.1 and M4.2, specified and built together; nothing of it checked in the game).
+  Amended by the [review M6.1](../STRUCTURE.md#side-by-side) (2026-12-27): `New` raises when the name is no text or is empty, and when the options are no table
 - Date: 2026-12-27
 
 ## Context

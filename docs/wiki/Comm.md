@@ -23,7 +23,7 @@ end)
 | `Comm:Unregister(prefix)` | stops, and forgets what was arriving; what you gave to `Send` still leaves |
 | `Comm:Send(prefix, text, dist [, target [, prio [, done [, key]]]])` | sends; the prefix must be registered first. `done(result)` runs once. Returns a handle for `Cancel` |
 | `Comm:Cancel(handle)` | withdraws a message that [waits](#messages-that-wait). Returns `true`, or `false` when it is too late |
-| `Comm:Stats(prefix)` | a table with the [counters](#counters) of a prefix |
+| `Comm:Stats(prefix)` | a table with the [counters](#counters) of a prefix, or `nil` when it is not registered |
 | `Comm.Frame(text, limit)` | the pieces of a text, for [a queue of yours](#if-your-addon-already-has-a-send-queue) or your tests (called with a dot). `limit` is the `wireLimit` of the prefix |
 
 - `dist` and `target` are those of the game's `SendAddonMessage`: `"GUILD"`, `"PARTY"`, `"RAID"`, `"WHISPER"` with a name…
@@ -220,8 +220,23 @@ Use AceComm-3.0 if your messages are short, or if they all have one priority: yo
   the copies of its own prefixes, and touches nothing else.
 - **No checksum.** If a piece is lost on the way, a wrong text may come out, as with AceComm. [[Texts from other players|Texts-From-Others]] has the code that refuses it, and the limits for a text made to do harm.
 - **Secret values** are ignored on clients that have them.
+- **An error in `fn` or in `done`** stops nobody. It goes to the game's error handler each time: *Comm* has no list of errors and no `onError`. To keep it out of
+  there, put your own `pcall` in your function.
 - **The 255 bytes of the client** are those of the text: on WoW Forever the prefix is not counted, and a longer text is cut while
   the client answers that it was sent. Comm leaves room for the prefix all the same.
+
+## What is promised
+
+From `v0.1.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
+
+| | |
+|---|---|
+| Functions | `Register`, `Unregister`, `Send`, `Cancel`, `Stats`, `Frame`, with their arguments and what they return |
+| Options | `maxBytes`, `timeout`, `maxStreams`, `wireLimit`, and what each is when missing |
+| Fields you may read | those of the table of `Stats`: `sent`, `refused`, `waited`, `replaced`, `cancelled`, `received`, `expired`, `oversize`, `evicted`, `crossed`, `orphans`, `streams`, `waiting` |
+| Fixed words | of `Register`: `"prefix"`, `"handler"`, `"taken"`, `"client"`; of `Send`: `"nolib"`, `"stalled"`, `"replaced"`, `"cancelled"`, and a text that begins with `"error: "` |
+| The pieces | the wire format: AceComm-3.0 and every version of *Comm* read them |
+| Not promised | every field of a handle and of the library; the order in which messages of different priorities leave, and how fast; the text after `"error: "` |
 
 ## If your addon already has a send queue
 

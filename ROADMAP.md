@@ -25,7 +25,9 @@ This page is the short version and the rules every step follows. **The developme
   the parts, and one released addon needs it ([ADR 0013](docs/adr/0013-no-codec-and-a-page-on-texts-of-other-players.md)). Its checks are in the same command. **M4 is built.**
 - **Decided** (M5.1): no module for languages, letters and hashes. Two pages of the manual, *Languages* and *Letters and accents*, with code to copy: the client and the libraries in
   common use do most of it. Hashes are not needed: one released addon uses them, and has them ([ADR 0014](docs/adr/0014-no-module-for-languages-letters-and-hashes.md)). Its checks are in the same command. **M5 is closed.**
-- **Next:** M6.1, the review of the public functions of all the modules.
+- **Reviewed** (M6.1): the eight modules side by side. Some names of *Client*, *Report* and *Store* changed before they are promised, nothing an addon can notice in *Bus*, *Comm* and *Timers*; every page
+  of the manual says in the same form what is promised ([side by side](docs/STRUCTURE.md#side-by-side)). Not checked in the game; the checks are in the same commands.
+- **Next:** M6.2, a small addon that uses every module.
 - **One check in the game, at the end** (the owner's decision, 2026-12-27): what is built after `v0.1.0` is checked in one session, when the
   whole library is written ([M6.3](docs/roadmap/M6-stable.md)). There is no release before it.
 - **The library first, the addons after** (the owner's decision, 2026-12-27): no other addon moves to the library before the library is

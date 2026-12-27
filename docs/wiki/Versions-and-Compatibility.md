@@ -19,14 +19,14 @@ and [M4](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M4-jo
 
 | Module | Functions of the client |
 |---|---|
-| Bus | `xpcall` that passes arguments on; `geterrorhandler`; `debugprofilestop`, only for the option `onMeasure` |
-| Comm | the same, with `CreateFrame`, `GetTime`, `Ambiguate`, `C_Timer.After`, `C_ChatInfo.RegisterAddonMessagePrefix` and the event `CHAT_MSG_ADDON`; `IsInInstance` and `issecretvalue`, asked only where they exist |
-| Timers | `geterrorhandler`; for timers `C_Timer.NewTimer` or `C_Timer.After`, and `GetTime`; for the end of combat `CreateFrame`, `InCombatLockdown` and the events `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ENTERING_WORLD`; `debugprofilestop`, only for `onMeasure`. It loads without any of them |
+| Bus | `xpcall` that passes arguments on; `geterrorhandler`; `debugprofilestop`, only for the option `onMeasure`; the three checks for secrets of *Safe* |
+| Comm | the same, with `CreateFrame`, `GetTime`, `Ambiguate`, `C_Timer.After`, `C_ChatInfo.RegisterAddonMessagePrefix` and the event `CHAT_MSG_ADDON`; `IsInInstance`, asked only where it exists |
+| Timers | `geterrorhandler`; for timers `C_Timer.NewTimer` or `C_Timer.After`, and `GetTime`; for the end of combat `CreateFrame`, `InCombatLockdown` and the events `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ENTERING_WORLD`; `debugprofilestop`, only for `onMeasure`; the three checks for secrets of *Safe*. It loads without any of them |
 | Safe | `issecretvalue`, `canaccessvalue`, `canaccesstable`, each asked only where it exists; `CreateFrame` and the events `ADDON_ACTION_BLOCKED`, `ADDON_ACTION_FORBIDDEN`, only for `"blocked"`. It loads without any of them |
 | Client | for who the player is `UnitName`, `UnitFullName`, `GetNormalizedRealmName`, `GetRealmName`, `IsInGuild`, `GetGuildInfo`, `C_Club`; for the restrictions `InCombatLockdown`, `C_ChatInfo.InChatMessagingLockdown`, `C_RestrictedActions.GetAddOnRestrictionState`, `Enum.AddOnRestrictionType`; for the changes `CreateFrame`, `C_Timer.After`, `GetTime` and the events of the login, the guild, combat and the restrictions; the three checks for secrets of *Safe*. What is missing is no answer, or no restriction. It loads without any of them |
 | Report | `GetTime`, `GetBuildInfo`; the three checks for secrets of *Safe*. It loads without any of them |
 | Store | `geterrorhandler`; the three checks for secrets of *Safe*. It loads without any of them |
-| Jobs | `CreateFrame` and its script `OnUpdate`; `debugprofilestop`, or there is one unit for each frame; `GetTime`, `InCombatLockdown`; `geterrorhandler`; `debugstack`, only for `onError`; `issecretvalue`, asked only where it exists. It loads without any of them, and `Run` then returns `nil` |
+| Jobs | `CreateFrame` and its script `OnUpdate`; `debugprofilestop`, or there is one unit for each frame; `GetTime`, `InCombatLockdown`; `geterrorhandler`; `debugstack`, only for `onError`; the three checks for secrets of *Safe*. It loads without any of them, and `Run` then returns `nil` |
 
 No module depends on an interface number.
 
@@ -46,9 +46,20 @@ From the first release, `v0.1.0`, on:
 - new versions add, or fix;
 - a change that would break your addon gets a new name, such as `AzerothLib-Bus-2.0`, and lives next to the old one.
 
-Names that begin with `_`, and everything this manual does not describe, can change at any time.
+The page of each module has a part *What is promised*, in the same form for all: its functions, options, fields and words, and what is **not** promised. Names that begin with
+`_`, and everything the manual does not describe, can change at any time.
 
-*Bus*, *Comm* and *Timers* are under this promise since `v0.1.0`. [[Safe|Safe]], [[Client|Client]] and [[Report|Report]] are in `v0.1.0`
-but stay outside it until `v0.2.0`: their names, options, states, keys and order of results may change before that. The text of a report is not part of the
-promise: do not read it with code. [[Store|Store]] is in no release yet: its names, and the form of the list `setAside` in the saved data, are promised from
-`v0.3.0`. [[Jobs|Jobs]] is in no release either: its names are promised from `v0.4.0`, and the numbers of its limit are not.
+| Module | Promised from |
+|---|---|
+| [[Bus]], [[Comm]], [[Timers]] | `v0.1.0` |
+| [[Safe]], [[Client]], [[Report]] | `v0.2.0` |
+| [[Store]] | `v0.3.0` |
+| [[Jobs]] | `v0.4.0` |
+
+*Safe*, *Client* and *Report* are in `v0.1.0` too, outside the promise. If you use them from there, these names are other ones now:
+
+| Module | In `v0.1.0` | Now |
+|---|---|---|
+| Client | `Client.Find(saved, key, ...)` | `Client.SavedKey(saved, key, ...)` |
+| Report | `report:Errors()`, two numbers | `report:Count()`; `report:Errors()` is now the list of the errors |
+| Report | the options `errors`, `lines`, `limit` | `maxErrors`, `maxLines`, `maxBytes` |

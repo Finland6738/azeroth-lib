@@ -33,7 +33,7 @@ clock:Cancel()
 
 - `fn` gets no arguments.
 - `Cancel` and `Waiting` of `timers` also take a handle.
-- `timers.errorCount` counts the errors and `timers.errors` keeps the last ten, each with `key` and `message`; the one that says
+- `timers.errorCount` counts the errors and `timers.errors` keeps the last ten, the newest last, each with `key` and `message` (cut at 160 bytes, also in the middle of a name: for a [[Report|Report]] use `onError` or `DebugLines`); the one that says
   that a repetition [stopped](#a-repetition-that-always-fails) also has `kind = "stopped"`.
 
 **`nil` means one thing:** the client cannot do it. `fn` is then neither kept nor run, and you choose:
@@ -134,10 +134,22 @@ All of it runs in one frame. If the work is long, start it from there in smaller
 ## Rules you can count on
 
 - **Cancelled means cancelled.** `fn` does not run any more, also when the client goes on with its own timer.
-- **An error stops nobody**, not even its own repetition. Each distinct error text goes once to the game's error handler.
+- **An error stops nobody**, not even its own repetition. Each distinct error text goes once to the game's error handler, and at most fifty of them.
 - **Nothing runs when nothing waits.** No hidden timer and no `OnUpdate`.
 - **Never inside the call**, except `AfterCombat` out of combat.
 - **No order is promised** between timers that end in the same frame.
+
+## What is promised
+
+From `v0.1.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
+
+| | |
+|---|---|
+| Functions | `New`, `After`, `Within`, `Every`, `AfterCombat`, `Cancel`, `Waiting`, `DebugLines`, with their arguments and what they return; `Cancel` and `Waiting` of a handle |
+| Options | `onError`, `cleanError`, `quietErrors`, `onMeasure`; `maxFailures` from `v0.2.0` |
+| Fields you may read | `timers.errorCount` and `timers.errors`, whose entries have `key`, `message` and, from `v0.2.0`, `kind` |
+| Fixed words | `"stopped"`, the `kind` of a repetition that stopped, from `v0.2.0` |
+| Not promised | every other field of the timers, of a handle and of the library, `Trap` included; the words of `DebugLines` and of the messages; how many errors are kept, and how long a text |
 
 ## If your addon already has timers
 

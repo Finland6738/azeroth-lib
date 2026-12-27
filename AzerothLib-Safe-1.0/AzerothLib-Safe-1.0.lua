@@ -41,30 +41,25 @@ lib.refusals = lib.refusals or 0        -- protected calls the client said it re
 ---------------------------------------------------------------------------------------------------------------------
 -- Secret values
 ---------------------------------------------------------------------------------------------------------------------
--- The comparison is made under pcall: an answer that is not a plain yes or no must not raise in the caller.
-local function says(check, value, wanted)
-	return check(value) == wanted
-end
+-- The comparison is made under pcall: an answer that is not a plain yes or no must not raise in the caller. type() is asked
+-- first, and not `value == nil`, which may raise on a secret.
+local function says(check, value, wanted) return check(value) == wanted end
 
+-- Written the same in every module (docs/STRUCTURE.md): a check that raises, or answers anything but yes or no, means secret.
 local function isSecret(value)
 	local kind = type(value)
-	if kind == "nil" then return false end   -- not `value == nil`, which raises on a secret
-	local check = issecretvalue
-	if check ~= nil then
-		local ok, yes = pcall(says, check, value, false)
+	if kind == "nil" then return false end
+	if issecretvalue ~= nil then
+		local ok, yes = pcall(says, issecretvalue, value, false)
 		if not (ok and yes) then return true end
 	end
-	check = canaccessvalue
-	if check ~= nil then
-		local ok, yes = pcall(says, check, value, true)
+	if canaccessvalue ~= nil then
+		local ok, yes = pcall(says, canaccessvalue, value, true)
 		if not (ok and yes) then return true end
 	end
-	if kind == "table" then
-		check = canaccesstable
-		if check ~= nil then
-			local ok, yes = pcall(says, check, value, true)
-			if not (ok and yes) then return true end
-		end
+	if kind == "table" and canaccesstable ~= nil then
+		local ok, yes = pcall(says, canaccesstable, value, true)
+		if not (ok and yes) then return true end
 	end
 	return false
 end

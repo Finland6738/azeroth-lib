@@ -12,7 +12,7 @@
 --                               "name only": a surname may still come
 --   Client.GuildKey()           "Realm/Guild", or "/Guild" on a client without realms
 --       each of them, when there is no answer: nil, then "none" (the client has none) or "wait" (it has not said yet)
---   Client.Find(saved, key, ...)   the first of the older keys (...) that has data in `saved`, else `key`
+--   Client.SavedKey(saved, key, ...)   the first of the older keys (...) that has data in `saved`, else `key`
 --   Client.IsPlayer(sender)     true, false, or nil when it cannot be sure
 --   Client.Restricted(kind)     true, false, or nil when the client cannot say. kind: "combat", "chat", or "addon." and a
 --                               name of Enum.AddOnRestrictionType, such as "addon.Encounter"
@@ -35,13 +35,13 @@ local match, gsub, sub, tremove = string.match, string.gsub, string.sub, table.r
 
 local SETTLE = 1            -- seconds an event is believed, and between two looks while something is restricted
 local WAIT = 5              -- seconds between two looks while a key is not known yet
-local MAX_REPORTED = 50     -- distinct texts of errors sent to the game's handler
+local MAX_REPORTED = 50     -- distinct texts of errors of one listener sent to the game's handler
 
 -- What a newer MINOR finds and goes on with
-lib.listeners = lib.listeners or {}     -- { fn, told = what -> the last answer it knows, gone }, in order
+lib.listeners = lib.listeners or {}     -- in order: { fn, told = what -> the last answer it knows, gone }
+lib.sent = lib.sent or setmetatable({}, { __mode = "k" })      -- function -> { count, texts = its errors already sent }: a listener
+                                        -- that goes and comes back does not begin again
 lib.words = lib.words or {}             -- "combat" or the value of a restriction type -> { what its event said, when }
-lib.reported = lib.reported or {}       -- texts of errors already sent
-lib.reportedCount = lib.reportedCount or 0
 lib.pass = lib.pass or 0                -- counts the looks: one inside another ends the outer one
 lib.turn = lib.turn or 0                -- counts the timers asked for: only the last one counts
 -- lib.inWorld: PLAYER_ENTERING_WORLD came; lib.spelling: the last realm GetNormalizedRealmName gave; lib.frame
@@ -53,7 +53,7 @@ lib.turn = lib.turn or 0                -- counts the timers asked for: only the
 ---------------------------------------------------------------------------------------------------------------------
 local function says(check, value, wanted) return check(value) == wanted end
 
--- As in AzerothLib-Safe-1.0: a check that raises, or answers anything but yes or no, means secret.
+-- Written the same in every module (docs/STRUCTURE.md): a check that raises, or answers anything but yes or no, means secret.
 local function isSecret(value)
 	local kind = type(value)
 	if kind == "nil" then return false end
@@ -234,7 +234,7 @@ local function hasData(saved, key)
 	return data ~= nil
 end
 
-function lib.Find(saved, key, ...)
+function lib.SavedKey(saved, key, ...)
 	if type(key) ~= "string" or isSecret(key) then return nil end
 	if type(saved) ~= "table" or isSecret(saved) then return key end
 	for i = 1, select("#", ...) do
@@ -363,18 +363,24 @@ local function look()
 	return now
 end
 
--- The message handler of the listeners: each distinct text goes once to the game's handler.
-local function trap(err)
+local function raise(err) geterrorhandler()(err) end
+
+-- An error of a listener: each distinct text goes once to the game's handler. Counted for each listener, or an addon whose text
+-- changes each time would hide the errors of the others.
+function lib._Trap(listener, err)
 	local readable = type(err) == "string" and not isSecret(err) and err or "?"
-	if lib.reported[readable] or lib.reportedCount >= MAX_REPORTED or type(geterrorhandler) ~= "function" then return end
-	lib.reported[readable], lib.reportedCount = true, lib.reportedCount + 1
-	pcall(function() geterrorhandler()(err) end)
+	local sent = lib.sent[listener.fn] or { count = 0, texts = {} }
+	lib.sent[listener.fn] = sent
+	if sent.texts[readable] or sent.count >= MAX_REPORTED or type(geterrorhandler) ~= "function" then return end
+	sent.texts[readable], sent.count = true, sent.count + 1
+	pcall(raise, err)
 end
 
 local telling = {}      -- the functions that are running because they are told something
 
 local function tell(listener, what, answer)
 	local outer = telling[listener.fn]
+	local function trap(err) lib._Trap(listener, err) end
 	telling[listener.fn] = true
 	if answer == "none" or answer == "wait" then
 		xpcall(listener.fn, trap, what, nil, answer)

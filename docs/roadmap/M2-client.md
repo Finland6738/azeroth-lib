@@ -52,7 +52,7 @@ not in another.
   - [x] An ADR lists each fact about the client with its source, and says what happens when the client does not answer
     ([ADR 0007](../adr/0007-who-the-player-is-and-what-is-restricted.md): the table of facts, and points 1, 4 and 7).
   - [x] Tests run on a mock client with and without a realm, with and without a surname (`Tests/test_client.lua`).
-  - [x] An addon can go on using the keys it has already saved (`Find`, point 6 of the ADR; a test with the keys the addons save today;
+  - [x] An addon can go on using the keys it has already saved (`Find`, `SavedKey` since M6.1, point 6 of the ADR; a test with the keys the addons save today;
     [the manual](../wiki/Client.md#if-your-addon-already-has-keys)).
 
 ### M2.4 — Report: specification and module

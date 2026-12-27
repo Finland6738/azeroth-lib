@@ -114,6 +114,16 @@ local Safe = LibStub("AzerothLib-Safe-1.0")
 local function itemCount(id) return (Safe.Get("C_Item.GetItemCount", id)) end
 ```
 
+## What is promised
+
+From `v0.2.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
+
+| | |
+|---|---|
+| Functions | `Find`, `Call`, `Get`, `IsSecret`, `Value`, `Field`, `Copy`, with their arguments and what they return |
+| Fixed words | the states `"ok"`, `"secret"`, `"missing"`, `"error"`, `"blocked"`; the reasons of `Copy` `"secret"`, `"error"`, `"limit"` |
+| Not promised | every field of the library; the text after `"error"`; how many levels and entries `Copy` reads when you do not say |
+
 ## If your addon already has a wrapper
 
 - **The states are five plain texts.** There is no `restricted`, and the text of an error is not searched for words: a call that the

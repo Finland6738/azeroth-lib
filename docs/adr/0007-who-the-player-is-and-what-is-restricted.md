@@ -1,7 +1,8 @@
 # 0007. Who the player is and what is restricted
 
 - Status: Accepted (built in step M2.3; checked on WoW Forever with one client on 2026-12-27, step M2.5); points 1, 4, 8, 9, 10 and 12 amended by [ADR 0009](0009-what-the-addons-need-before-the-names-are-kept.md)
-  (2026-12-27: `Identity`, `"name only"`, the present state from `Listen`, the spelling of a realm that is late, no timer without a listener)
+  (2026-12-27: `Identity`, `"name only"`, the present state from `Listen`, the spelling of a realm that is late, no timer without a listener).
+  Names amended by the [review M6.1](../STRUCTURE.md#side-by-side) (2026-12-27): `Client.Find` is `Client.SavedKey`; at most fifty distinct errors **of each listener** go to the game's handler, not of all together
 - Date: 2026-12-26
 
 ## Context

@@ -26,7 +26,7 @@ These are your own events, not the events of the game: for those use a frame, or
 | `bus:Count(event)` | | how many listeners the event has |
 | `bus:DebugLines()` | | lines of text: the events, their listeners, the last errors |
 
-The name of an event is any text. `bus.errorCount` counts the errors and `bus.errors` keeps the last ten, each with `event` and `message`; an [unknown name](#mistyped-names) also has `kind = "unknown"`.
+The name of an event is any text. `bus.errorCount` counts the errors and `bus.errors` keeps the last ten, the newest last, each with `event` and `message` (cut at 160 bytes, also in the middle of a name: for a [[Report|Report]] use `onError` or `DebugLines`); an [unknown name](#mistyped-names) also has `kind = "unknown"`.
 
 ## Options
 
@@ -142,7 +142,7 @@ later is known from then on.
 
 ## Rules you can count on
 
-- **An error stops nobody.** The other listeners still run. Each distinct error text goes once to the game's error handler, so a
+- **An error stops nobody.** The other listeners still run. Each distinct error text goes once to the game's error handler, and at most fifty of them, so a
   listener that fails a hundred times does not open a hundred windows. With `quietErrors` nothing goes there.
 - **Removed means removed.** A listener taken away while an event is being delivered does not run any more, not even in that
   delivery. One added meanwhile starts at the next `Emit`.
@@ -161,6 +161,18 @@ function xpcall(fn, handler, ...)
     return plain(function() return fn(unpack(args, 1, n)) end, handler)
 end
 ```
+
+## What is promised
+
+From `v0.1.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
+
+| | |
+|---|---|
+| Functions | `New`, `On`, `Off`, `OffOwner`, `Emit`, `EmitPaced`, `Emitting`, `Count`, `DebugLines`, with their arguments and what they return |
+| Options | `passEvent`, `accept`, `onError`, `cleanError`, `quietErrors`, `onMeasure`, `events` |
+| Fields you may read | `bus.errorCount` and `bus.errors`, whose entries have `event`, `message` and, from `v0.2.0`, `kind` |
+| Fixed words | `"unknown"`, the `kind` of a mistyped name, from `v0.2.0` |
+| Not promised | every other field of a bus and of the library, `Trap` included; the words of `DebugLines` and of the messages; how many errors are kept, and how long a text |
 
 ## If your addon already has a bus
 

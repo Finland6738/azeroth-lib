@@ -324,20 +324,20 @@ it("a function that is missing, raises or gives a secret or odd value is no answ
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
--- Find
+-- SavedKey
 ---------------------------------------------------------------------------------------------------------------------
-it("Find: the first of the older keys that has data, else the new one", function()
+it("SavedKey: the first of the older keys that has data, else the new one", function()
 	local C = newClient()
 	local saved = { old = { 1 }, older = { 2 }, empty = {}, new = { 3 }, flag = false, text = "x" }
-	eq(C.Find(saved, "new", "old", "older"), "old")
-	eq(C.Find(saved, "new", "older", "old"), "older")
-	eq(C.Find(saved, "new", nil, "empty", nil, "old"), "old", "nil among them, and an empty table is no data")
-	eq(C.Find(saved, "new", "empty", "nobody"), "new")
-	eq(C.Find(saved, "nobody", "empty"), "nobody")
-	eq(C.Find(saved, "new", "flag"), "flag")
-	eq(C.Find(saved, "new"), "new")
-	eq(C.Find(nil, "new", "old"), "new")
-	eq(C.Find(saved, nil, "old"), nil, "not ready is not ready")
+	eq(C.SavedKey(saved, "new", "old", "older"), "old")
+	eq(C.SavedKey(saved, "new", "older", "old"), "older")
+	eq(C.SavedKey(saved, "new", nil, "empty", nil, "old"), "old", "nil among them, and an empty table is no data")
+	eq(C.SavedKey(saved, "new", "empty", "nobody"), "new")
+	eq(C.SavedKey(saved, "nobody", "empty"), "nobody")
+	eq(C.SavedKey(saved, "new", "flag"), "flag")
+	eq(C.SavedKey(saved, "new"), "new")
+	eq(C.SavedKey(nil, "new", "old"), "new")
+	eq(C.SavedKey(saved, nil, "old"), nil, "not ready is not ready")
 	eq(next(saved.empty), nil)
 end)
 
@@ -428,12 +428,12 @@ it("Realm: the spelling is remembered from the login, also when nobody asked bef
 	eq(all(newClient(true).Realm()), "St.KarTol, St. Kar'Tol")
 end)
 
-it("Find: the keys the addons have today, found and left as they are", function()
+it("SavedKey: the keys the addons have today, found and left as they are", function()
 	local function use(g, saved)
 		LibStub.libs, LibStub.minors = {}, {}
 		local C = newClient()
 		local guild, realm, written = C.Guild()
-		return C.Find(saved, (C.GuildKey()), written and written .. "/" .. guild, (realm or "Forever") .. "/" .. guild)
+		return C.SavedKey(saved, (C.GuildKey()), written and written .. "/" .. guild, (realm or "Forever") .. "/" .. guild)
 	end
 	local g = realmGame()
 	g.guildRealm = "Kar'TolPeak"
@@ -444,7 +444,7 @@ it("Find: the keys the addons have today, found and left as they are", function(
 	eq(use(g, { ["Forever/The Lamps"] = { 1 } }), "Forever/The Lamps")
 	eq(use(g, {}), "/The Lamps")
 	local C = LibStub("AzerothLib-Client-1.0")
-	eq(C.Find({ ["Anna-Bell-Forever"] = { 1 } }, C.PlayerKey(), C.Name() .. "-" .. C.Surname() .. "-Forever"), "Anna-Bell-Forever")
+	eq(C.SavedKey({ ["Anna-Bell-Forever"] = { 1 } }, C.PlayerKey(), C.Name() .. "-" .. C.Surname() .. "-Forever"), "Anna-Bell-Forever")
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -854,9 +854,9 @@ it("no function raises, whatever it and the client are given, and no secret come
 		local function listener() end
 		safe("Listen now " .. i, C.Listen, listener, v)
 		C.Unlisten(listener)
-		safe("Find " .. i, C.Find, v, "a", "b")
-		safe("Find " .. i, C.Find, { a = v }, v, v, "a")
-		safe("Find " .. i, C.Find, { a = v }, "b", v, nil, "a")
+		safe("SavedKey " .. i, C.SavedKey, v, "a", "b")
+		safe("SavedKey " .. i, C.SavedKey, { a = v }, v, v, "a")
+		safe("SavedKey " .. i, C.SavedKey, { a = v }, "b", v, nil, "a")
 		for _, event in ipairs({ "ADDON_RESTRICTION_STATE_CHANGED", "PLAYER_ENTERING_WORLD", "PLAYER_GUILD_UPDATE" }) do
 			safe(event .. " " .. i, Client.fire, event, v, v)
 			safe(event .. " " .. i, Client.fire, event, 0, v)

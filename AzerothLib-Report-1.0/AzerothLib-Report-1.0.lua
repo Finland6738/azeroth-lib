@@ -6,18 +6,18 @@
 --   report:Error(err [, stack])   -> how many times this error came
 --   report:Log(text)                 one line of the log
 --   report:Add(title, fn)         -> true; fn() gives the lines of a section, when the report is made
---   report:Errors()               -> different errors kept, errors in all
---   report:List()                 -> the errors kept, the latest first, as { text, count, first, last, stack }, cleaned
+--   report:Count()                -> how many different errors are kept, how many came in all
+--   report:Errors()               -> the errors kept, the latest first, as { message, count, first, last, stack }, cleaned
 --   report:Clean(text)            -> the text without paths and names
 --   report:Text()                 -> the report
 --
 --   opts (all optional):
---     version   the version of the addon, a text
---     names     a list of names to hide, or a function that gives one, asked each time a text is cleaned
---     keep      words that are no name where a key has its realm: { "Forever" } for keys such as "Anna-Forever"
---     errors    different errors kept (10; 1 to 100)
---     lines     lines of the log kept (100; 0 to 1000)
---     limit     characters of the whole report (30000; 1000 to 200000)
+--     version     the version of the addon, a text
+--     names       a list of names to hide, or a function that gives one, asked each time a text is cleaned
+--     keep        words that are no name where a key has its realm: { "Forever" } for keys such as "Anna-Forever"
+--     maxErrors   different errors kept (10; 1 to 100)
+--     maxLines    lines of the log kept (100; 0 to 1000)
+--     maxBytes    bytes of the whole report (30000; 1000 to 200000)
 --
 -- Rules (docs/adr/0008, 0009):
 --   * no function raises, whatever it is given; a secret value is never read, compared or kept;
@@ -44,7 +44,7 @@ local SHOWN_MESSAGE = 1000   -- bytes of one error in the report
 local SHOWN_STACK = 1500     -- bytes of its stack
 local MAX_TITLE = 100
 local MAX_NAME = 500         -- a longer entry of the list of names is not a name
-local MAX_NAMES = 5000
+local MAX_NAMES = 20000      -- a longer list withholds the report: the names past it would be shown
 local MAX_ENTRIES = 10000    -- lines read from one section
 local LOOK = 300             -- how far a path is looked at before and after a slash, where it needs a look
 
@@ -57,7 +57,7 @@ local Report = lib.prototype
 ---------------------------------------------------------------------------------------------------------------------
 local function says(check, value, wanted) return check(value) == wanted end
 
--- As in AzerothLib-Safe-1.0: a check that raises, or answers anything but yes or no, means secret.
+-- Written the same in every module (docs/STRUCTURE.md): a check that raises, or answers anything but yes or no, means secret.
 local function isSecret(value)
 	local kind = type(value)
 	if kind == "nil" then return false end
@@ -404,7 +404,7 @@ local function keptWords(option_)
 	return next(words) and words or nil
 end
 
--- The forms of the names of `source`, filed by how they start.
+-- The forms of the names of `source`, filed by how they start; nil when they are too many.
 --   * a name is cut at "-" and "/", as in "Name-Realm" and "Realm/Guild"; each part is found in any capitals, also
 --     without its spaces and apostrophes, or with "-" for a space;
 --   * the words of a name with spaces are found on their own, as written and only when they start with a capital:
@@ -452,9 +452,9 @@ local function buildNames(source, keep)
 		local name = value
 		if type(key) == "string" and not isSecret(key) and not isSecret(value) and value == true then name = key end
 		if not isSecret(name) and type(name) == "string" and #name <= MAX_NAME then
-			learn(name)
 			seen = seen + 1
-			if seen >= MAX_NAMES then break end
+			if seen > MAX_NAMES then return nil end
+			learn(name)
 		end
 	end
 
@@ -647,8 +647,8 @@ local function askNames(report)
 		return nil, "it is no list and no function"
 	end
 	local ok, names = pcall(buildNames, source, report.keep)
-	if ok then return names end
-	return nil, "the list cannot be read"
+	if ok and names then return names end
+	return nil, ok and ("it has more than %d names"):format(MAX_NAMES) or "the list cannot be read"
 end
 
 local function clean(text, names)
@@ -667,9 +667,9 @@ function lib:New(name, opts)
 		version = not isSecret(version) and version ~= nil and textOf(version, MAX_TITLE) or nil,
 		names = names,
 		keep = keptWords(option(opts, "keep")),
-		maxErrors = count(option(opts, "errors"), 10, 1, 100),
-		maxLines = count(option(opts, "lines"), 100, 0, 1000),
-		limit = count(option(opts, "limit"), 30000, 1000, 200000),
+		maxErrors = count(option(opts, "maxErrors"), 10, 1, 100),
+		maxLines = count(option(opts, "maxLines"), 100, 0, 1000),
+		limit = count(option(opts, "maxBytes"), 30000, 1000, 200000),
 		born = now(),
 		list = {},                  -- the errors kept: { key, text, cut, stack, stackCut, count, first, last, seq }
 		byKey = {},                 -- text -> its entry; false -> the entry of the secret ones
@@ -677,6 +677,7 @@ function lib:New(name, opts)
 		lines = {}, times = {}, cuts = {},      -- the log, a ring: `head` is the newest
 		head = 0, written = 0,
 		sections = {},              -- { title, fn }, in the order they were added
+		building = false,           -- true while its text is made
 	}, lib.meta)
 end
 
@@ -736,7 +737,7 @@ function Report:Add(title, fn)
 	return true
 end
 
-function Report:Errors()
+function Report:Count()
 	if not isReport(self) then return 0, 0 end
 	return #self.list, self.total
 end
@@ -841,13 +842,13 @@ local function cleanedErrors(errors, names)
 	return cleaned
 end
 
-function Report:List()
+function Report:Errors()
 	if not isReport(self) then return {} end
 	local errors, names, list = latestFirst(self), askNames(self), {}
 	local ok, cleaned = pcall(cleanedErrors, errors, names)
 	if not (ok and names) then cleaned = nil end
 	for i, e in next, errors do
-		list[i] = { text = cleaned and cleaned[2 * i - 1] or "<withheld>", count = e.count, first = e.first, last = e.last,
+		list[i] = { message = cleaned and cleaned[2 * i - 1] or "<withheld>", count = e.count, first = e.first, last = e.last,
 			stack = e.stack and (cleaned and cleaned[2 * i] or "<withheld>") or nil }
 	end
 	return list
@@ -931,7 +932,7 @@ local function build(report)
 
 	local text = number(concat(out, "\n"))
 	if #text > limit then
-		local note = ("... report cut at %d characters"):format(limit)
+		local note = ("... report cut at %d bytes"):format(limit)
 		text = head(text, limit - #note)
 		text = (match(text, "^.*\n") or "") .. note
 	end
