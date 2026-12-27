@@ -6,7 +6,8 @@
 failed migration leaves the old data as it was.
 
 *State (2026-12-27): the module is built (M3.2), with its offline tests. [ADR 0010](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md)
-says why it is a module, and what it does: three functions. Nothing of it was checked in the game. The manual and the test addon (M3.3) are next.*
+says why it is a module, and what it does: three functions. Nothing of it was checked in the game. The manual and the test addon (M3.3) are next.
+The check in the game (M3.4) is part of the one at the end, [M6.3](M6-stable.md).*
 
 **Why:** AceDB-3.0 gives profiles and defaults, and stays the right choice for them. It has no schema number and no
 migrations: addons add them by hand, and an older version started by mistake can damage newer data. All six addons compared have
@@ -60,7 +61,7 @@ The model and the effort of each step are a proposal for who starts it.
 
 ### M3.4 — The check in the game
 - Branch: `step/m3-4-check`
-- Depends on: M3.3, and the owner in the game
+- Depends on: M3.3, and the session of [M6.3](M6-stable.md)
 - Suggested: Sonnet, medium effort. The work is to copy results in the right places; a check that fails goes back to Opus, high.
 - Files: `docs/checklists/M3.md`, the table of facts of ADR 0010, `docs/wiki/Store.md`, `ROADMAP.md`.
 - Done when:
@@ -71,7 +72,7 @@ The model and the effort of each step are a proposal for who starts it.
 
 The addons move to it later, one at a time, because the data of the players is at stake ([adoption](adoption.md)).
 
-### M3.R — Release `v0.3.0`
-- Depends on: M3.4 and `v0.2.0`
+### M3.R — Release
+- With the other milestones, after the check of [M6.3](M6-stable.md).
 - Suggested: Sonnet, low effort: the same steps as the releases before.
 - From this release the names of *Store* and the form of its list `setAside` are kept.

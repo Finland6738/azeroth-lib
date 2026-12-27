@@ -33,7 +33,7 @@ and does not replace it.
 | **[AzerothLib-Report-1.0](docs/wiki/Report.md)** | The last errors with their count, a short log and a report in plain text that can be posted in public: no paths, no account name, none of the names you give it. Its names are fixed only from `v0.2.0` | LibStub |
 | **[AzerothLib-Store-1.0](docs/wiki/Store.md)** | Saved variables with a schema number: old data is brought to today's shape whole or not at all, and data of a newer version of the addon is left as it was. Works next to AceDB-3.0. Not in a release and not checked in the game yet; its names are fixed only from `v0.3.0` | LibStub |
 
-Next on the [roadmap](ROADMAP.md): the manual of *Store* and its check in the game.
+Next on the [roadmap](ROADMAP.md): the manual of *Store*, then long work and messages; one check in the game of everything new closes the work.
 
 ## Quick start
 

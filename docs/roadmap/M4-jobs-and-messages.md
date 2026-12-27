@@ -33,6 +33,8 @@ why the module is not needed.
   can make an addon decode. The module gets its sending function from the addon: it works with *Comm* and without it.
 - To decide: a function that *Comm* calls at each answered piece, `(refused)`. A queue learns of a refusal only when the whole
   message is answered; the first addon does without it, and an optional argument can be added later without breaking anybody.
+- To settle here too: the known limit of *Comm*. Long or many messages waiting on one prefix can hold another back for more than 120 seconds, and it
+  ends as `"stalled"`; what is left of it may still leave later ([Comm](../wiki/Comm.md)). Say whether *Comm* is corrected or *Outbox* avoids it.
 - Done when:
   - [ ] An ADR says what belongs to *Comm*, to *Outbox* and to the addon.
 
@@ -58,10 +60,12 @@ why the module is not needed.
   - [ ] Tests take a byte or a piece out of a message at every position, and no damaged text is accepted.
   - [ ] The texts of the addons' released versions can still be read.
 
-### M4.7 — Manual and check in the game
+### M4.7 — Manual and checks for the game
 - Branch: `step/m4-7-manual`
 - Depends on: M4.2, M4.4 and M4.6
 - Done when:
-  - [ ] The longest frame with and without *Jobs* is measured in the game and written in the manual.
+  - [ ] The test addon measures the longest frame with and without *Jobs*, and has the checks of the other modules. They run in the session of
+    [M6.3](M6-stable.md).
 
-### M4.R — Release `v0.4.0`
+### M4.R — Release
+With the other milestones, after the check of [M6.3](M6-stable.md).

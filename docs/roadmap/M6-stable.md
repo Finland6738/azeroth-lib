@@ -22,20 +22,22 @@ least one released addon.
 
 ### M6.3 — The gate: is the library ready for the addons?
 - Branch: `step/m6-3-gate`
-- Depends on: M2.R to M5, M6.1, M6.2
+- Depends on: the steps of M2 to M5 but `R`, M6.1, M6.2
 - Scope: the owner's condition for touching the addons: the library is complete, and it works. Everything that can be proved with one
-  client and one character is proved; the rest is a list the owner reads before saying yes.
+  client and one character is proved; the rest is a list the owner reads.
+- **The only session in the game** since `v0.1.0`: one checklist, `docs/checklists/M6.md`, takes the lines of all the modules, in the order that
+  asks for the fewest `/reload` and the least time. What fails is corrected, and only that is run again.
 - Done when:
-  - [ ] Every module planned is released, or a written decision says it is not needed.
+  - [ ] Every module planned is built, or a written decision says it is not needed.
   - [ ] All the tests pass, with each older released copy of a module loaded before the new one.
   - [ ] Every check of the test addon passed in the game on WoW Forever with the version to be used, all modules in one session.
   - [ ] The example addon (M6.2) stayed on during normal play, a dungeon included if one happens, with no error in its report.
   - [ ] No known defect of a module is open, or it is written with what it can cause.
   - [ ] What is **not** proved is listed in plain words: another player receiving messages, group and raid, clients with realms, retail and
     Classic, unless they were checked by then.
-  - [ ] The owner said yes.
+  - [ ] The version is released, with the owner's yes to the tag.
 
-Then the addons begin ([adoption](adoption.md)).
+**If every check passes, the addons begin** ([adoption](adoption.md)): that is the owner's decision of 2026-12-27.
 
 ### M6.4 — Distribution
 - Branch: `step/m6-4-distribution`

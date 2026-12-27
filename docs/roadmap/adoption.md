@@ -6,8 +6,8 @@ Which addon takes what, and in which order. Any other developer can ignore this 
 ## When
 
 **After the library, not during it** (the owner's decision, 2026-12-27). The released addons work and people use them, so no addon moves to
-the library before the gate [M6.3](M6-stable.md) is passed: every module built, checked in the game and without known defects, and the
-owner's yes. Until then the addons are only read, to learn what they need.
+the library before the gate [M6.3](M6-stable.md) is passed: every module built, all of them checked in the game in one session, no
+known defect. If every check passes, the work here begins. Until then the addons are only read, to learn what they need.
 
 One addon was moved before this decision: Finland Dragon Credit Points has *Bus*, *Comm* and *Timers* on its main branch (M1.6), in no
 public release. It stays as it is and goes no further until its turn.

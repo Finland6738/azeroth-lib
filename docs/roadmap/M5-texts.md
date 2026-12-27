@@ -23,8 +23,9 @@ by the player, texts with accents, hashes.
 - Done when:
   - [ ] Tests with texts in Latin, Cyrillic, Chinese and Korean; hashes compared with published examples.
 
-### M5.3 — Manual and check in the game
+### M5.3 — Manual and checks for the game
 - Branch: `step/m5-3-manual`
 - Depends on: M5.2
 
-### M5.R — Release `v0.5.0`, only if a module was built
+### M5.R — Release
+Only if a module was built; with the other milestones, after the check of [M6.3](M6-stable.md).

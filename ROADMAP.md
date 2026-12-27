@@ -14,13 +14,14 @@ This page is the short version and the rules every step follows. **The developme
   client receiving the messages, group and raid, instances, encounters, PvP, chat lockdown, clients with realms, retail and Classic.
 - **Built after it** (M2.6): what the released addons and Prestige will need of *Safe*, *Client* and *Report*, with a correction to `Client.Realm`,
   and one addition each to *Bus* and *Timers* ([ADR 0009](docs/adr/0009-what-the-addons-need-before-the-names-are-kept.md)).
-- **Next:** [two lines in the game](docs/checklists/M2.md#before-v020-what-m26-changed) for what M2.6 changed, then `v0.2.0`.
-- **Built for `v0.3.0`** (M3.2): the module *Store*, three functions for saved data with a schema number
-  ([ADR 0010](docs/adr/0010-saved-data-that-survives-the-versions-of-its-addon.md)). It is not in `v0.2.0` and was not checked in the game. M3.3, the
-  manual and the test addon, is next.
+- **Built** (M3.2): the module *Store*, three functions for saved data with a schema number
+  ([ADR 0010](docs/adr/0010-saved-data-that-survives-the-versions-of-its-addon.md)). It was not checked in the game.
+- **Next:** the manual of *Store* and its part of the test addon (M3.3), then M4.
+- **One check in the game, at the end** (the owner's decision, 2026-12-27): what is built after `v0.1.0` is checked in one session, when the
+  whole library is written ([M6.3](docs/roadmap/M6-stable.md)). There is no release before it.
 - **The library first, the addons after** (the owner's decision, 2026-12-27): no other addon moves to the library before the library is
   complete and proved in the game. What that means, and the order after it, is in [adoption](docs/roadmap/adoption.md).
-- **Proposed:** the rest of M2 and M3, M4 and M5, the other modules, and M6, `v1.0.0`; K1 to K3, the kit of the owner's addons. Their
+- **Proposed:** M4 and M5, the other modules, and M6, `v1.0.0`; K1 to K3, the kit of the owner's addons. Their
   order and content may change until they start.
 
 ## Milestones
@@ -37,7 +38,8 @@ This page is the short version and the rules every step follows. **The developme
 
 The kit and the work in the owner's addons are in [docs/roadmap/](docs/roadmap/README.md#the-kit-and-the-owners-addons).
 
-**Versions:** the milestone N is released as `v0.N.0`; fixes raise only the last number. The tag of the repository and
+**Versions:** the milestone N is `v0.N.0`; fixes raise only the last number. The milestones checked together at the end come out as one release,
+with the number of the last one: what is promised "from `v0.2.0`" or "from `v0.3.0`" is promised from it. The tag of the repository and
 the `MINOR` of a module are separate numbers ([Versions](docs/wiki/Versions-and-Compatibility.md)).
 
 ## Rules for every step
