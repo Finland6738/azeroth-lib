@@ -183,6 +183,15 @@ two long messages of one prefix to two destinations, such as the guild and the g
 and the other waits for all of it, also when it is the `"ALERT"` one. If it waits more than 120 seconds after its first pieces
 left, its `done` gets `"stalled"` and the receiver forgets what it had. In the test that took about 30 KB ahead of it.
 
+- **Many smaller messages in a row do the same**, and a message of one piece waits too. The first addon on Comm measured it with
+  made-up traffic and the same kind of fake client: behind about 30 KB in messages of a few KB, a long message and a short one
+  waited about 95 seconds, and both arrived; behind about 60 KB, whispers too and counted by the limit, the long one ended as
+  `"stalled"`.
+- **After `"stalled"` the destination is free, but pieces of the old message may still be waiting in ChatThrottleLib.** A new long
+  message of another priority could then mix with them. This comes from reading the code: nobody has seen it.
+
+So spread out what can wait, such as a history or a full copy of your data, instead of handing it all over at once.
+
 ## Comm or AceComm-3.0
 
 Both use the same wire format: an addon with Comm and one with AceComm-3.0 understand each other.

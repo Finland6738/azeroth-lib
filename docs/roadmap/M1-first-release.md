@@ -7,9 +7,8 @@ the real client, and other developers can embed a fixed version.
 client that sent them to its guild; an addon embeds the library from a tag; `v0.1.0` is out. That **another** client receives
 them stays unproved until a second player helps: it does not hold the release back.
 
-*State (2026-12-27): M1.1 to M1.7 are done. The check in the game ran on WoW Forever with one client, and every check of a
-module passed. The release `v0.1.0` (M1.R) is prepared: it is ticked once it is on GitHub, after which the first addon moves from
-the tag `v0.1.0-beta.1` to `v0.1.0`. That another client receives the messages is still not proved.*
+*State (2026-12-27): done. The check in the game ran on WoW Forever with one client, and every check of a module passed. `v0.1.0`
+is on GitHub, and the first addon embeds it. That another client receives the messages is still not proved.*
 
 **Why three modules:** after the first release names and functions are kept, so what *Bus* and *Comm* miss goes in now. *Timers*
 joins them because every addon needs it and the client's own handle is not safe to rely on
@@ -68,6 +67,9 @@ joins them because every addon needs it and the client's own handle is not safe 
     addon ([pull request 238](https://github.com/Finland6738/finland-dragon-credit-points/pull/238)): 1801 tests, and the two
     versions understand each other with the real transport of 1.0.5. Not in a release of the addon yet, and not seen in the game.
     What it found in the library went into *Comm* and *Timers* (`MINOR` 2) and into the manual.
+  - [x] It embeds `v0.1.0` instead of the beta: commit `f0f5e93`
+    ([pull request 239](https://github.com/Finland6738/finland-dragon-credit-points/pull/239)), 1802 tests. Not in a release of
+    the addon yet, and not seen in the game.
 
 ### M1.7 — The check in the game, with one client
 - Branch: `step/m1-7-ingame-check`, then `step/m1-7-one-client`
@@ -92,7 +94,10 @@ joins them because every addon needs it and the client's own handle is not safe 
 - Depends on: M1.1 to M1.7
 - Scope: changelog, the status notes of README and manual, the tag.
 - Done when:
-  - [ ] The release is on GitHub and the install instructions work as written.
+  - [x] The release is on GitHub and the install instructions work as written.
+    [`v0.1.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.1.0), tag on commit `bfcb66c`: its zip holds the 13
+    files of the tag, unchanged. The BigWigs packager, in a trial build of the first addon, embedded the same 13
+    files from the tag in `.pkgmeta`.
 
 After this release the names and functions of *Bus*, *Comm* and *Timers* are kept. The other milestones do not wait for M1.7:
 their work goes on, and only the releases do.
