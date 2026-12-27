@@ -19,7 +19,9 @@ This page is the short version and the rules every step follows. **The developme
   its checks for the game are written (M3.3): one command goes on by itself over each `/reload`, and later modules add their part to it.
 - **Built** (M4.1 and M4.2): the module *Jobs*, long work in slices with one limit for all the addons
   ([ADR 0011](docs/adr/0011-long-work-in-slices-with-one-limit-for-all-the-addons.md)). It was not checked in the game; its checks are in the same command.
-- **Next:** the rest of M4: *Outbox* and *Codec*.
+- **Decided** (M4.3 and M4.4): no module *Outbox*, a page of the manual instead; *Comm* gives ChatThrottleLib a few pieces at a time, so an urgent message no longer
+  waits for minutes ([ADR 0012](docs/adr/0012-no-outbox-and-few-pieces-at-a-time.md)). It was not checked in the game; its checks are in the same command.
+- **Next:** the rest of M4: *Codec*.
 - **One check in the game, at the end** (the owner's decision, 2026-12-27): what is built after `v0.1.0` is checked in one session, when the
   whole library is written ([M6.3](docs/roadmap/M6-stable.md)). There is no release before it.
 - **The library first, the addons after** (the owner's decision, 2026-12-27): no other addon moves to the library before the library is
@@ -35,7 +37,7 @@ This page is the short version and the rules every step follows. **The developme
 | **[M1 – First release](docs/roadmap/M1-first-release.md)** | `step/m1-…` | What *Bus* and *Comm* miss, *Timers*, a test addon, the package, the first addon that embeds the library, the check in the game with one client | two long messages of different priorities arrive whole in the game | `v0.1.0` |
 | **[M2 – The client](docs/roadmap/M2-client.md)** | `step/m2-…` | *Safe*: calls that may be missing, raise or return secret values; *Client*: who the player is and what is restricted; *Report*: errors without personal data | an addon reads the client without an error on every client checked | `v0.2.0` |
 | **[M3 – Store](docs/roadmap/M3-store.md)** | `step/m3-…` | Saved variables with a schema number, migrations and defaults | data of a newer version is never damaged by an older one | `v0.3.0` |
-| **[M4 – Long work and messages](docs/roadmap/M4-jobs-and-messages.md)** | `step/m4-…` | *Jobs*: work cut into slices; *Outbox*: messages that wait for the right moment; *Codec*, **feasibility first** | a job of one second never holds a frame longer than its limit; a damaged message is refused | `v0.4.0` |
+| **[M4 – Long work and messages](docs/roadmap/M4-jobs-and-messages.md)** | `step/m4-…` | *Jobs*: work cut into slices; messages that wait for the right moment (*Comm*, and a page of the manual); *Codec*, **feasibility first** | a job of one second never holds a frame longer than its limit; a damaged message is refused | `v0.4.0` |
 | **[M5 – Texts and languages](docs/roadmap/M5-texts.md)** | `step/m5-…` | **Feasibility first**: language chosen by the player, texts with accents, hashes | a module in use, or a documented *not needed* | `v0.5.0`, if needed |
 | **[M6 – Stable](docs/roadmap/M6-stable.md)** | `step/m6-…` | Review of every public function, a complete example addon, **then the owner's addons**, distribution | checked in the game on every client named as supported, and used by a released addon | `v1.0.0` |
 

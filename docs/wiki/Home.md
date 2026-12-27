@@ -19,6 +19,7 @@ another: take the one you want and leave the rest. It works next to Ace3 and doe
 | See a complete small addon that uses it | [Getting started](https://github.com/Finland6738/azeroth-lib/wiki/Getting-Started) |
 | Let the parts of my addon talk to each other | [Bus](https://github.com/Finland6738/azeroth-lib/wiki/Bus) |
 | Send long messages to other players' addons | [Comm](https://github.com/Finland6738/azeroth-lib/wiki/Comm) |
+| Hold messages until they may leave, and keep them over a logout | [A send queue](https://github.com/Finland6738/azeroth-lib/wiki/Send-Queue) |
 | Run something later, or when combat ends | [Timers](https://github.com/Finland6738/azeroth-lib/wiki/Timers) |
 | Ask the client something without an error, secret values included | [Safe](https://github.com/Finland6738/azeroth-lib/wiki/Safe) |
 | Know who the player is, with a key for my saved data, and what is restricted now | [Client](https://github.com/Finland6738/azeroth-lib/wiki/Client) |

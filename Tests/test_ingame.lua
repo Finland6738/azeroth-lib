@@ -523,7 +523,7 @@ local function modern(C, realm)
 	local send = C.C_ChatInfo.SendAddonMessage
 	C.C_ChatInfo.SendAddonMessage = function(prefix, text, dist, target)
 		local code = send(prefix, text, dist, target)
-		if dist ~= "WHISPER" then C.Client.inbox[#C.Client.inbox][4] = sender end
+		if dist ~= "WHISPER" and code == 0 then C.Client.inbox[#C.Client.inbox][4] = sender end
 		return code
 	end
 	-- a client that writes an absolute path and a name, to see that neither goes through
@@ -1450,7 +1450,7 @@ local function wholeSession(opts, first)
 	local pc = computer(opts)
 	pc.start("login")
 	command(pc.C, "session")
-	pc.C.Client.advance(8)
+	pc.C.Client.advance(16)
 	pc.hows = pc.follow(first)
 	pc.stop()
 	pc.report = pc.saved()
@@ -1478,7 +1478,7 @@ it("session: one command and what NEXT says, over the files, and every check of 
 	eq(failures(report), "")
 	eq(lines(report, "not run"), 1, report)
 	has(line(report, "written again after one that could not be read"), "every file could be read")
-	has(report, "== Module checks: 27 passed, 0 failed, 0 not run ==")
+	has(report, "== Module checks: 30 passed, 0 failed, 0 not run ==")
 	has(report, "checks over several starts: session")
 	for _, part in ipairs({ "ADDON_LOADED, account, after a /reload", "ADDON_LOADED, account, after a login",
 		"ADDON_LOADED, character, after a /reload", "ADDON_LOADED, character, after a login" }) do
@@ -1533,7 +1533,7 @@ it("session: an infinite number that spoils the file of the character is found, 
 	eq(pc.hows, "reload reload login reload reload reload reload reload")
 	local report = pc.report
 	eq(failures(report), "")
-	has(report, "== Module checks: 27 passed, 0 failed, 0 not run ==")
+	has(report, "== Module checks: 30 passed, 0 failed, 0 not run ==")
 	has(line(report, "a file with all of these together"), "no: the variable was not there, another one of the same file was not there either")
 	has(line(report, "an infinite number:"), "THE FILE COULD NOT BE READ")
 	has(line(report, "an infinite number below 0"), "THE FILE COULD NOT BE READ")
@@ -1568,7 +1568,7 @@ it("session: a client without secrets, ADDONS_UNLOADING, AceDB and a clock says 
 	has(line(report, "AceDB reads newer data"), "[not run]")
 	has(line(report, "with AceDB used it, after a /reload"), "[not run]")
 	has(line(report, "with AceDB used it, after a login"), "AceDB-3.0 does not open here")
-	has(report, "== Module checks: 17 passed, 0 failed, 10 not run ==")
+	has(report, "== Module checks: 20 passed, 0 failed, 10 not run ==")
 	noneOf(report)
 end)
 
@@ -1813,6 +1813,67 @@ it("jobs: a defect put in the module on purpose is caught by its check", functio
 		caught[#caught + 1] = failures(pc.report):find(defect[3], 1, true) and "caught" or defect[1] .. "\n" .. pc.report
 	end
 	for _, text in ipairs(caught) do eq(text, "caught") end
+end)
+
+-- The part of Comm alone: it needs no other start.
+local function commAlone(opts, seconds)
+	local pc = computer(opts)
+	pc.start("login")
+	command(pc.C, "comm")
+	pc.C.Client.advance(seconds or 40)
+	has(said(pc.C), "the checks are finished")
+	pc.C.report = pc.ns.session.report()
+	return pc, pc.C.report
+end
+
+it("comm: a short message passes a long one, on a client that limits the prefix, and no name is written", function()
+	for _, limited in ipairs({ false, true }) do
+		local pc, report = commAlone({ setup = function(E) E.Client.perPrefix = limited end })
+		eq(failures(report), "")
+		has(report, "== Module checks: 3 passed, 0 failed, 0 not run ==")
+		eq(lines(report, "not run"), 0)
+		has(line(report, "are sent"), "long 0 (Success), short 0 (Success)")
+		has(line(report, "a whisper to yourself while"), "came back after 0.")
+		eq(#pc.C.Client.sent, 28)
+		local last = tonumber(line(report, "when the long one came back"):match("([%d.]+) s"))
+		eq(last > 14, limited, "seconds: " .. last)
+		noneOf(report)
+		pc.kill()
+		onPurpose(pc, 0)
+	end
+end)
+
+it("comm: with no guild it sends nothing, and with no echo it ends and says so", function()
+	local pc, report = commAlone({ setup = function(E) E.IsInGuild = function() return false end end })
+	eq(#pc.C.Client.sent, 0)
+	eq(lines(report, "not run"), 6)
+	has(line(report, "are sent"), "you are in no guild")
+	pc, report = commAlone({ setup = function(E)
+		E.C_ChatInfo.SendAddonMessage = function() return 0 end
+	end })
+	has(line(report, "whole and once"), "[failed]")
+	has(line(report, "a whisper to yourself while"), "not sent")
+	noneOf(report)
+	pc, report = commAlone({ setup = function(E)
+		E.C_ChatInfo.SendAddonMessage = function() return 3 end
+	end }, 70)
+	has(line(report, "are sent"), "long none, short none")
+end)
+
+it("comm: with the Comm of v0.1.0 the short one can come after the long one, and the check says it", function()
+	local late = 0
+	for _, swap in ipairs({ false, true }) do
+		local _, report = commAlone({ setup = function(E) E.Client.perPrefix = true end, edit = function(path, source)
+			if path:find("AzerothLib-Comm-1.0.lua", 1, true) then return readFile("v0.1.0/AzerothLib-Comm-1.0/AzerothLib-Comm-1.0.lua") end
+			-- which of two priorities is served first depends on a table of ChatThrottleLib
+			if swap and path:find("M4Comm.lua", 1, true) then
+				return (source:gsub('"BULK", function', '"X", function'):gsub('"ALERT", function', '"BULK", function'):gsub('"X", function', '"ALERT", function'))
+			end
+			return source
+		end }, 70)
+		if line(report, "comes back before"):find("[failed]", 1, true) then late = late + 1 end
+	end
+	eq(late, 1)
 end)
 
 it("session: a later module adds its part from a file of its own, and a broken one stops nothing", function()

@@ -1,14 +1,15 @@
 # M4 — Long work and messages
 
-**Goal:** long work that does not freeze the game (*Jobs*), and messages that wait for the right moment to leave (*Outbox*) and are
-refused when they arrive damaged (*Codec*).
+**Goal:** long work that does not freeze the game (*Jobs*), and messages that wait for the right moment to leave (*Comm* and a page of
+the manual) and are refused when they arrive damaged (*Codec*).
 
 **Exit criterion:** a job of one second of work never holds a frame longer than its limit plus one unit of work; a queued message
-survives a lockdown and a logout; a message with a piece missing, doubled or changed is refused with a reason, or the manual says
+survives a lockdown and a logout, with the queue of the manual; a message with a piece missing, doubled or changed is refused with a reason, or the manual says
 why the module is not needed.
 
 *State (2026-12-27): M4.1 and M4.2 done together: the module Jobs is built, with its manual and its checks for the game, which are
-run at the end. Outbox and Codec: nothing built.*
+run at the end. M4.3 and M4.4 done together: no module Outbox, a page of the manual with a tested queue instead, and Comm corrected.
+Codec: nothing built.*
 
 ### M4.1 — Jobs: specification
 - Branch: `step/m4-1-jobs-spec`
@@ -33,18 +34,19 @@ run at the end. Outbox and Codec: nothing built.*
   a limit to the queue, a pause between messages of a channel and a rate for each kind, a condition that holds it (lockdown,
   encounter, no group), a new try after a refusal, what is saved at logout and what is dropped at login. A limit on what one sender
   can make an addon decode. The module gets its sending function from the addon: it works with *Comm* and without it.
-- To decide: a function that *Comm* calls at each answered piece, `(refused)`. A queue learns of a refusal only when the whole
+- Decided: [ADR 0012](../adr/0012-no-outbox-and-few-pieces-at-a-time.md). No module, because one released addon needs it.
+- Decided there too, no: a function that *Comm* calls at each answered piece, `(refused)`. A queue learns of a refusal only when the whole
   message is answered; the first addon does without it, and an optional argument can be added later without breaking anybody.
-- To settle here too: the known limit of *Comm*. Long or many messages waiting on one prefix can hold another back for more than 120 seconds, and it
-  ends as `"stalled"`; what is left of it may still leave later ([Comm](../wiki/Comm.md)). Say whether *Comm* is corrected or *Outbox* avoids it.
+- Settled there too, in *Comm*: long or many messages waiting on one prefix could hold another back for more than 120 seconds, and it
+  ended as `"stalled"`; what was left of it could still leave later.
 - Done when:
-  - [ ] An ADR says what belongs to *Comm*, to *Outbox* and to the addon.
+  - [x] An ADR says what belongs to *Comm*, to the queue and to the addon.
 
-### M4.4 — Outbox: the module
+### M4.4 — Instead of Outbox: *Comm* corrected, a page of the manual
 - Branch: `step/m4-4-outbox`
 - Depends on: M4.3
 - Done when:
-  - [ ] Tests cover each rule of the specification, and an empty queue costs nothing: no timer runs.
+  - [x] Tests cover each rule, and an empty queue costs nothing: no timer runs. They run the queue of [the page](../wiki/Send-Queue.md) as it is written there.
 
 ### M4.5 — Codec: is it needed?
 - Branch: `step/m4-5-codec-feasibility`
@@ -66,7 +68,7 @@ run at the end. Outbox and Codec: nothing built.*
 - Branch: `step/m4-7-manual`
 - Depends on: M4.2, M4.4 and M4.6
 - Done when:
-  - [ ] The test addon measures the longest frame with and without *Jobs* (done, [M4](../checklists/M4.md)), and has the checks of the other modules. They run in the session of
+  - [ ] The test addon measures the longest frame with and without *Jobs* (done, [M4](../checklists/M4.md)), checks the order of *Comm* (done), and has the checks of the other modules. They run in the session of
     [M6.3](M6-stable.md).
 
 ### M4.R — Release

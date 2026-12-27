@@ -14,6 +14,9 @@
 - [[Store|Store]]
 - [[Jobs|Jobs]]
 
+**How to**
+- [[A send queue|Send-Queue]]
+
 **Reference**
 - [[Versions and Compatibility|Versions-and-Compatibility]]
 - [[About and credits|About]]

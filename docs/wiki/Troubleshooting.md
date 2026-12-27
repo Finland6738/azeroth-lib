@@ -7,6 +7,8 @@
 | `Send: the prefix is not registered` | `Send` before `Register`, or after `Unregister` | register when your file loads |
 | `Register` returns `false, "taken"` | another part of your addon, or another addon, uses the prefix | choose a prefix nobody else has |
 | `done` gets `"nolib"` | ChatThrottleLib is not loaded | load it before Comm |
+| `done` gets `"stalled"` | the client accepted none of its pieces for two minutes: the chat may be closed | hold what must arrive: [A send queue](https://github.com/Finland6738/azeroth-lib/wiki/Send-Queue) |
+| `done` gets `11` | the chat is closed to addons, as in some fights | wait until it opens: [A send queue](https://github.com/Finland6738/azeroth-lib/wiki/Send-Queue) |
 | Every message arrives twice | the prefix is registered with Comm and with AceComm | keep one |
 | Messages do not arrive, and `done` gets `0` | the other client does not have the prefix registered, or your check refuses the text | call `Comm:Stats(prefix)` on the other client: look at `received`, `expired`, `oversize` |
 | A listener of the bus does not run | `On` returned `false`, or `accept` holds the event back | look at `bus:DebugLines()` |

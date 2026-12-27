@@ -17,6 +17,7 @@
 --   Client.perPrefix        true: a prefix takes 10 pieces at once, then 1 a second, else the client answers 3
 --                           (AddonMessageThrottle); whispers are free. The limit as Warcraft Wiki says it: the check in
 --                           the game saw no refusal, ChatThrottleLib tries again by itself
+--   Client.countWhispers    true: with perPrefix, whispers count too, as Warcraft Wiki says of instances
 --   eq(actual, expected [, note])
 local readFile, log, files, filter = ...
 local realXpcall, realUnpack = xpcall, unpack
@@ -87,7 +88,7 @@ local function newClient()
 		NotInGuild = 10, AddOnMessageLockdown = 11, TargetOffline = 12 } }
 	local allowance = {}      -- prefix -> { left, at }, for Client.perPrefix
 	local function refusedByPrefix(prefix, dist)
-		if not Client.perPrefix or dist == "WHISPER" then return false end
+		if not Client.perPrefix or (dist == "WHISPER" and not Client.countWhispers) then return false end
 		local a = allowance[prefix] or { left = 10, at = Client.time }
 		allowance[prefix] = a
 		a.left, a.at = math.min(10, a.left + (Client.time - a.at)), Client.time

@@ -1,7 +1,7 @@
 # Comm
 
 `AzerothLib-Comm-1.0` sends texts of any length between the addons of different players. It cuts them into pieces the game
-accepts, hands them to ChatThrottleLib and puts them together on the other side.
+accepts, gives them to ChatThrottleLib a few at a time and puts them together on the other side.
 
 ```lua
 local Comm = LibStub("AzerothLib-Comm-1.0")
@@ -54,7 +54,7 @@ at every message. After `"taken"` it does not raise: your messages leave, but wh
 | another number | the first refusal of the client, a value of `Enum.SendAddonMessageResult` |
 | `"nolib"` | ChatThrottleLib is not loaded |
 | `"error: …"` | ChatThrottleLib raised an error |
-| `"stalled"` | ChatThrottleLib answered nothing about it for 120 to 135 seconds. It may still send it later |
+| `"stalled"` | nothing of it left for 120 to 135 seconds after it had begun, so the others have forgotten what they had. [Up to four of its pieces](#how-fast) may still leave |
 | `"replaced"` | a newer message with the same key took its place: it did not leave |
 | `"cancelled"` | you called `Cancel` while it waited: it did not leave |
 
@@ -63,7 +63,7 @@ When the client answers `AddonMessageThrottle` (too many messages), ChatThrottle
 ## Messages that wait
 
 A long message [waits](#why-long-messages-get-lost) while another long one leaves for the same destination. While it waits
-you can still take it back. What was already handed to ChatThrottleLib is not taken back: it will reach the others.
+you can still take it back. A message that has begun is not taken back, nor one of one piece: it will reach the others.
 
 ### Cancel
 
@@ -81,7 +81,7 @@ if Comm:Cancel(handle) then
 end
 ```
 
-`false` means too late: the message is leaving or has ended, and nothing changes. Keep the handle only to give it to
+`false` means too late, and nothing changes: the message has ended, or is not behind another one any more. It may still wait for its turn to leave. Keep the handle only to give it to
 `Cancel`; its fields are not part of the library's promises.
 
 ### Replace with a newer one
@@ -107,11 +107,11 @@ gets `"replaced"`. The key is any text you choose; messages without a key never 
 - **Where the newer one goes.** With the same priority, to the place of the old one, so a text that changes often is not
   pushed to the back each time. It may then leave before a message you sent between the two. With another priority, where
   that priority puts a new message. The other messages keep their order.
-- **A short newer text.** A message of one piece replaces the long one that waits, and leaves at once. If the older one is
+- **A short newer text.** A message of one piece replaces the long one that waits, and does not wait for the others. If the older one is
   already leaving, the short one waits for it and goes next, so that the older text does not arrive after the newer one.
   While it waits it can be cancelled or replaced, like any other.
-- **What has already left** is not replaced. ChatThrottleLib keeps the order of one priority, not the order between two:
-  a message of one piece that left at once may be overtaken by a newer one of a higher priority.
+- **What does not wait for another message** is not replaced: one of one piece, or one that has begun. A message of one piece may
+  be overtaken by a newer one of a higher priority: give both the same priority if their order matters.
 
 ### Options of Register
 
@@ -132,7 +132,7 @@ answers on two distributions makes 80, more than 64. Each unfinished one can hol
 `sent` and `refused` count your messages, `waited` those that had to wait for another one, `replaced` and `cancelled`
 those withdrawn while they waited: they count neither as sent nor as refused. `received` counts whole messages;
 `expired`, `oversize` and `evicted` those dropped by the three limits; `crossed` those replaced by another one of the same
-sender; `orphans` the pieces with no beginning. `streams` and `waiting` are what is arriving and waiting now.
+sender; `orphans` the pieces with no beginning. `streams` are the long messages arriving now, and `waiting` those of yours that wait for another one to the same destination.
 
 ## Why long messages get lost
 
@@ -167,7 +167,7 @@ other, so that both arrive. What is known of AceComm-3.0:
   [not proved](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0001-independent-modules-next-to-ace3.md#in-the-game-2026-12-27).
 
 Comm sends **one long message at a time** to each destination (prefix, distribution and target). The others wait, and the
-one with the highest priority leaves next. Messages of one piece do not wait, because they cannot mix: so a short message may
+one with the highest priority leaves next. Messages of one piece do not wait for them, because they cannot mix: so a short message may
 arrive before a long one that you sent earlier (but not before an [older one with its key](#replace-with-a-newer-one)).
 
 ## How fast
@@ -178,19 +178,25 @@ outside instances not counted, and the server can change it. ChatThrottleLib tri
 sees only the time. 20 KB is about 85 pieces: with that limit, more than a minute. On WoW Forever the messages of the test addon
 took 360 s, about what that limit gives.
 
-**A long message can hold one of another priority back.** Seen only in a local test, with a fake client that has that limit: of
-two long messages of one prefix to two destinations, such as the guild and the group, one can get every place that comes free,
-and the other waits for all of it, also when it is the `"ALERT"` one. If it waits more than 120 seconds after its first pieces
-left, its `done` gets `"stalled"` and the receiver forgets what it had. In the test that took about 30 KB ahead of it.
+**Who leaves first.** All your messages of one prefix share that limit, so *Comm* chooses the order:
 
-- **Many smaller messages in a row do the same**, and a message of one piece waits too. The first addon on Comm measured it with
-  made-up traffic and the same kind of fake client: behind about 30 KB in messages of a few KB, a long message and a short one
-  waited about 95 seconds, and both arrived; behind about 60 KB, whispers too and counted by the limit, the long one ended as
-  `"stalled"`.
-- **After `"stalled"` the destination is free, but pieces of the old message may still be waiting in ChatThrottleLib.** A new long
-  message of another priority could then mix with them. This comes from reading the code: nobody has seen it.
+- the highest priority first, in turns if it has several destinations, and to one destination in the order you sent them;
+- **an urgent message waits for four pieces at most**, about four seconds with that limit, also behind 40 KB. *Comm* gives ChatThrottleLib no more than that at a time;
+- a lower priority waits for the higher ones, but not for ever: after ten seconds it gets one piece in four, so a message that has begun goes on;
+- outside instances the whispers have four pieces of their own, because the client counts them apart. In an instance they are with the rest,
+  but for those that were already waiting when you entered: behind a very long one of these an urgent message can still wait for minutes.
 
-So spread out what can wait, such as a history or a full copy of your data, instead of handing it all over at once.
+A flood is still a flood: with 200 messages waiting the last one leaves after three minutes, and with long ones to many destinations at once some can stop for two minutes and end as `"stalled"`. Spread out what can wait, such as a history or a full copy
+of your data, and give it `"BULK"`.
+
+**After `"stalled"`** nothing more of the message is handed over. The pieces that ChatThrottleLib still has cannot mix with your next message. If they were the last ones of the message it
+can still arrive whole, so do not send it again without an id in it.
+
+**Do not send again at once from `done` after a refusal**: the client would refuse again, up to a hundred times in each frame. Wait some seconds: [[a send queue|Send-Queue]] shows how.
+
+> Until `v0.1.0` *Comm* gave everything to ChatThrottleLib at once: a message behind 30 KB of another priority, also an `"ALERT"` one, could wait for more than two
+> minutes and end as `"stalled"`. The new order was tried with a fake client that has the limit of the wiki, not in the game. The reasons are in
+> [ADR 0012](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0012-no-outbox-and-few-pieces-at-a-time.md).
 
 ## Comm or AceComm-3.0
 
@@ -219,13 +225,13 @@ Use AceComm-3.0 if your messages are short, or if they all have one priority: yo
 
 ## If your addon already has a send queue
 
-Keep it, and put Comm below it: Comm cuts, hands over to ChatThrottleLib, tells the result and puts together what arrives.
-Look at these points:
+Keep it, and put Comm below it: Comm cuts, hands over to ChatThrottleLib, tells the result and puts together what arrives. To write
+one, begin from [[A send queue|Send-Queue]]. Look at these points:
 
 - **Give Comm a message only when it may leave.** One that waits in Comm leaves when its turn comes: your lockdown, the
   lifetime of your messages and a queue you save do not reach it. So keep "one long message at a time for each destination" in
   your own queue. `#Comm.Frame(text, limit) > 1` says that a text is long; `limit` is the `wireLimit` of your prefix, the option
-  of `Register` or else 255 minus the length of the prefix. A message of one piece without a key never waits in Comm.
+  of `Register` or else 255 minus the length of the prefix. A message of one piece without a key waits only for its turn to leave.
 - **A key belongs to one prefix, distribution and target**, not to the whole addon. If a key of yours lets a message to a player
   replace one to the guild, keep it in your queue and give Comm none.
 - **A refusal is known only when the whole message has been answered**, when `done` runs. If you send a refused message again

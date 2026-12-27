@@ -695,3 +695,500 @@ it("with the prefix limited, two long messages of Comm arrive in both orders of 
 		eq(Comm:Stats(P).crossed, 0)
 	end
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Much to send on one prefix, on a client that limits it (docs/adr/0012)
+---------------------------------------------------------------------------------------------------------------------
+local OLD = "v0.1.0/" .. FILE
+
+-- A client that limits the prefix, with the module of `file`. at: seconds since the start of the test.
+local function limited(file, opts)
+	local E = newClient()
+	E.load(file or FILE)
+	local Comm, C, arrived = E.LibStub("AzerothLib-Comm-1.0"), E.Client, {}
+	C.advance(10)
+	local start = C.time
+	local function at() return C.time - start end
+	eq(Comm:Register(P, function(text, dist) arrived[#arrived + 1] = { text = text, dist = dist, at = at() } end, opts), true)
+	C.perPrefix = true
+	return { E = E, Comm = Comm, Client = C, arrived = arrived, results = {}, at = at }
+end
+
+-- Sends `text` and keeps its result, and when it came, under `name`.
+local function give(T, name, text, dist, prio, target, key)
+	return T.Comm:Send(P, text, dist, target, prio, function(result)
+		eq(T.results[name], nil, name .. " is answered once")
+		T.results[name] = { result = result, at = T.at() }
+	end, key)
+end
+
+local function arrival(T, text)
+	local found, n = nil, 0
+	for _, m in ipairs(T.arrived) do if m.text == text then found, n = m, n + 1 end end
+	return found and found.at, n
+end
+
+-- Every result is 0, and every message arrived whole, once.
+local function assertWhole(T, count)
+	local n = 0
+	for name, r in pairs(T.results) do
+		n = n + 1
+		eq(r.result, 0, name)
+	end
+	eq(n, count, "answered")
+	eq(#T.arrived, count, "arrived")
+	local stats = T.Comm:Stats(P)
+	eq(stats.crossed + stats.expired + stats.orphans + stats.refused, 0)
+	eq(next(T.Comm.lanes), nil)
+	eq(next(T.Comm.feeds), nil)
+	eq(next(T.Comm.unanswered), nil)
+	T.Client.advance(T.Comm.SWEEP + 1)
+	eq(#T.Client.timers, 0, "a timer stayed")
+end
+
+-- The pieces of the prefix that ChatThrottleLib holds, and how many priorities they have
+local function held(T)
+	local n, prios = 0, 0
+	for _, prio in pairs(T.E.ChatThrottleLib.Prio) do
+		local before = n
+		for name, pipe in pairs(prio.ByName) do if name:sub(1, #P) == P then n = n + #pipe end end
+		if n > before then prios = prios + 1 end
+	end
+	return n, prios
+end
+
+local ORDERS = { { "BULK", "ALERT" }, { "ALERT", "BULK" }, { "NORMAL", "ALERT" }, { "ALERT", "NORMAL" }, { "BULK", "NORMAL" }, { "NORMAL", "BULK" } }
+
+it("v0.1.0: behind 40 KB a message of one piece waits minutes, is told as stalled, and leaves all the same", function()
+	local stalled = 0
+	for _, order in ipairs(ORDERS) do
+		local T = limited(OLD)
+		give(T, "long", long("a", 40960), "GUILD", order[1])
+		give(T, "short", "now", "GUILD", order[2])
+		T.Client.advance(240)
+		eq(select(2, arrival(T, "now")), 1)
+		if T.results.short.result == "stalled" then stalled = stalled + 1 end
+	end
+	eq(stalled, 3, "in one of the two orders of each pair")     -- which one, the order of `pairs` says
+end)
+
+it("behind 40 KB a message of one piece leaves in seconds, whatever the priorities", function()
+	for _, order in ipairs(ORDERS) do
+		local T = limited()
+		local urgent = order[2] == "ALERT" or order[1] == "BULK"
+		give(T, "long", long("a", 40960), "GUILD", order[1])
+		give(T, "short", "now", "GUILD", order[2])
+		T.Client.advance(240)
+		assertWhole(T, 2)
+		-- a lower priority waits too, but not for all of the other
+		eq(arrival(T, "now") < (urgent and 7 or 25), true, order[1] .. " then " .. order[2] .. ": " .. arrival(T, "now"))
+	end
+end)
+
+it("two long messages to two destinations: the urgent one goes first, the other goes on and is not forgotten", function()
+	for _, order in ipairs(ORDERS) do
+		local T = limited()
+		give(T, "first", long("a", 40960), "GUILD", order[1])
+		give(T, "second", long("b", 10240), "PARTY", order[2])
+		T.Client.advance(320)
+		assertWhole(T, 2)
+		local a, b = arrival(T, long("a", 40960)), arrival(T, long("b", 10240))
+		eq(b < a, order[2] == "ALERT" or order[1] == "BULK", order[1] .. " then " .. order[2])
+	end
+end)
+
+it("60 KB in messages of a few KB, whispers too and counted: nothing is stalled and nothing is lost", function()
+	local T = limited()
+	T.Client.countWhispers = true
+	give(T, "long", long("L", 9000), "RAID", "BULK")
+	for i = 1, 20 do
+		local letter = string.char(96 + i)
+		-- the mock hears its own whispers, as if one player were every target: of one priority, so that they do not cross
+		give(T, "m" .. i, long(letter, 3000 + i), i % 2 == 0 and "GUILD" or "WHISPER", i % 6 == 0 and "ALERT" or "NORMAL",
+			i % 2 == 1 and "P" .. i or nil)
+	end
+	give(T, "short", "now", "GUILD", "ALERT")
+	T.Client.advance(420)
+	assertWhole(T, 22)
+	eq(arrival(T, "now") < 60, true, arrival(T, "now"))
+end)
+
+it("two hundred messages of one piece at once: each arrives once, in order, and none is told as stalled", function()
+	local T = limited()
+	for i = 1, 200 do give(T, i, "n" .. i, "GUILD", "NORMAL") end
+	give(T, "long", long("a", 3000), "PARTY", "BULK")
+	T.Client.advance(260)
+	assertWhole(T, 201)
+	local last = 0
+	for _, m in ipairs(T.arrived) do
+		local i = tonumber(m.text:match("^n(%d+)$"))
+		if i then
+			eq(i, last + 1)
+			last = i
+		end
+	end
+end)
+
+it("ChatThrottleLib holds at most four pieces of a prefix and destination kind, of one priority", function()
+	local T = limited()
+	give(T, "a", long("a", 9000), "GUILD", "BULK")
+	give(T, "b", long("b", 9000), "PARTY", "NORMAL")
+	give(T, "c", long("c", 9000), "RAID", "ALERT")
+	for i = 1, 20 do give(T, i, "n" .. i, "GUILD", ({ "ALERT", "NORMAL", "BULK" })[i % 3 + 1]) end
+	local most = 0
+	for _ = 1, 1500 do
+		T.Client.advance(0.1)
+		local n, prios = held(T)
+		most = math.max(most, n)
+		eq(prios <= 1, true, "two priorities at once")
+	end
+	eq(most, 4)
+	assertWhole(T, 23)
+end)
+
+it("a long message that has begun goes on under more urgent traffic than the client takes", function()
+	local T = limited()
+	give(T, "long", long("a", 5000), "GUILD", "BULK")
+	T.Client.advance(3)
+	-- more than one piece a second, for four minutes
+	for i = 1, 300 do
+		give(T, i, "n" .. i, "GUILD", "ALERT")
+		T.Client.advance(0.8)
+	end
+	eq(T.results.long.result, 0)
+	eq(select(2, arrival(T, long("a", 5000))), 1)
+	T.Client.advance(200)
+	assertWhole(T, 301)
+end)
+
+it("destinations of one priority take turns, as in ChatThrottleLib", function()
+	local T = limited()
+	give(T, "a", long("a", 20000), "GUILD", "NORMAL")
+	give(T, "b", "now", "PARTY", "NORMAL")
+	give(T, "c", long("c", 1000), "RAID", "NORMAL")
+	T.Client.advance(200)
+	assertWhole(T, 3)
+	eq(arrival(T, "now") < 5, true, arrival(T, "now"))
+	eq(arrival(T, long("c", 1000)) < 20, true, arrival(T, long("c", 1000)))
+end)
+
+it("a whisper does not wait for the pieces to the guild that the client holds back", function()
+	local T = limited()
+	give(T, "a", long("a", 30000), "GUILD", "ALERT")
+	T.Client.advance(12)
+	give(T, "w", long("w", 5000), "WHISPER", "BULK", "Ann")
+	T.Client.advance(20)
+	eq(T.results.w and T.results.w.result, 0)
+	T.Client.advance(200)
+	assertWhole(T, 2)
+end)
+
+it("where whispers count, neither they nor the others keep every place", function()
+	for _, order in ipairs(ORDERS) do
+		local T = limited()
+		T.Client.countWhispers = true
+		give(T, "a", long("a", 40960), "GUILD", order[1])
+		give(T, "w", long("w", 40960), "WHISPER", order[2], "Ann")
+		T.Client.advance(420)
+		assertWhole(T, 2)
+	end
+end)
+
+it("the pieces are those of v0.1.0, byte for byte, and take no longer", function()
+	local function run(file)
+		local T = limited(file)
+		give(T, "a", long("a", 20000), "GUILD", "BULK")
+		give(T, "b", "\001" .. long("b", 700), "GUILD", "BULK")
+		T.Client.advance(200)
+		local out = {}
+		for i, m in ipairs(T.Client.sent) do out[i] = m.dist .. m.text end
+		return out, T.results.b.at
+	end
+	local old, oldTime = run(OLD)
+	local new, newTime = run(FILE)
+	eq(#new, #old)
+	for i, piece in ipairs(old) do eq(new[i], piece, "piece " .. i) end
+	eq(newTime <= oldTime + 0.5, true, newTime .. " s, and " .. oldTime)
+end)
+
+it("with nothing but the pace of ChatThrottleLib it takes no longer either, also next to another addon", function()
+	local function run(file)
+		local E = newClient()
+		E.load(file)
+		local Comm, C, ended = E.LibStub("AzerothLib-Comm-1.0"), E.Client, nil
+		Comm:Register(P, function() end)
+		C.advance(10)
+		for _ = 1, 200 do E.ChatThrottleLib:SendAddonMessage("BULK", "Other", long("o", 200), "GUILD") end
+		Comm:Send(P, long("a", 30000), "GUILD", nil, "BULK", function() ended = C.time end)
+		C.advance(200)
+		return ended
+	end
+	local old, new = run(OLD), run(FILE)
+	eq(math.abs(new - old) <= 1, true, new .. " and " .. old)
+end)
+
+it("the rest of a stalled message never leaves, and what ChatThrottleLib still has does not mix with the next one", function()
+	for _, prio in ipairs({ "ALERT", "NORMAL", "BULK" }) do
+		local E = newClient()
+		E.load(FILE)
+		local Comm, C, arrived, log = E.LibStub("AzerothLib-Comm-1.0"), E.Client, {}, {}
+		Comm:Register(P, function(text) arrived[#arrived + 1] = text end, { timeout = 1000 })
+		C.advance(10)
+		local shut = true
+		C.answer = function() return shut and 3 or 0 end      -- it refuses every piece as too many: ChatThrottleLib waits
+		local a, b = long("a", 5000), long("b", 5000)
+		Comm:Send(P, a, "GUILD", nil, "NORMAL", into(log, "a"))
+		C.advance(Comm.STALL + Comm.SWEEP + 1)
+		eq(table.concat(log, " "), "a:stalled")
+		Comm:Send(P, b, "GUILD", nil, prio, into(log, "b"))
+		shut = false
+		C.advance(60)
+		eq(table.concat(log, " "), "a:stalled b:0")
+		eq(#arrived, 1, prio)
+		eq(arrived[1], b, "whole")
+		local n = 0
+		for _, m in ipairs(C.sent) do if m.text:find("a", 1, true) then n = n + 1 end end
+		eq(n, 4, "only what it had been given")
+		eq(next(Comm.leftovers), nil)
+		eq(next(Comm.feeds), nil)
+	end
+end)
+
+it("a ChatThrottleLib that answers nothing holds no message for ever", function()
+	local Comm = newComm()
+	local log, taken = {}, silence()
+	for i = 1, 10 do Comm:Send(P, "n" .. i, "GUILD", nil, nil, into(log, i)) end
+	sendLong(Comm, log, "a", "BULK")
+	eq(#taken, 4)
+	Client.advance(4 * (Comm.STALL + Comm.SWEEP))
+	eq(#log, 11)
+	for _, result in ipairs(log) do eq(result:match(":(.*)"), "stalled") end
+	assertIdle(Comm)
+	eq(next(Comm.feeds), nil)
+end)
+
+it("a refused message sent again at once, for ever, does not stop the game", function()
+	for _, size in ipairs({ 10, 600 }) do
+		for _, busy in ipairs({ false, true }) do
+			local T = limited()
+			local n, max = 0, 100000
+			T.Client.answer = function() return 11 end
+			local function again()
+				n = n + 1
+				if n > max then return end
+				T.Comm:Send(P, long("x", size), "GUILD", nil, "NORMAL", again)
+			end
+			if busy then T.E.ChatThrottleLib.bQueueing = true end    -- the pieces go through its queue
+			again()
+			eq(n < 200, true, "one frame: " .. n)
+			T.Client.advance(2)
+			eq(n > 100 and n < 5000, true, "it goes on: " .. n)
+			max = 0
+			T.Client.advance(T.Comm.SWEEP + 1)
+			eq(next(T.Comm.feeds), nil)
+			eq(#T.Client.timers, 0)
+			eq(T.Client.errors[1], nil)
+		end
+	end
+end)
+
+-- Puts together what the server accepted, for each destination and target, as a receiver of v0.1.0 does, silence included.
+local function received(sent)
+	local open, out = {}, {}
+	for _, m in ipairs(sent) do
+		local key, control, rest = m.dist .. "\t" .. (m.target or ""), m.text:byte(1), m.text:sub(2)
+		local stream = open[key]
+		if control == 1 then
+			open[key] = { text = rest, at = m.at }
+		elseif control == 2 or control == 3 then
+			if stream and m.at - stream.at < 120 then
+				stream.text, stream.at = stream.text .. rest, m.at
+				if control == 3 then out[#out + 1], open[key] = stream.text, nil end
+			end
+		else
+			out[#out + 1] = m.text
+		end
+	end
+	return out
+end
+
+-- Traffic of every kind, drawn by a fixed seed: whatever happens, each message has one answer; "0" is whole and arrived
+-- once, "cancelled" and "replaced" never arrived, and at the end nothing is left.
+for _, case in ipairs({
+	{ name = "the client limits the prefix", limit = true },
+	{ name = "it counts whispers too", limit = true, whispers = true },
+	{ name = "nothing limits it", limit = false },
+	{ name = "it refuses some for good", limit = true, refuse = 11 },
+	{ name = "a newer copy loads over v0.1.0 in the middle", limit = true, from = OLD },
+}) do
+	it("random traffic, " .. case.name, function()
+		for seed = 1, 4 do
+			local x = seed * 7919
+			local function random(n)
+				x = (x * 1103515245 + 12345) % 2147483648
+				return math.floor(x / 65536) % n + 1
+			end
+			local T = limited(case.from)
+			T.Client.perPrefix, T.Client.countWhispers = case.limit, case.whispers
+			if case.refuse then T.Client.answer = function() return random(8) == 1 and case.refuse or 0 end end
+			local real = T.E.C_ChatInfo.SendAddonMessage
+			T.E.C_ChatInfo.SendAddonMessage = function(...)
+				local n = #T.Client.sent
+				local code = real(...)
+				if #T.Client.sent > n then T.Client.sent[n + 1].at = T.Client.time end
+				return code
+			end
+			local n, results, handles = 0, {}, {}
+			local dists, prios = { "GUILD", "PARTY", "WHISPER", "WHISPER" }, { "ALERT", "NORMAL", "BULK" }
+			local function send()
+				n = n + 1
+				local id, dist = n, dists[random(4)]
+				local text = "<" .. id .. ">" .. long("x", random(2) == 1 and random(100) or random(3000))
+				handles[id] = T.Comm:Send(P, text, dist, dist == "WHISPER" and "P" .. random(3) or nil, prios[random(3)], function(result)
+					eq(results[id], nil, "a second answer")
+					results[id] = result
+					if n < 70 and random(3) == 1 then send() end
+				end, random(4) == 1 and "k" .. random(2) or nil)
+			end
+			for step = 1, 40 do
+				send()
+				T.Client.advance(random(30) / 10)
+				if random(4) == 1 then T.Comm:Cancel(handles[random(n)]) end
+				if step == 20 and case.from then T.E.load(FILE) end
+			end
+			T.Client.advance(600)
+			local copies = {}
+			for _, text in ipairs(received(T.Client.sent)) do
+				local id = tonumber(text:match("^<(%d+)>x*$"))
+				if id then copies[id] = (copies[id] or 0) + 1 end
+			end
+			for id = 1, n do
+				local note = "seed " .. seed .. ", message " .. id .. " " .. tostring(results[id])
+				if results[id] == 0 then eq(copies[id], 1, note)
+				elseif results[id] == case.refuse then eq((copies[id] or 0) <= 1, true, note)
+				else
+					eq(results[id] == "cancelled" or results[id] == "replaced", true, note)
+					eq(copies[id], nil, note)
+				end
+			end
+			for _, name in ipairs({ "lanes", "feeds", "unanswered", "leftovers", "streams" }) do eq(next(T.Comm[name]), nil, name) end
+			eq(#T.Client.timers, 0)
+			eq(T.Client.errors[1], nil)
+		end
+	end)
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- What the second look found (docs/adr/0012)
+---------------------------------------------------------------------------------------------------------------------
+it("in an instance, where whispers count, an urgent message passes a long one of the other kind too", function()
+	for _, dists in ipairs({ { "GUILD", "WHISPER" }, { "WHISPER", "GUILD" } }) do
+		local T = limited()
+		T.Client.countWhispers = true
+		T.E.IsInInstance = function() return true, "raid" end
+		give(T, "long", long("a", 40960), dists[1], "BULK", dists[1] == "WHISPER" and "Ann" or nil)
+		give(T, "short", "now", dists[2], "ALERT", dists[2] == "WHISPER" and "Bob" or nil)
+		give(T, "second", long("b", 5120), dists[2], "ALERT", dists[2] == "WHISPER" and "Bob" or nil)
+		T.Client.advance(320)
+		assertWhole(T, 3)
+		eq(arrival(T, "now") < 7, true, arrival(T, "now"))
+		eq(arrival(T, long("b", 5120)) < 35, true, arrival(T, long("b", 5120)))
+	end
+end)
+
+it("an IsInInstance that raises or answers something else is no instance", function()
+	for _, answer in ipairs({ function() error("no") end, function() return 1 end, function() end }) do
+		local T = limited()
+		T.E.IsInInstance = answer
+		give(T, "w", "now", "WHISPER", "ALERT", "Ann")
+		eq(T.results.w.result, 0)
+	end
+end)
+
+it("a message that stopped for two minutes is told as stalled, and its rest does not leave", function()
+	local T = limited()
+	give(T, "bulk", long("b", 8000), "GUILD", "BULK")
+	T.Client.advance(3)
+	for i = 1, 20 do give(T, i, "n" .. i, "GUILD", "ALERT") end
+	T.Client.advance(6)      -- the urgent ones have all the places: nothing of the long one is at ChatThrottleLib
+	eq(T.results[1].result, 0)
+	local shut, orphans = true, T.Comm:Stats(P).orphans
+	T.Client.answer = function() return shut and 3 or 0 end
+	T.Client.advance(140)
+	shut = false
+	T.Client.advance(60)
+	eq(T.results.bulk.result, "stalled", "the receiver has forgotten it")
+	eq(select(2, arrival(T, long("b", 8000))), 0)
+	eq(T.Comm:Stats(P).orphans, orphans, "none of its pieces after that")
+	eq(next(T.Comm.feeds), nil)
+end)
+
+it("a piece answered twice counts once", function()
+	local T = limited()
+	local CTL = T.E.ChatThrottleLib
+	local real = CTL.SendAddonMessage
+	CTL.SendAddonMessage = function(self, prio, prefix, text, dist, target, queue, fn)
+		return real(self, prio, prefix, text, dist, target, queue, function(...) fn(...) fn(...) end)
+	end
+	give(T, "a", long("a", 9000), "GUILD", "BULK")
+	give(T, "b", "now", "GUILD", "ALERT")
+	T.Client.advance(120)
+	assertWhole(T, 2)
+end)
+
+it("whispers that the client keeps refusing do not hold the guild for minutes", function()
+	local T = limited()
+	local real = T.E.C_ChatInfo.SendAddonMessage
+	T.E.C_ChatInfo.SendAddonMessage = function(prefix, text, dist, target)
+		if dist == "WHISPER" then return 3 end
+		return real(prefix, text, dist, target)
+	end
+	for i = 1, 8 do give(T, i, "w" .. i, "WHISPER", "NORMAL", "Ann") end
+	T.Client.advance(12)
+	give(T, "g", "now", "GUILD", "ALERT")
+	T.Client.advance(40)
+	eq(T.results.g and T.results.g.result, 0)
+end)
+
+it("an error in the middle of the feed blocks the prefix only until the next look", function()
+	local T = limited()
+	give(T, "a", long("a", 9000), "GUILD", "BULK")
+	for _, feed in pairs(T.Comm.feeds) do feed.busy = true end
+	T.Client.advance(200)
+	assertWhole(T, 1)
+end)
+
+it("whispers to one player keep their order at the door of an instance", function()
+	for _, inside in ipairs({ true, false }) do
+		local T = limited()
+		T.Client.countWhispers = true
+		T.E.IsInInstance = function() return inside end
+		for i = 1, 20 do give(T, i, "n" .. i, "WHISPER", "NORMAL", "Ann") end
+		T.Client.advance(3)
+		inside = not inside
+		give(T, 21, "n21", "WHISPER", "NORMAL", "Ann")
+		T.Client.advance(120)
+		assertWhole(T, 21)
+		for i, m in ipairs(T.arrived) do eq(m.text, "n" .. i) end
+	end
+end)
+
+it("an error in the middle of a lane blocks it only until the next look", function()
+	local T = limited()
+	give(T, "a", long("a", 3000), "GUILD", "BULK")
+	give(T, "b", long("b", 3000), "GUILD", "BULK")
+	local feed, broken = T.Comm._Dispatch, false
+	T.Comm._Dispatch = function(job)
+		T.Comm._Dispatch, broken = feed, true
+		error("on purpose", 0)
+	end
+	T.Client.advance(100)
+	eq(broken, true)
+	T.Client.errors = {}
+	give(T, "c", long("c", 3000), "GUILD", "BULK")
+	T.Client.advance(200)
+	eq(T.results.a.result, 0)
+	eq(T.results.b.result, "stalled", "it never left")
+	eq(T.results.c and T.results.c.result, 0)
+	eq(next(T.Comm.lanes), nil)
+end)

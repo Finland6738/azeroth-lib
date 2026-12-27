@@ -1053,3 +1053,96 @@ it("Unspoken: without frames it works whole, at once", function()
 	if not jobs:Run(change, "area") then change(function() end) end
 	eq(table.concat(log, " "), "1 2 3")
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Messages: Accord's, by the queue of the manual (docs/adr/0012). Threatwarden and Unspoken send none to other addons.
+---------------------------------------------------------------------------------------------------------------------
+-- The queue of docs/wiki/Send-Queue.md for Accord. Returns its `send` and the messages that wait.
+local function queue(guild)
+	local c = onRealm()
+	c.guild = guild or c.guild
+	enter()
+	env().GetServerTime = function() return math.floor(GetTime()) end
+	env().print, env().MyAddonCharDB = function() end, nil
+	load("AzerothLib-Comm-1.0/AzerothLib-Comm-1.0.lua")
+	local code = readFile("docs/wiki/Send-Queue.md"):match("```lua\n(.-)```"):gsub("\nsend%(.*$", "\nreturn send, waiting\n")
+	local send, waiting = setfenv(assert(loadstring(code, "@Send-Queue")), env())("MyAddon", {})
+	Client.advance(12)
+	return c, send, waiting
+end
+local DAY = 86400
+
+it("Accord: an application by whisper arrives while the guild's history leaves, also at an addon with AceComm or v0.1.0", function()
+	local _, send = queue()
+	Client.perPrefix = true
+	local results = {}
+	local function done(name) return function(result) results[name] = result end end
+	local application, history = ("ap"):rep(3000), ("h"):rep(40000)
+	lib("Comm"):Send("MyAddon", history, "GUILD", nil, "BULK", done("history"))      -- its sync has a sending of its own
+	send(application, "WHISPER", "Bea", "NORMAL", DAY, nil, done("application"))
+	send("ballot", "GUILD", nil, "ALERT", DAY, "ballot:7", done("ballot"))
+	Client.advance(30)
+	eq(results.application, 0)
+	eq(results.ballot, 0, "today it waits for the history, or not, as the order of a table has it")
+	Client.advance(200)
+	eq(results.history, 0)
+	-- the same pieces, read by clients of older versions
+	for _, reader in ipairs({ "AceComm", "v0.1.0" }) do
+		local E, heard = newClient(), {}
+		local function hear(text) heard[#heard + 1] = text end
+		if reader == "AceComm" then
+			E.loadAce().RegisterComm({}, "MyAddon", function(_, text) hear(text) end)
+		else
+			E.load("v0.1.0/AzerothLib-Comm-1.0/AzerothLib-Comm-1.0.lua")
+			E.LibStub("AzerothLib-Comm-1.0"):Register("MyAddon", hear)
+		end
+		for _, m in ipairs(Client.sent) do E.Client.hear("MyAddon", m.text, m.dist, "Anna") end
+		table.sort(heard)
+		eq(#heard, 3, reader)
+		eq(heard[1], application, reader)
+		eq(heard[2], "ballot", reader)
+		eq(heard[3], history, reader)
+	end
+end)
+
+it("Accord: a vote given while the chat is closed leaves once when it opens, the latest one of its key", function()
+	local c, send, waiting = queue()
+	local log = {}
+	local function done(name) return function(result) log[#log + 1] = name .. ":" .. result end end
+	c.chat = true
+	send("vote yes", "WHISPER", "Bea", "NORMAL", DAY, "vote:12", done("yes"))
+	send("kudos", "WHISPER", "Carl", "BULK", DAY, nil, done("kudos"))
+	send("vote no", "WHISPER", "Bea", "NORMAL", DAY, "vote:12", done("no"))
+	Client.advance(300)
+	eq(#Client.sent, 0)
+	eq(#waiting, 2)
+	c.chat = false
+	Client.advance(6)
+	eq(table.concat(log, " "), "yes:replaced no:0 kudos:0")
+	eq(#Client.sent, 2)
+	eq(Client.sent[1].text, "vote no")
+end)
+
+it("Accord: a queue of the last release is brought over by the addon, field by field", function()
+	-- differs: today up to 200 messages wait and an ack or a lifetime is of each type; here MAX and the seconds are the addon's to set
+	local _, send, waiting = queue()
+	local before = { { kind = "KUDOS", dist = "WHISPER", target = "Bea", payload = "k1", at = GetTime() - 100 },
+		{ kind = "QUIZ", dist = "WHISPER", target = "Bea", payload = "q1", at = GetTime() - 2 * DAY } }
+	for _, m in ipairs(before) do
+		local left = m.at + DAY - GetTime()
+		if left > 0 then send(m.payload, m.dist, m.target, "NORMAL", left) end
+	end
+	Client.advance(5)
+	eq(#Client.sent, 1)
+	eq(Client.sent[1].text, "k1")
+	eq(#waiting, 0)
+end)
+
+it("Threatwarden and Unspoken: with the modules they take, nothing is sent and no prefix is registered", function()
+	onRealm()
+	enter()
+	for _, name in ipairs({ "Store", "Jobs" }) do load(("AzerothLib-%s-1.0/AzerothLib-%s-1.0.lua"):format(name, name)) end
+	Client.advance(30)
+	eq(next(Client.registered), nil)
+	eq(Client.calls, 0)
+end)

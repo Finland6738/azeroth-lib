@@ -205,3 +205,106 @@ it("Report: errors, log and sections stay, and the old object has the new functi
 	eq(report:List()[1].text, "<withheld>")
 	eq(report:Text():find("the function gave no list", 1, true) ~= nil, true)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Comm: v0.1.0 gave whole messages to ChatThrottleLib (docs/adr/0012)
+---------------------------------------------------------------------------------------------------------------------
+-- 40 KB of v0.1.0 are leaving, on a client that limits the prefix, when the module of today loads over it.
+local function commInUse(first, second)
+	local Comm, renew = old("Comm")
+	local got, log = {}, {}
+	local function long(letter, n) return letter:rep(n) end
+	local function done(name) return function(result) log[#log + 1] = name .. ":" .. tostring(result) end end
+	eq(Comm:Register("AzTest", function(text) got[#got + 1] = text:sub(1, 1) .. #text end), true)
+	Client.advance(10)
+	Client.perPrefix = true
+	Comm:Send("AzTest", long("a", 40000), "GUILD", nil, first, done("a"))
+	Comm:Send("AzTest", long("b", 3000), "PARTY", nil, second, done("b"))      -- all of it is in ChatThrottleLib too
+	Comm:Send("AzTest", "short", "RAID", nil, second, done("s"))
+	Comm:Send("AzTest", long("c", 3000), "GUILD", nil, second, done("c"))      -- waits in the lane
+	return Comm, renew, got, log, done, long
+end
+
+local PAIRS = { { "BULK", "ALERT" }, { "ALERT", "BULK" }, { "NORMAL", "ALERT" }, { "ALERT", "NORMAL" }, { "BULK", "NORMAL" }, { "NORMAL", "BULK" } }
+
+for _, pair in ipairs(PAIRS) do
+	it("Comm: what was leaving, what waited and what comes after all arrive, " .. pair[1] .. " and " .. pair[2], function()
+		local Comm, renew, got, log, done, long = commInUse(pair[1], pair[2])
+		local send = Comm.Send                                                   -- kept in a local by an addon
+		Client.advance(5)
+		renew()
+		Comm:Send("AzTest", long("d", 3000), "RAID", nil, "BULK", done("d"))
+		send(Comm, "AzTest", long("e", 3000), "OFFICER", nil, "NORMAL", done("e"))
+		send(Comm, "AzTest", "tiny", "GUILD", nil, "ALERT", done("t"))
+		Client.advance(400)
+		table.sort(log)
+		eq(table.concat(log, " "), "a:0 b:0 c:0 d:0 e:0 s:0 t:0")
+		table.sort(got)
+		eq(table.concat(got, " "), "a40000 b3000 c3000 d3000 e3000 s5 t4")
+		eq(Comm:Stats("AzTest").crossed, 0)
+		eq(next(Comm.lanes), nil)
+		eq(next(Comm.feeds), nil)
+		eq(next(Comm.unanswered), nil)
+		eq(pending(), 0)
+	end)
+end
+
+it("Comm: messages that wait can still be cancelled and replaced after the change of copy", function()
+	local Comm, renew, _, log, done, long = commInUse("BULK", "NORMAL")
+	local handle = Comm:Send("AzTest", long("x", 3000), "GUILD", nil, "NORMAL", done("x"))
+	Comm:Send("AzTest", long("y", 3000), "GUILD", nil, "NORMAL", done("y"), "k")
+	renew()
+	eq(Comm:Cancel(handle), true)
+	Comm:Send("AzTest", long("z", 3000), "GUILD", nil, "NORMAL", done("z"), "k")
+	eq(table.concat(log, " "), "x:cancelled y:replaced")
+	Client.advance(400)
+	table.sort(log)
+	eq(table.concat(log, " "), "a:0 b:0 c:0 s:0 x:cancelled y:replaced z:0")
+end)
+
+for _, lost in ipairs({ false, true }) do
+	it("Comm: the newer copy loads inside a `done` of messages that stalled, and the prefix goes on" .. (lost and ", never answered" or ""), function()
+		local Comm, renew = old("Comm")
+		Comm:Register("AzTest", function() end)
+		local log, shut = {}, true
+		Client.advance(10)
+		Client.answer = function() return shut and 3 or 0 end
+		local real = ChatThrottleLib.SendAddonMessage
+		if lost then ChatThrottleLib.SendAddonMessage = function() end end
+		for i = 1, 3 do
+			Comm:Send("AzTest", "n" .. i, "GUILD", nil, "NORMAL", function(result)
+				log[#log + 1] = result
+				if #log == 1 then renew() end
+			end)
+		end
+		Client.advance(140)
+		ChatThrottleLib.SendAddonMessage = real
+		eq(table.concat(log, " "), "stalled stalled stalled")
+		local answer
+		Comm:Send("AzTest", "later", "GUILD", nil, "ALERT", function(result) answer = result end)
+		Client.advance(20)
+		shut = false
+		Client.advance(20)
+		eq(answer, 0)
+		eq(next(Comm.feeds), nil)
+		eq(pending(), 0)
+	end)
+end
+
+for _, size in ipairs({ 5, 600 }) do
+	it("Comm: a `Send` of v0.1.0 kept in a local, used again at each refusal, lets the frame end, " .. size .. " bytes", function()
+		local Comm, renew = old("Comm")
+		Comm:Register("AzTest", function() end)
+		local send, n = Comm.Send, 0
+		renew()
+		Client.answer = function() return 5 end
+		local function again()
+			n = n + 1
+			if n < 100000 then send(Comm, "AzTest", ("x"):rep(size), "GUILD", nil, "NORMAL", again) end
+		end
+		again()
+		eq(n < 200, true, n)
+		Client.advance(1)
+		eq(n < 5000, true, n)
+	end)
+end

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+Messages that wait ([ADR 0012](docs/adr/0012-no-outbox-and-few-pieces-at-a-time.md)). Not checked in the game yet.
+
+- There is no module *Outbox*: one released addon needs such a queue, and the page of the manual *A send queue* gives the rules and a queue to copy, run by the tests.
+- AzerothLib-Comm-1.0 (`MINOR` 3): **fixed**, a message behind 30 KB or more of another priority, also an `"ALERT"` one, could wait for minutes and end as `"stalled"`, and still leave later. ChatThrottleLib now gets at most four pieces of a prefix at a time, and four of its whispers outside instances, the most urgent first, and who has waited long gets one piece in four. A message that has not begun is never `"stalled"`, and one that stopped for two minutes always is; after `"stalled"` the rest of the message does not leave, and nothing mixes with the next one. A message of a low priority waits longer than before behind an urgent one. Names, arguments, results and pieces are those of `v0.1.0`.
+- AzerothLib-Comm-1.0 (`MINOR` 3): **fixed**, a `done` that sends again at once after each refusal ended in an error of Lua, or stopped the game.
+- The test addon checks the order of *Comm* with `/aztest session`, with no `/reload` more and 28 short addon messages. The lines are in `docs/checklists/M4.md`.
+- Tests: random traffic with refusals, cancellations and a change of copy in the middle; *Comm* of today loaded over that of `v0.1.0` while messages leave; Accord's messages with the queue of the manual, read by AceComm-3.0 and by `v0.1.0`.
+
 Long work that does not freeze the game ([ADR 0011](docs/adr/0011-long-work-in-slices-with-one-limit-for-all-the-addons.md)). Not checked in the game yet.
 
 - AzerothLib-Jobs-1.0: `Run` does long work in slices, a little in each frame. All the addons that use it share one limit, 4 ms out of combat and 1 ms in combat for what asks for it, and the one that has used the least time goes first. With priorities, a key that replaces the job that waits, a condition that holds jobs, waiting some seconds inside a job, and cancelling at every moment. Its names are fixed from `v0.4.0`.

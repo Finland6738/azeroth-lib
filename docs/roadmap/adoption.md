@@ -28,8 +28,8 @@ First the addons that are released and in use, then the others. Which of the fir
 
 | Turn | Addon | Library | Kit | Notes |
 |---|---|---|---|---|
-| 1 | **Accord** | *Bus*, *Comm*, *Timers*, M2, M3, *Jobs*, *Outbox* | tools, then look and widgets | the largest; the packets of its guild engine stay its own |
-| 1 | **Threatwarden** | *Bus*, *Timers*, M2, M3, *Jobs* | tools, then look and widgets, compact style | no network: *Comm* and *Outbox* are not embedded |
+| 1 | **Accord** | *Bus*, *Comm*, *Timers*, M2, M3, *Jobs* | tools, then look and widgets | the largest; the packets of its guild engine stay its own. Its queue stays above *Comm*, or follows [the page](../wiki/Send-Queue.md) |
+| 1 | **Threatwarden** | *Bus*, *Timers*, M2, M3, *Jobs* | tools, then look and widgets, compact style | no network: *Comm* is not embedded |
 | 1 | **Unspoken** | *Timers*, M2, M3, *Jobs* | tools, look, widgets **last** | first a step that adds LibStub and puts libraries in its package; keeps its own event bus |
 | 2 | **Finland Dragon Credit Points** | *Bus*, *Comm*, *Timers* (on its main branch), M2, M3, M4 | tools, then look and widgets | uses AceDB: M3 says how the two live together |
 | 2 | **Prestige** | *Bus*, *Timers*, M2, M3 | tools, then look and widgets | after its own M4, with three corrections of its own before that; its plan is written in its repository |
