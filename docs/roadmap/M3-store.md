@@ -5,46 +5,72 @@
 **Exit criterion:** data written by a newer version of the addon is never changed by an older one; an interrupted or
 failed migration leaves the old data as it was.
 
-*State (2026-12-26): proposed. Nothing built.*
+*State (2026-12-27): specified. [ADR 0010](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md) says why it is a module, and
+what the module does: three functions. Nothing is built, and nothing of it was checked in the game.*
 
 **Why:** AceDB-3.0 gives profiles and defaults, and stays the right choice for them. It has no schema number and no
 migrations: addons add them by hand, and an older version started by mistake can damage newer data. All six addons compared have
-their own loader; in two of them a migration that fails leaves the live data half changed.
+their own loader; in two of them a migration that fails leaves the live data half changed. AceDB itself changes newer data at the logout.
+
+The model and the effort of each step are a proposal for who starts it.
 
 ### M3.1 — Specification
 - Branch: `step/m3-1-spec`
-- Scope: what the loaders of the six addons do, and what the module keeps of it:
-  - several saved variables, for the account and for the character, each with its own schema number and read-only state;
-  - the name of the field that holds the number, because the addons already use different ones;
-  - migrations on a copy, written back into the same table only when all succeeded; a missing step is a failure;
-  - a check after the migration; whether a copy of the old data is kept, and for how long;
-  - defaults, and values of the wrong type set aside with a limit, never thrown away in silence;
-  - reading and writing by path with a check, a change event, several changes in one;
-  - the reason of the read-only mode, the first start, the list of problems, an estimate of the size;
-  - use next to AceDB and without it.
-- How long an addon keeps its data stays with the addon.
+- Scope: what the loaders of the addons do, read only, and what the module keeps of it. Accord, Threatwarden and Unspoken come first,
+  because they are released and in use.
 - Done when:
-  - [ ] An ADR says why this is a module and not a page of advice about AceDB; if the reasons do not hold, the milestone
-    ends here.
+  - [x] An ADR says why this is a module and not a page of advice about AceDB ([ADR 0010](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md#decision)).
+  - [x] The saved files of today's released versions can be opened without conversion and without loss
+    ([addon by addon](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md#each-file-of-today-opened-without-conversion), tried with a
+    prototype on the first file of every tagged version).
+- Left out, and why: reading and writing by path, a change event, several changes in one, the estimate of the size
+  ([what stays with the addon](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md#what-stays-with-the-addon)).
 
-### M3.2 — Loading and migrations
-- Branch: `step/m3-2-migrations`
+### M3.2 — The module
+- Branch: `step/m3-2-store`
 - Depends on: M3.1
+- Suggested: Opus, high effort. The code is short, but an error here loses the data of players.
+- Scope: `Open`, `Fill` and `SetAside`, as the ADR says. Loading and defaults were two steps; they are one small file, and the promise about
+  newer data holds only when both are there.
+- Files: `AzerothLib-Store-1.0/` (`.lua` and `.xml`), `Tests/test_store.lua`, `Tests/test_adoption.lua`, `Tests/test_upgrade.lua` if the tag
+  before it needs it, `Tests/run_tests.py` (the real AceDB-3.0 of the pinned tag, for the tests only: it does not go in the test addon until
+  M3.3 asks for it), `README.md`, `CHANGELOG.md`, and a first `docs/wiki/Store.md` with one line for each function (rule 4).
 - Done when:
-  - [ ] Tests run every step from the first schema to the last, a migration that raises, a missing step, and data of a newer schema.
+  - [ ] The thirteen groups of [the tests of the ADR](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md#tests-of-step-m32) are written and pass.
+  - [ ] Data of a newer schema, and data whose migration fails in every way listed, has the same content after a session of changes and a
+    logout; also with the real AceDB.
+  - [ ] The comparison of M3.1 with the addons' own loaders is run again with the real module, and its result is in the pull request. It
+    uses the addons' code, so it is not committed.
+  - [ ] A point where the ADR proves wrong is corrected in the ADR, with the reason.
 
-### M3.3 — Defaults and repair
-- Branch: `step/m3-3-defaults`
+### M3.3 — The manual and the test addon
+- Branch: `step/m3-3-manual`
 - Depends on: M3.2
+- Suggested: Opus, medium effort. The text follows the ADR, but the check goes over several `/reload`, and the owner's session is
+  expensive to repeat.
+- Files: `docs/wiki/Store.md` and the pages that list the modules, `Tests/ingame/AzerothLibTest/` (a file for *Store*, two saved variables
+  of the account and one of the character, apart from the reports), `Tests/test_ingame.lua`, `docs/checklists/M3.md`.
 - Done when:
-  - [ ] Values of the wrong type fall back to the default, are set aside and reported; unknown keys are kept.
+  - [ ] The manual starts with when to open, and its first example has the line that tells the player why nothing is saved.
+  - [ ] It has a section for who uses AceDB, one on when to raise the number, and one on what a step may do.
+  - [ ] `/aztest store` plays the older and the newer version by itself, and says what to do next after each `/reload`.
+  - [ ] The checklist has [the ten questions of the ADR](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md#to-check-in-the-game), for one client and one character. The two that need a hand
+    outside the game (a broken file, a client closed by force) touch only the test addon's data and come last.
 
-### M3.4 — Manual and check in the game
-- Branch: `step/m3-4-manual`
-- Depends on: M3.3
+### M3.4 — The check in the game
+- Branch: `step/m3-4-check`
+- Depends on: M3.3, and the owner in the game
+- Suggested: Sonnet, medium effort. The work is to copy results in the right places; a check that fails goes back to Opus, high.
+- Files: `docs/checklists/M3.md`, the table of facts of ADR 0010, `docs/wiki/Store.md`, `ROADMAP.md`.
 - Done when:
-  - [ ] A real saved file goes up one schema and the older addon opens it read-only, in the game.
+  - [ ] Questions 1 to 5 passed: a saved file goes up one schema, and the older version opens it without changing it, after a `/reload` and
+    after a full logout.
+  - [ ] Questions 6 to 10 have an answer, or the reason why not, and the manual says what follows from them.
+  - [ ] What one client cannot show is listed.
 
 The addons move to it later, one at a time, because the data of the players is at stake ([adoption](adoption.md)).
 
 ### M3.R — Release `v0.3.0`
+- Depends on: M3.4 and `v0.2.0`
+- Suggested: Sonnet, low effort: the same steps as the releases before.
+- From this release the names of *Store* and the form of its list `setAside` are kept.

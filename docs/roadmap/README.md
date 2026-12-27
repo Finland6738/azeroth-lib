@@ -10,7 +10,7 @@ request. The short overview and the rules of every step are in [ROADMAP.md](../.
 | **M0** | [M0-foundations.md](M0-foundations.md) | Repository, tests, *Bus*, *Comm*, documentation | 4 | — | done |
 | **M1** | [M1-first-release.md](M1-first-release.md) | *Bus* and *Comm* completed, *Timers*, package, check in the game | 7 + R | `v0.1.0` | done |
 | **M2** | [M2-client.md](M2-client.md) | *Safe*, *Client*, *Report*: calls without errors, who the player is, error reports | 6 + R | `v0.2.0` | M2.1 to M2.6 built; two lines in the game and R left |
-| **M3** | [M3-store.md](M3-store.md) | *Store*: saved variables with schema and migrations | 4 + R | `v0.3.0` | proposed |
+| **M3** | [M3-store.md](M3-store.md) | *Store*: saved variables with schema and migrations | 4 + R | `v0.3.0` | specified (M3.1); the module is next |
 | **M4** | [M4-jobs-and-messages.md](M4-jobs-and-messages.md) | *Jobs*, *Outbox*, *Codec*: long work, waiting messages, damaged messages | 7 + R | `v0.4.0` | proposed |
 | **M5** | [M5-texts.md](M5-texts.md) | Language, text and hash, **feasibility first** | 3 + R | `v0.5.0` | proposed |
 | **M6** | [M6-stable.md](M6-stable.md) | Review, example addon, the gate for the addons, distribution | 5 + R | `v1.0.0` | proposed |
