@@ -154,7 +154,7 @@ it("loads in the order of its TOC with its own libraries, and sends nothing", fu
 	local C = client()
 	install(C)
 	for _, name in ipairs({ "AzerothLib-Bus-1.0", "AzerothLib-Comm-1.0", "AzerothLib-Timers-1.0",
-		"AzerothLib-Safe-1.0", "AzerothLib-Client-1.0", "AzerothLib-Report-1.0", "AzerothLib-Store-1.0", "AceComm-3.0",
+		"AzerothLib-Safe-1.0", "AzerothLib-Client-1.0", "AzerothLib-Report-1.0", "AzerothLib-Store-1.0", "AzerothLib-Jobs-1.0", "AceComm-3.0",
 		"AceDB-3.0", "CallbackHandler-1.0" }) do
 		eq(C.LibStub:GetLibrary(name, true) ~= nil, true, name)
 	end
@@ -1376,9 +1376,12 @@ local function computer(opts)
 		pc.ns = install(C, "Zorvah", function(E)
 			modern(E)
 			E.time = function() return 1000 * pc.starts end
+			-- a clock that goes with the time of the client, and a little at each look
+			local looks = 0
+			E.debugprofilestop = function() looks = looks + 1 return E.Client.time * 1000 + looks / 1000 end
 			if opts.setup then opts.setup(E, pc) end
 		end, opts.edit)
-		pc.ns.storeRecords = opts.records or 20
+		pc.ns.storeRecords, pc.ns.jobsUnits = opts.records or 20, opts.units or 8
 		pc.readable = {}
 		for field, text in pairs(pc.files) do
 			local chunk = loadstring(text)      -- nil: a file that cannot be read
@@ -1475,7 +1478,7 @@ it("session: one command and what NEXT says, over the files, and every check of 
 	eq(failures(report), "")
 	eq(lines(report, "not run"), 1, report)
 	has(line(report, "written again after one that could not be read"), "every file could be read")
-	has(report, "== Module checks: 20 passed, 0 failed, 0 not run ==")
+	has(report, "== Module checks: 27 passed, 0 failed, 0 not run ==")
 	has(report, "checks over several starts: session")
 	for _, part in ipairs({ "ADDON_LOADED, account, after a /reload", "ADDON_LOADED, account, after a login",
 		"ADDON_LOADED, character, after a /reload", "ADDON_LOADED, character, after a login" }) do
@@ -1530,7 +1533,7 @@ it("session: an infinite number that spoils the file of the character is found, 
 	eq(pc.hows, "reload reload login reload reload reload reload reload")
 	local report = pc.report
 	eq(failures(report), "")
-	has(report, "== Module checks: 20 passed, 0 failed, 0 not run ==")
+	has(report, "== Module checks: 27 passed, 0 failed, 0 not run ==")
 	has(line(report, "a file with all of these together"), "no: the variable was not there, another one of the same file was not there either")
 	has(line(report, "an infinite number:"), "THE FILE COULD NOT BE READ")
 	has(line(report, "an infinite number below 0"), "THE FILE COULD NOT BE READ")
@@ -1565,7 +1568,7 @@ it("session: a client without secrets, ADDONS_UNLOADING, AceDB and a clock says 
 	has(line(report, "AceDB reads newer data"), "[not run]")
 	has(line(report, "with AceDB used it, after a /reload"), "[not run]")
 	has(line(report, "with AceDB used it, after a login"), "AceDB-3.0 does not open here")
-	has(report, "== Module checks: 17 passed, 0 failed, 3 not run ==")
+	has(report, "== Module checks: 17 passed, 0 failed, 10 not run ==")
 	noneOf(report)
 end)
 
@@ -1726,15 +1729,101 @@ it("session: a saved state that is damaged is forgotten", function()
 	has(failures((pc.saved())), "the checks of Store ran to their end")
 end)
 
+-- The part of Jobs, alone, with its real amount of work and a client whose frames take 1/64 s and the work done in them.
+local function jobsAlone(opts)
+	opts = opts or {}
+	local setup = opts.setup
+	opts.units = opts.units or 1600
+	opts.setup = function(E, pc)
+		local C, looks = E.Client, 0
+		E.debugprofilestop = function() looks = looks + 1 return C.time * 1000 + looks / 50 end
+		if setup then setup(E, pc) end
+	end
+	local pc = computer(opts)
+	pc.start("login")
+	command(pc.C, "jobs")
+	pc.C.Client.advance(opts.wait or 40)
+	pc.hows = pc.follow()
+	pc.stop()
+	pc.report = pc.saved("jobs")
+	return pc
+end
+
+it("jobs: alone it takes one login, and every line has an answer", function()
+	local pc = jobsAlone()
+	local report = pc.report
+	eq(pc.hows, "login")
+	eq(failures(report), "")
+	has(report, "== Module checks: 7 passed, 0 failed, 0 not run ==")
+	eq(lines(report, "not run"), 2, "what only a /reload shows")
+	has(line(report, "every unit of the work"), "1600 units, 0 out of order")
+	-- the frames of this client last 100 ms: the work in one go comes on top, and in slices the limit
+	local function ms(title) return tonumber(line(report, title):match(": (%d+) ms, of %d+ frames")) end
+	eq(ms("with 0.4 s of work in one go") >= 500, true, line(report, "with 0.4 s of work in one go"))
+	eq(ms("with the same work in slices") <= 110, true, line(report, "with the same work in slices"))
+	eq(tonumber(line(report, "the same work in slices"):match("of (%d+) frames")) > 100, true)
+	has(line(report, "holds no frame longer"), "0 of ")
+	local a, b = line(report, "get the same time"):match(": (%d+) and (%d+) ms")
+	eq(math.abs(a - b) < 10 and a - 0 > 300, true, a .. " and " .. b)
+	has(line(report, "a yield inside a pcall is told"), ": told")
+	has(line(report, "what a yield inside a pcall does"), "attempt to yield across metamethod/C-call boundary")
+	has(line(report, "the stack of a job"), "[fact] client:")
+	has(line(report, "time of a yield"), "millionths of a second")
+	has(line(report, "smallest step of the clock"), "0.0200 ms")
+	has(line(report, "begun at ADDON_LOADED"), "40 units")
+	has(line(report, "drawn between ADDON_LOADED and PLAYER_ENTERING_WORLD, after a login"), ": 0")
+	has(line(report, "the first five frames in the world, after a login"), "100, 1")
+	noneOf(report)
+	onPurpose(pc, 0)
+end)
+
+it("jobs: a stack with names and paths of the computer, and a client where a yield inside a pcall works", function()
+	local pc = jobsAlone({ units = 8, setup = function(E)
+		E.debugstack = function() return "[Interface/AddOns/AzerothLibTest/M4Jobs.lua]:190: in function <D:/Games/Pemberton/Brannoc.lua:1>" end
+		-- as a client with a Lua of its own: the function runs as if there was no pcall
+		E.pcall = function(fn, ...)
+			if coroutine.running() and debug.getinfo(fn, "S").source:find("M4Jobs", 1, true) then return true, fn(...) end
+			return pcall(fn, ...)
+		end
+	end })
+	eq(failures(pc.report), "")
+	has(line(pc.report, "a yield inside a pcall is told"), ": it works")
+	has(line(pc.report, "what a yield inside a pcall does"), "it gives way")
+	has(line(pc.report, "the stack of a job"), "AzerothLibTest/M4Jobs.lua")
+	noneOf(pc.report)
+end)
+
+it("jobs: a defect put in the module on purpose is caught by its check", function()
+	local caught = {}
+	for _, defect in ipairs({
+		{ "if ms < lib.til and rises(ms) then return end", "if ms then return end", "holds no frame longer" },
+		{ "lib.spent = lib.spent + max(ms, LEAST)", "lib.spent = 0", "holds no frame longer" },
+		{ "lib.used[self.name] = used(self) + max(ms, LEAST)", "lib.used[self.name] = used(self) + (self.name == \"Two1\" and 0 or ms)", "get the same time" },
+		{ "job.asked = true", "", "a yield inside a pcall is told" },
+		{ "if #lib.busy == 0 then lib.frame:Hide() end", "", "its frame is hidden" },
+		{ "if self.onError then", "if false then", "stops no other" },
+		{ "lib.frame:Show()\n", "\n", "the checks of Jobs ran to their end" },      -- after its 120 s
+	}) do
+		local pc = jobsAlone({ units = defect[3]:find("same time") and 1600 or 200, wait = 130, edit = function(path, source)
+			if not path:find("AzerothLib-Jobs-1.0.lua", 1, true) then return source end
+			local from, to = source:find(defect[1], 1, true)
+			assert(from and not source:find(defect[1], to, true), "not once in the module: " .. defect[1])
+			return source:sub(1, from - 1) .. defect[2] .. source:sub(to + 1)
+		end })
+		caught[#caught + 1] = failures(pc.report):find(defect[3], 1, true) and "caught" or defect[1] .. "\n" .. pc.report
+	end
+	for _, text in ipairs(caught) do eq(text, "caught") end
+end)
+
 it("session: a later module adds its part from a file of its own, and a broken one stops nothing", function()
 	local ran = {}
 	local function more(ns)
 		local S = ns.session
-		S.add({ key = "jobs", title = "Jobs", titles = { "module: jobs go on", "module: never looked at" },
+		S.add({ key = "parcels", title = "Parcels", titles = { "module: parcels go on", "module: never looked at" },
 			begin = function(state, done) state.n = 0 ns.later(2, done) end,
 			loaded = function(state) state.n = state.n + 1 end,
 			work = function(state, done)
-				S.check(state, "module: jobs go on", state.n == 1, "1", tostring(state.n))
+				S.check(state, "module: parcels go on", state.n == 1, "1", tostring(state.n))
 				ns.later(1, done)
 			end,
 			needs = function(state) if state.n == 0 then return "any" end end,
@@ -1750,13 +1839,13 @@ it("session: a later module adds its part from a file of its own, and a broken o
 	end, setup = function(E) E.MORE = more end })
 	pc.start("login")
 	command(pc.C, "")
-	has(said(pc.C), "/aztest jobs - of those only the checks of Jobs")
+	has(said(pc.C), "/aztest parcels - of those only the checks of Parcels")
 	command(pc.C, "session")
 	pc.C.Client.advance(20)
 	eq(pc.follow(), "reload reload login reload", "the same starts serve all")
 	pc.stop()
 	local report = pc.saved()
-	has(line(report, "jobs go on"), "[passed]")
+	has(line(report, "parcels go on"), "[passed]")
 	has(line(report, "never looked at"), "[not run]")
 	has(line(report, "the checks of Bad ran to their end"), "[failed]")
 	has(line(report, "the checks of Slow ran to their end"), "still working after 5 s")
@@ -1765,7 +1854,7 @@ it("session: a later module adds its part from a file of its own, and a broken o
 	noneOf(report)
 	-- alone, by its key
 	pc.start("login")
-	command(pc.C, "jobs")
+	command(pc.C, "parcels")
 	pc.C.Client.advance(8)
 	eq(pc.follow(), "reload")
 end)

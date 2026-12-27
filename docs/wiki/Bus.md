@@ -79,6 +79,8 @@ end
 step()
 ```
 
+With the module [[Jobs|Jobs]] the coroutine is made for you: inside a job, `bus:EmitPaced(yield, "ROSTER_CHANGED", 40)`.
+
 While a delivery is paused:
 
 - **The same event can be emitted again.** The second `Emit` reaches every listener at once, also those the first has not reached

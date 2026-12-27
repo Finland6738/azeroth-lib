@@ -1,6 +1,6 @@
 -- What Accord, Threatwarden and Unspoken do today, done with the modules (docs/adr/0009; their main branches of 2026-12-27).
 -- The addons are GPL-3.0 and nothing here is their code: Today is what each of them answers, written again from its
--- behaviour, and Moved is the same with Safe, Client, Report and Timers. A line that begins with "differs" says where the two are
+-- behaviour, and Moved is the same with the modules. A line that begins with "differs" says where the two are
 -- not the same, on purpose. Above all, what an addon has already saved must be found, and not lost.
 local realType = type      -- read before any test: `type` of a client may be a fake one
 
@@ -787,4 +787,269 @@ it("Unspoken: its settings, with what it converts at every load before the defau
 		ui = { animations = false, narrator = { reduceMotion = true, alpha = 0.6, fontSize = 14 },
 			-- differs, for the better: today the player's shorter list gets the third emote of the default
 			wheel = { slices = 8, sets = { default = { "WAVE", "BOW" }, mine = { "DANCE" } } } } } }))
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Jobs: the long work of the three addons (docs/adr/0011)
+---------------------------------------------------------------------------------------------------------------------
+-- work(ms) is the only thing that takes time; frame() is one frame of the game and says how long it was held.
+local function work(ms) Client.ms = Client.ms + ms end
+local function frame()
+	Client.ms, Client.time = Client.ms + 0.5, Client.time + 1 / 64
+	local from = Client.ms
+	for i = #Client.timers, 1, -1 do
+		local timer = Client.timers[i]
+		if timer.at <= Client.time then table.remove(Client.timers, i) timer.fn() end
+	end
+	for _, f in ipairs(Client.frames) do
+		if f.shown and f.scripts.OnUpdate then f.scripts.OnUpdate(f, 1 / 64) end
+	end
+	return Client.ms - from
+end
+local function frames(n) for _ = 1, n do frame() end end
+local function drain()
+	local n, longest = 0, 0
+	while lib("Jobs").frame.shown do
+		n, longest = n + 1, math.max(longest, frame())
+		assert(n < 5000, "still working")
+	end
+	return n, longest
+end
+local function longWork(opts)
+	Client.ms = 5000
+	env().debugprofilestop = env().debugprofilestop or function() return Client.ms end
+	load("AzerothLib-Jobs-1.0/AzerothLib-Jobs-1.0.lua")
+	Client.ms = Client.ms + 0.5
+	return lib("Jobs"):New("Addon", opts)
+end
+-- n units of `ms`, each said in the log
+local function part(log, name, n, ms)
+	return function(yield)
+		for i = 1, n do work(ms) log[#log + 1] = name .. i yield() end
+	end
+end
+local WRITE, CHECK, RECEIVE = 2, 1, 0      -- Accord's three queues as priorities
+
+it("Accord: writing goes before checking and receiving, and a newer job takes the place of the one that waits", function()
+	local jobs, log = longWork(), {}
+	jobs:Run(part(log, "first", 1, 4), "first", { priority = WRITE })      -- the frame is full
+	jobs:Run(part(log, "receive", 2, 1), "receive", { priority = RECEIVE })
+	jobs:Run(part(log, "check", 2, 1), "check", { priority = CHECK })
+	jobs:Run(part(log, "old", 1, 1), "area", { priority = WRITE })
+	jobs:Run(part(log, "new", 1, 1), "area", { priority = WRITE })
+	drain()
+	eq(table.concat(log, " "), "first1 new1 check1 check2 receive1 receive2")
+end)
+
+it("Accord: nothing in combat, in an instance only what a raid needs, and a pause refuses new work", function()
+	local inside, paused, log = true, false, {}
+	local jobs = longWork({ hold = function(_, options) return paused or (inside and not (options and options.instance)) end })
+	local function ask(fn, key, options)      -- its guard against overload, and its 300 jobs at most
+		if paused or jobs:Count() >= 300 then return nil end
+		return jobs:Run(fn, key, options)
+	end
+	ask(part(log, "roster", 1, 1), "roster")
+	ask(part(log, "raid", 1, 1), "raid", { instance = true })
+	eq(table.concat(log, " "), "raid1")
+	inside = false
+	frames(40)
+	eq(table.concat(log, " "), "raid1 roster1", "looked at again after half a second")
+
+	Client.lockdown = true
+	ask(part(log, "fight", 1, 1), "fight", { instance = true })
+	frames(200)
+	eq(#log, 2, "nothing in combat, however long it lasts")
+	Client.lockdown = false
+	frame()
+	eq(log[3], "fight1", "differs, for the better: at the first frame after it")
+
+	paused = true
+	eq(ask(part(log, "x", 1, 1), "x"), nil)
+	paused, Client.lockdown = false, true
+	frame()
+	local kept = 0
+	for i = 1, 400 do if ask(function() end, i) then kept = kept + 1 end end
+	eq(kept, 300)
+	Client.lockdown = false
+	drain()
+	eq(jobs:Count(), 0)
+end)
+
+it("Accord: a provider that raises is left out and the others go on, each giving way inside its own part", function()
+	local jobs, log = longWork(), {}
+	local providers = {
+		{ "bags", part(log, "bags", 6, 1) },
+		{ "bank", function(yield) work(1) yield() work(5) yield() error("no bank", 0) end },
+		{ "mail", part(log, "mail", 6, 1) },
+	}
+	jobs:Run(function(yield)
+		for _, provider in ipairs(providers) do
+			local co = coroutine.create(provider[2])
+			while coroutine.status(co) ~= "dead" do
+				local ok, err = coroutine.resume(co, coroutine.yield)      -- the inner one gives way to this one ...
+				if not ok then log[#log + 1] = provider[1] .. " raised: " .. err end
+				yield()                                                    -- ... which asks if the frame has room
+			end
+		end
+	end, "collect")
+	local _, longest = drain()
+	eq(table.concat(log, " "), "bags1 bags2 bags3 bags4 bags5 bags6 bank raised: no bank mail1 mail2 mail3 mail4 mail5 mail6")
+	eq(longest <= 4 + 5, true, longest)
+	eq(jobs.errorCount, 0)
+end)
+
+it("Accord: work that must be done now is the same function, called whole, also inside another job", function()
+	local jobs, log = longWork(), {}
+	jobs:Run(function(yield)
+		part(log, "urgent", 6, 1)(function() end)
+		log[#log + 1] = "goes on"
+		yield()
+	end)
+	eq(table.concat(log, " "), "urgent1 urgent2 urgent3 urgent4 urgent5 urgent6 goes on")
+end)
+
+it("Threatwarden: slices the same at every run, with a clock that counts instructions", function()
+	local count, real, slices = 0, coroutine, {}
+	env().debugprofilestop = function() return count / 1000 end      -- a thousand instructions are "a millisecond"
+	env().coroutine = setmetatable({ create = function(fn)
+		local co = real.create(fn)
+		debug.sethook(co, function() count = count + 100 end, "", 100)
+		return co
+	end }, { __index = real })
+	local function build()
+		LibStub.libs, LibStub.minors, Client.frames, count = {}, {}, {}, 0
+		local jobs, sum, list = longWork({ onMeasure = function(ms) slices[#slices + 1] = ms end }), 0, {}
+		count = count + 500
+		jobs:Run(function(yield)
+			for i = 1, 20000 do
+				sum = (sum + i * 7) % 1000
+				if i % 50 == 0 then yield() end      -- rows: some fifty at a time, and no more 5,000
+			end
+			list.sum = sum
+		end, "report")
+		local n = 0
+		while lib("Jobs").frame.shown do count, n = count + 500, n + 1 frame() end
+		return list.sum, n
+	end
+	local sum, n = build()
+	eq(sum ~= nil, true)
+	eq(n > 5, true, "in many frames: " .. n)
+	for i, ms in ipairs(slices) do eq(ms <= 4 + 2, true, "slice " .. i .. ": " .. ms) end
+	local again, m = build()
+	eq(again .. " in " .. m, sum .. " in " .. n)
+end)
+
+it("Threatwarden: a report goes on in a fight, slower, while the summaries wait", function()
+	local jobs, log = longWork(), {}
+	Client.lockdown = true
+	jobs:Run(part(log, "summary", 2, 0.5), "summary")
+	jobs:Run(part(log, "report", 8, 0.5), "report", { combat = true })
+	local n = 0
+	while jobs:Waiting("report") do n = n + 1 eq(frame() <= 1 + 0.5, true) assert(n < 50, "it does not go on") end
+	eq(#log, 8, "differs: 1 ms for each frame, and not up to 5,000 rows")
+	eq(log[8], "report8")
+	Client.lockdown = false
+	frame()
+	eq(table.concat(log, " ", 9), "summary1 summary2")
+end)
+
+it("Threatwarden: what is heavy has a frame of its own, and the caller learns how the build ended", function()
+	local answers, waiting, recording = {}, {}, { rows = 40 }
+	local function answer(key, ...)
+		local done = waiting[key]
+		waiting[key] = nil
+		if done then answers[#answers + 1] = key .. " " .. all(...) end
+	end
+	local jobs = longWork({ quietErrors = true, onError = function(_, key) answer(key, nil, "error") end })
+	local function build(key, unit)
+		waiting[key] = true
+		jobs:Run(function(yield)
+			for _ = 1, 3 do
+				if recording.gone then return answer(key, nil, "deleted") end
+				unit()
+				yield()
+			end
+			yield(0)
+			work(3)      -- the heavy unit, alone in its frame
+			yield(0)
+			answer(key, "ready")
+		end, key)
+	end
+	build("fine", function() work(1) end)
+	local held = {}
+	while jobs:Waiting("fine") do held[#held + 1] = frame() end
+	eq(answers[1], "fine ready")
+	eq(table.concat(held, " "), "3 0", "alone, though the three units before it left room")
+	build("raises", function() work(1) error("no rows", 0) end)
+	eq(answers[2], "raises nil, error")
+	build("deleted", function() work(3) end)
+	recording.gone = true
+	drain()
+	eq(answers[3], "deleted nil, deleted")
+	eq(next(waiting), nil, "nobody waits for ever")
+end)
+
+it("Threatwarden: the message of a control effect does not wait behind a report", function()
+	onForever()      -- loads Timers
+	local jobs, timers, log = longWork(), lib("Timers"):New("Addon"), {}
+	jobs:Run(part(log, "report", 40, 1), "report")
+	local before = #log
+	timers:After(0, function() log[#log + 1] = "message" end)
+	frame()
+	eq(log[before + 1], "message", "differs, for the better: today it is one more job of the queue")
+	eq(jobs:Waiting("report"), true)
+end)
+
+it("Unspoken: a change of area drops the one in progress and goes before the encoding", function()
+	local jobs, log, live = longWork(), {}, {}
+	local function encode()
+		jobs:Run(part(log, "text", 12, 1), "encode", { priority = -1 })
+	end
+	local function change(area)
+		jobs:Cancel("area")
+		jobs:Run(function(yield)
+			live.half = area                       -- what a dropped change left is replaced
+			for i = 1, 6 do work(1) log[#log + 1] = area .. i yield() end
+			live.area, live.half = area, nil
+		end, "area")
+	end
+	encode()                                       -- at the end of the login: four of its units in this frame
+	change("hill")
+	frame()
+	eq(table.concat(log, " ", 5), "hill1 hill2 hill3 hill4")
+	change("wood")
+	drain()
+	eq(live.area, "wood")
+	eq(live.half, nil)
+	eq(table.concat(log, " ", 9), "wood1 wood2 wood3 wood4 wood5 wood6 text5 text6 text7 text8 text9 text10 text11 text12")
+end)
+
+it("Unspoken: a folder is loaded whole, and what comes after it has a frame of its own", function()
+	local jobs, log = longWork(), {}
+	local refused
+	env().LoadAddOn = function(yield)              -- the files of the folder run inside a call of the client
+		work(6)
+		refused = not pcall(yield, 0)
+		log[#log + 1] = "loaded"
+	end
+	jobs.quietErrors = true
+	jobs:Run(function(yield)
+		env().LoadAddOn(yield)
+		yield(0)
+		work(1)
+		log[#log + 1] = "ready"
+	end, "area")
+	eq(refused, true, "never inside: Lua raises")
+	eq(table.concat(log, " "), "loaded")
+	eq(jobs.errors[1].kind, "yield", "and the module says it")
+	frame()
+	eq(table.concat(log, " "), "loaded ready")
+end)
+
+it("Unspoken: without frames it works whole, at once", function()
+	env().CreateFrame = nil
+	local jobs, log = longWork(), {}
+	local function change(yield) for i = 1, 3 do log[#log + 1] = i yield() end end
+	if not jobs:Run(change, "area") then change(function() end) end
+	eq(table.concat(log, " "), "1 2 3")
 end)

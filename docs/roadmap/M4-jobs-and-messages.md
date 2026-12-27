@@ -7,7 +7,8 @@ refused when they arrive damaged (*Codec*).
 survives a lockdown and a logout; a message with a piece missing, doubled or changed is refused with a reason, or the manual says
 why the module is not needed.
 
-*State (2026-12-26): proposed. Nothing built.*
+*State (2026-12-27): M4.1 and M4.2 done together: the module Jobs is built, with its manual and its checks for the game, which are
+run at the end. Outbox and Codec: nothing built.*
 
 ### M4.1 — Jobs: specification
 - Branch: `step/m4-1-jobs-spec`
@@ -16,14 +17,15 @@ why the module is not needed.
   running at once when there is room, cancelling, errors. How several addons with the module share a frame. The limit of Lua 5.1: a
   job cannot give way from inside a `pcall`.
 - Done when:
-  - [ ] An ADR chooses between one limit for each addon and one for all of them, with the reasons.
+  - [x] An ADR chooses between one limit for each addon and one for all of them, with the reasons: one for all
+    ([ADR 0011](../adr/0011-long-work-in-slices-with-one-limit-for-all-the-addons.md)).
 
 ### M4.2 — Jobs: the module
 - Branch: `step/m4-2-jobs`
 - Depends on: M4.1
 - Done when:
-  - [ ] Tests with a clock under control show the limit kept, the order of the jobs, the replacement by key and the cancelling.
-  - [ ] A job that raises does not stop the others, and the frame that drives them hides when nothing waits.
+  - [x] Tests with a clock under control show the limit kept, the order of the jobs, the replacement by key and the cancelling.
+  - [x] A job that raises does not stop the others, and the frame that drives them hides when nothing waits.
 
 ### M4.3 — Outbox: specification
 - Branch: `step/m4-3-outbox-spec`
@@ -64,7 +66,7 @@ why the module is not needed.
 - Branch: `step/m4-7-manual`
 - Depends on: M4.2, M4.4 and M4.6
 - Done when:
-  - [ ] The test addon measures the longest frame with and without *Jobs*, and has the checks of the other modules. They run in the session of
+  - [ ] The test addon measures the longest frame with and without *Jobs* (done, [M4](../checklists/M4.md)), and has the checks of the other modules. They run in the session of
     [M6.3](M6-stable.md).
 
 ### M4.R — Release

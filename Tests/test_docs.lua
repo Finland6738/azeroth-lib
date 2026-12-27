@@ -1,6 +1,6 @@
 -- The Lua examples of the documentation: all compile, and the addon of "Getting started" runs.
 local PAGES = { "README.md", "docs/wiki/Getting-Started.md", "docs/wiki/Bus.md", "docs/wiki/Comm.md", "docs/wiki/Timers.md",
-	"docs/wiki/Safe.md", "docs/wiki/Client.md", "docs/wiki/Report.md", "docs/wiki/Store.md" }
+	"docs/wiki/Safe.md", "docs/wiki/Client.md", "docs/wiki/Report.md", "docs/wiki/Store.md", "docs/wiki/Jobs.md" }
 
 local function examples(page)
 	local out = {}
@@ -36,9 +36,11 @@ it("every example runs", function()
 			load("AzerothLib-Client-1.0/AzerothLib-Client-1.0.lua")
 			load("AzerothLib-Report-1.0/AzerothLib-Report-1.0.lua")
 			load("AzerothLib-Store-1.0/AzerothLib-Store-1.0.lua")
+			load("AzerothLib-Jobs-1.0/AzerothLib-Jobs-1.0.lua")
 			loadAceDB()
 			local E = getfenv(LibStub.GetLibrary)
 			E.print, E.SlashCmdList, E.MyAddonDB = function() end, {}, nil
+			E.IsInInstance = function() return false, "none" end
 			run(code, page .. " example " .. i)
 		end
 	end
@@ -168,4 +170,37 @@ it("Store: the other examples of the manual", function()
 	eq(shown[1], "5")
 	Client.fire("PLAYER_LOGOUT")
 	eq(E.MyAddonDB.profiles.Default.volume, 5, "AceDB alone would have taken it out")
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- The manual of Jobs: every example does what the page says
+---------------------------------------------------------------------------------------------------------------------
+it("Jobs: the examples of the manual", function()
+	local E, ms = getfenv(LibStub.GetLibrary), 0
+	-- each look at the clock takes a millisecond: every job needs several frames
+	E.debugprofilestop = function() ms = ms + 1 return ms end
+	local function example(n, inside, more)
+		local shown = {}
+		LibStub.libs, LibStub.minors, Client.frames = {}, {}, {}
+		for _, name in ipairs({ "Bus", "Timers", "Jobs" }) do load(("AzerothLib-%s-1.0/AzerothLib-%s-1.0.lua"):format(name, name)) end
+		E.print = function(...)
+			local out = {}
+			for i = 1, select("#", ...) do out[i] = tostring((select(i, ...))) end
+			shown[#shown + 1] = table.concat(out, " ")
+		end
+		E.IsInInstance = function() return inside end
+		run(examples("docs/wiki/Jobs.md")[n] .. (more or ""), "Jobs example " .. n)
+		Client.advance(30)
+		eq(LibStub("AzerothLib-Jobs-1.0").frame.shown, inside or false, "example " .. n .. " has ended")
+		return table.concat(shown, "; ")
+	end
+	eq(#examples("docs/wiki/Jobs.md"), 7)
+	eq(example(1, false, "\nC_Timer.After(5, function() print(list[1], list[2]) end)"), "Ann (60) Bea (12)")
+	eq(example(2), "The Harbour is ready", "the first area was cancelled")
+	eq(example(3, false, "\nC_Timer.After(5, function() print(people.Ann ~= nil, people.Bea) end)"), "true nil")
+	eq(example(4), "1 1; 2 left out; 3 3")
+	eq(example(5), "500500; 500500")
+	eq(example(6), "not in an instance; everywhere")
+	eq(example(6, true), "everywhere", "in an instance the other one waits")
+	eq(example(7), "40 members", "one job for a burst")
 end)

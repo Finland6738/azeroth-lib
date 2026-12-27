@@ -4,7 +4,8 @@ The test addon of AzerothLib: it checks in the game what the offline tests only 
 library; never distributed. Its report holds no names of characters, realms, guilds or accounts, so it can be pasted in public.
 
 The lines to run before a release, in one session with one client: the checklists of [M1](../../../docs/checklists/M1.md)
-(*Bus*, *Comm*, *Timers*), [M2](../../../docs/checklists/M2.md) (*Safe*, *Client*, *Report*) and [M3](../../../docs/checklists/M3.md) (*Store*).
+(*Bus*, *Comm*, *Timers*), [M2](../../../docs/checklists/M2.md) (*Safe*, *Client*, *Report*), [M3](../../../docs/checklists/M3.md) (*Store*)
+and [M4](../../../docs/checklists/M4.md) (*Jobs*).
 
 ## Build and install
 
@@ -122,12 +123,13 @@ Some questions need a `/reload` or a login in the middle: what comes back from t
 |---|---|
 | `/aztest session` | starts these checks, out of combat. **Type it once, then do what the line `NEXT:` in the chat says**: `/reload`, or log out and in. After each start the addon goes on by itself, and at the end shows the report |
 | `/aztest session report` | what is known so far |
-| `/aztest store` | the same for one part only, by its key: for what must be run again |
+| `/aztest store`, `/aztest jobs` | the same for one part only, by its key: for what must be run again |
 | `/aztest hands` | optional: the game ended by force, and a file that cannot be read. [M3](../../../docs/checklists/M3.md) says what to do |
 | `/aztest reset` | also forgets these checks, and empties their variables |
 
 What is known, and what comes next, is in `AzerothLibTestDB.run`, saved at each exit. A `/reload` too early only makes one more start necessary. The invented data of
 *Store* is in variables of its own, emptied at the end. Values that may spoil a file are only in the file of the character, which holds no report.
+The checks of *Jobs* hold the game for half a second at the command, on purpose, and are in the same `/reload` and login.
 
 One error is raised on purpose after the first `/reload`: with `/console scriptErrors 1` a window says `on purpose: a step of the checks of Store`.
 
@@ -136,7 +138,7 @@ One error is raised on purpose after the first `/reload`: with `/console scriptE
 A module that needs a `/reload` or a login adds a **part**, in a file of its own, and changes no other part. The starts are the same for all: a new part costs the
 player nothing when two `/reload`, one login and one more `/reload` are enough for it.
 
-1. Write `M4Jobs.lua` (the name is yours), and add it to both TOC files after `Session.lua`, with its saved variables if it needs them.
+1. Write `M4Parcels.lua` (the name is yours), and add it to both TOC files after `Session.lua`, with its saved variables if it needs them.
 2. Call `ns.session.add` once:
 
 ```lua
@@ -145,8 +147,8 @@ local session = ns.session
 local STAYS = "module: the work goes on after a /reload"
 
 session.add({
-	key = "jobs",                      -- also its command, /aztest jobs, which runs it alone
-	title = "Jobs",
+	key = "parcels",                   -- also its command, /aztest parcels, which runs it alone
+	title = "Parcels",
 	titles = { STAYS },                -- every line it may write, in order: one never written says [not run]
 	begin = function(state, done)      -- at the command. Call done() when ready, also later
 		state.starts = 0

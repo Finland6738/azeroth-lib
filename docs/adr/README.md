@@ -15,3 +15,4 @@ rewritten: a new one replaces it, and the old one says so.
 | [0008](0008-a-report-that-can-be-posted-in-public.md) | A report that can be posted in public | accepted (checked on WoW Forever with one client; "Names" and "The functions" amended by 0009) |
 | [0009](0009-what-the-addons-need-before-the-names-are-kept.md) | What the addons need, before the names are kept (amends parts of 0006, 0007 and 0008, adds to 0005) | accepted (not yet checked in the game) |
 | [0010](0010-saved-data-that-survives-the-versions-of-its-addon.md) | Saved data that survives the versions of its addon | accepted (*Store*; its checks are written, not yet run in the game) |
+| [0011](0011-long-work-in-slices-with-one-limit-for-all-the-addons.md) | Long work in slices, with one limit for all the addons | accepted (*Jobs*; its checks are written, not yet run in the game) |

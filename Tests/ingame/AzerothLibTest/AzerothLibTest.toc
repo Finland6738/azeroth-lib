@@ -23,5 +23,6 @@ M2.lua
 Session.lua
 M3Store.lua
 M3Hands.lua
+M4Jobs.lua
 All.lua
 Commands.lua

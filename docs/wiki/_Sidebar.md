@@ -12,6 +12,7 @@
 - [[Client|Client]]
 - [[Report|Report]]
 - [[Store|Store]]
+- [[Jobs|Jobs]]
 
 **Reference**
 - [[Versions and Compatibility|Versions-and-Compatibility]]

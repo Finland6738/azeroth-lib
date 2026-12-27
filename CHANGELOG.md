@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+Long work that does not freeze the game ([ADR 0011](docs/adr/0011-long-work-in-slices-with-one-limit-for-all-the-addons.md)). Not checked in the game yet.
+
+- AzerothLib-Jobs-1.0: `Run` does long work in slices, a little in each frame. All the addons that use it share one limit, 4 ms out of combat and 1 ms in combat for what asks for it, and the one that has used the least time goes first. With priorities, a key that replaces the job that waits, a condition that holds jobs, waiting some seconds inside a job, and cancelling at every moment. Its names are fixed from `v0.4.0`.
+- The manual of *Jobs*: what may change while a job waits, why `yield` cannot be inside a `pcall`, what happens at a logout.
+- The test addon checks *Jobs* with `/aztest session`, in the same starts as *Store*: the longest frame of the same work with and without the module, two addons that share a frame, the frames of a loading screen. The lines are in `docs/checklists/M4.md`.
+- Tests: the module with a clock that the tests move, and the long work of Accord, Threatwarden and Unspoken done with it.
+
 Saved data that survives the versions of its addon ([ADR 0010](docs/adr/0010-saved-data-that-survives-the-versions-of-its-addon.md)). Not checked in the game yet.
 
 - AzerothLib-Store-1.0: `Open` brings a saved variable with a schema number to today's shape, whole or not at all, and leaves data that is newer, damaged or that fails to migrate as it was; `Fill` puts in the defaults; `SetAside` keeps what is taken away. It works with parts that have a number of their own, and gives AceDB-3.0 a table it can write in. Its names are fixed from `v0.3.0`.

@@ -112,4 +112,4 @@ end)
   [[OffOwner|Bus#owners]].
 
 Next: every function of [[Bus|Bus]], [[Comm|Comm]], [[Timers|Timers]], [[Safe|Safe]], [[Client|Client]] and [[Report|Report]]; for the data your addon saves,
-[[Store|Store]].
+[[Store|Store]]; for work that takes longer than a frame, [[Jobs|Jobs]].

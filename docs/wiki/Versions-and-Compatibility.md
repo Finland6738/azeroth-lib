@@ -11,8 +11,9 @@
 | Clients with realms, retail, Classic, other clients of the game | not checked yet |
 
 The check in the game is a step of the milestones [M1](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M1-first-release.md)
-(*Bus*, *Comm*, *Timers*), [M2](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M2-client.md) (*Safe*, *Client*, *Report*)
-and [M3](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M3-store.md) (*Store*).
+(*Bus*, *Comm*, *Timers*), [M2](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M2-client.md) (*Safe*, *Client*, *Report*),
+[M3](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M3-store.md) (*Store*)
+and [M4](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M4-jobs-and-messages.md) (*Jobs*).
 
 ## What a client must have
 
@@ -25,6 +26,7 @@ and [M3](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M3-st
 | Client | for who the player is `UnitName`, `UnitFullName`, `GetNormalizedRealmName`, `GetRealmName`, `IsInGuild`, `GetGuildInfo`, `C_Club`; for the restrictions `InCombatLockdown`, `C_ChatInfo.InChatMessagingLockdown`, `C_RestrictedActions.GetAddOnRestrictionState`, `Enum.AddOnRestrictionType`; for the changes `CreateFrame`, `C_Timer.After`, `GetTime` and the events of the login, the guild, combat and the restrictions; the three checks for secrets of *Safe*. What is missing is no answer, or no restriction. It loads without any of them |
 | Report | `GetTime`, `GetBuildInfo`; the three checks for secrets of *Safe*. It loads without any of them |
 | Store | `geterrorhandler`; the three checks for secrets of *Safe*. It loads without any of them |
+| Jobs | `CreateFrame` and its script `OnUpdate`; `debugprofilestop`, or there is one unit for each frame; `GetTime`, `InCombatLockdown`; `geterrorhandler`; `debugstack`, only for `onError`; `issecretvalue`, asked only where it exists. It loads without any of them, and `Run` then returns `nil` |
 
 No module depends on an interface number.
 
@@ -49,4 +51,4 @@ Names that begin with `_`, and everything this manual does not describe, can cha
 *Bus*, *Comm* and *Timers* are under this promise since `v0.1.0`. [[Safe|Safe]], [[Client|Client]] and [[Report|Report]] are in `v0.1.0`
 but stay outside it until `v0.2.0`: their names, options, states, keys and order of results may change before that. The text of a report is not part of the
 promise: do not read it with code. [[Store|Store]] is in no release yet: its names, and the form of the list `setAside` in the saved data, are promised from
-`v0.3.0`.
+`v0.3.0`. [[Jobs|Jobs]] is in no release either: its names are promised from `v0.4.0`, and the numbers of its limit are not.

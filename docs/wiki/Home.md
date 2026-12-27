@@ -24,6 +24,7 @@ another: take the one you want and leave the rest. It works next to Ace3 and doe
 | Know who the player is, with a key for my saved data, and what is restricted now | [Client](https://github.com/Finland6738/azeroth-lib/wiki/Client) |
 | Give the player an error report that can be posted in public | [Report](https://github.com/Finland6738/azeroth-lib/wiki/Report) |
 | Keep saved data safe when my addon changes version, forward and back | [Store](https://github.com/Finland6738/azeroth-lib/wiki/Store) |
+| Do long work without freezing the game | [Jobs](https://github.com/Finland6738/azeroth-lib/wiki/Jobs) |
 | Decide between Comm and AceComm-3.0 | [Comm or AceComm](https://github.com/Finland6738/azeroth-lib/wiki/Comm#comm-or-acecomm-30) |
 | Know what may change in the next version | [Versions and Compatibility](https://github.com/Finland6738/azeroth-lib/wiki/Versions-and-Compatibility) |
 | Fix something that does not work | [Troubleshooting](https://github.com/Finland6738/azeroth-lib/wiki/Troubleshooting) |
@@ -39,6 +40,7 @@ another: take the one you want and leave the rest. It works next to Ace3 and doe
 | [AzerothLib-Client-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Client) | who the player is, with keys that also work on a client without realms, and what is restricted, with every change (names fixed only from `v0.2.0`) | LibStub |
 | [AzerothLib-Report-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Report) | the last errors, a short log and a report without paths, account names and the names you give it (names fixed only from `v0.2.0`) | LibStub |
 | [AzerothLib-Store-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Store) | saved variables with a schema number: old data comes to the shape of today, newer data is left as it was (not in a release, not checked in the game; names fixed only from `v0.3.0`) | LibStub |
+| [AzerothLib-Jobs-1.0](https://github.com/Finland6738/azeroth-lib/wiki/Jobs) | long work in slices, with one limit for each frame shared by all the addons (not in a release, not checked in the game; names fixed only from `v0.4.0`) | LibStub |
 
 More modules are proposed in the [roadmap](https://github.com/Finland6738/azeroth-lib/blob/main/ROADMAP.md).
 

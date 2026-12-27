@@ -44,7 +44,7 @@ Libs/AzerothLib/
 ```
 
 The tests, the tools, the documents and the pictures of the repository stay out. You load only the modules you use.
-*Safe*, *Client* and *Report* are in `v0.1.0`, but their names are fixed only from `v0.2.0`. [[Store|Store]] is newer than `v0.1.0`: it is only in the repository.
+*Safe*, *Client* and *Report* are in `v0.1.0`, but their names are fixed only from `v0.2.0`. [[Store|Store]] and [[Jobs|Jobs]] are newer than `v0.1.0`: they are only in the repository.
 
 ## By hand
 

@@ -12,4 +12,5 @@
 	<Include file="Libs\AzerothLib\AzerothLib-Client-1.0\AzerothLib-Client-1.0.xml"/>
 	<Include file="Libs\AzerothLib\AzerothLib-Report-1.0\AzerothLib-Report-1.0.xml"/>
 	<Include file="Libs\AzerothLib\AzerothLib-Store-1.0\AzerothLib-Store-1.0.xml"/>
+	<Include file="Libs\AzerothLib\AzerothLib-Jobs-1.0\AzerothLib-Jobs-1.0.xml"/>
 </Ui>

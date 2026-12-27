@@ -17,12 +17,14 @@ This page is the short version and the rules every step follows. **The developme
 - **Built** (M3.2): the module *Store*, three functions for saved data with a schema number
   ([ADR 0010](docs/adr/0010-saved-data-that-survives-the-versions-of-its-addon.md)). It was not checked in the game. Its manual and
   its checks for the game are written (M3.3): one command goes on by itself over each `/reload`, and later modules add their part to it.
-- **Next:** M4.
+- **Built** (M4.1 and M4.2): the module *Jobs*, long work in slices with one limit for all the addons
+  ([ADR 0011](docs/adr/0011-long-work-in-slices-with-one-limit-for-all-the-addons.md)). It was not checked in the game; its checks are in the same command.
+- **Next:** the rest of M4: *Outbox* and *Codec*.
 - **One check in the game, at the end** (the owner's decision, 2026-12-27): what is built after `v0.1.0` is checked in one session, when the
   whole library is written ([M6.3](docs/roadmap/M6-stable.md)). There is no release before it.
 - **The library first, the addons after** (the owner's decision, 2026-12-27): no other addon moves to the library before the library is
   complete and proved in the game. What that means, and the order after it, is in [adoption](docs/roadmap/adoption.md).
-- **Proposed:** M4 and M5, the other modules, and M6, `v1.0.0`; K1 to K3, the kit of the owner's addons. Their
+- **Proposed:** the rest of M4 and M5, the other modules, and M6, `v1.0.0`; K1 to K3, the kit of the owner's addons. Their
   order and content may change until they start.
 
 ## Milestones

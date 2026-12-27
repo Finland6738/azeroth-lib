@@ -16,5 +16,8 @@
 | The settings are lost at every start | `Store:Open` ran before `ADDON_LOADED`, or the variable is not in the `.toc` | open at your addon's own `ADDON_LOADED`: [Store](https://github.com/Finland6738/azeroth-lib/wiki/Store) |
 | Changes to the settings are not saved | `store.readOnly` is set, or something put a new table in `store.data` or in a part | look at `store.readOnly`, `store.why` and `store.problems` |
 | `open the part … before Fill gives it defaults` | the outer `Fill` ran first | open the parts, then `Fill`: [Parts](https://github.com/Finland6738/azeroth-lib/wiki/Store#parts-with-a-number-of-their-own) |
+| `yield() was called inside a pcall…` | Lua 5.1 cannot give way there | put the `pcall` around one unit: [Jobs](https://github.com/Finland6738/azeroth-lib/wiki/Jobs#pcall-and-yield) |
+| The game still stutters with *Jobs* | one unit takes too long: the module cannot cut it | set `onMeasure`, find the slices above 4 ms, and call `yield()` more often |
+| A job never starts | a fight, or `hold` returns `true` | `combat = true`, and look at `jobs:DebugLines()` |
 
 Still stuck? [[Reporting Bugs and Feedback|Reporting-Bugs-and-Feedback]].
