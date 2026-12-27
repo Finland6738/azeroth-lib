@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+Saved data that survives the versions of its addon ([ADR 0010](docs/adr/0010-saved-data-that-survives-the-versions-of-its-addon.md)). Not checked in the game yet.
+
+- AzerothLib-Store-1.0: `Open` brings a saved variable with a schema number to today's shape, whole or not at all, and leaves data that is newer, damaged or that fails to migrate as it was; `Fill` puts in the defaults; `SetAside` keeps what is taken away. It works with parts that have a number of their own, and gives AceDB-3.0 a table it can write in. Its names are fixed from `v0.3.0`.
+- Tests: the module with the real AceDB-3.0, and with the shapes of the saved variables of Accord, Threatwarden and Unspoken.
+
 What the released addons and Prestige will need, before the names of *Safe*, *Client* and *Report* are kept ([ADR 0009](docs/adr/0009-what-the-addons-need-before-the-names-are-kept.md)). No name was changed or taken away. Not checked in the game yet.
 
 - AzerothLib-Client-1.0 (`MINOR` 2): **fixed**, the second result of `Realm` (and of what uses it) was the realm as `GetRealmName` writes it while `GetNormalizedRealmName` was late, before the login or during a loading screen; an addon that builds its saved keys from it would have missed its data. Before the login it is now `"wait"`; later, the spelling the client gave before is remembered.

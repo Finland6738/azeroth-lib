@@ -2,7 +2,7 @@
 
 Usage: python -X utf8 Tests/run_tests.py [filter]     filter: only the tests whose "file > test" holds this text
 The tests are those of Tests/test_*.lua and, for the tools written in Python, the functions test_* of Tests/test_*.py.
-ChatThrottleLib and AceComm-3.0 are the real ones, of the tag the addons pin. They are read from the folder named by
+ChatThrottleLib, AceComm-3.0 and AceDB-3.0 are the real ones, of the tag the addons pin. They are read from the folder named by
 AZLIB_ACE3, or from Tests/.libs/<tag>, where they are downloaded the first time. ACE3_TAG below is the one place that
 names the version: tools/check_docs.py fails when a document names another.
 The test addon is built in a temporary folder by tools/build_test_addon.py: its tests read it as "built/...".
@@ -26,6 +26,7 @@ ACE3_TAG = "Release-r1403"
 ACE3_URL = f"https://raw.githubusercontent.com/WoWUIDev/Ace3/{ACE3_TAG}/"
 ACE3_FILES = ["LibStub/LibStub.lua", "CallbackHandler-1.0/CallbackHandler-1.0.lua", "AceComm-3.0/ChatThrottleLib.lua",
               "AceComm-3.0/AceComm-3.0.lua"]
+ACE3_FOR_TESTS = ["AceDB-3.0/AceDB-3.0.lua"]     # for Tests/test_store.lua; not in the test addon
 
 
 def fetch(url, waits=(2, 4, 8)):
@@ -59,7 +60,7 @@ def ace3_folder():
     if os.environ.get("AZLIB_ACE3"):
         return os.environ["AZLIB_ACE3"]
     folder = os.path.join(HERE, ".libs", ACE3_TAG)
-    for name in ACE3_FILES:
+    for name in ACE3_FILES + ACE3_FOR_TESTS:
         path = os.path.join(folder, name)
         if not os.path.isfile(path):
             save(path, fetch(ACE3_URL + name))

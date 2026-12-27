@@ -31,8 +31,9 @@ and does not replace it.
 | **[AzerothLib-Safe-1.0](docs/wiki/Safe.md)** | Calls to the client that say whether the function was missing, raised, was refused or gave secret values, and copies that hold only what can be read. Its names are fixed only from `v0.2.0` | LibStub |
 | **[AzerothLib-Client-1.0](docs/wiki/Client.md)** | Who the player is, with keys for saved data that also work on a client without realms, and what is restricted now, with every change. Its names are fixed only from `v0.2.0` | LibStub |
 | **[AzerothLib-Report-1.0](docs/wiki/Report.md)** | The last errors with their count, a short log and a report in plain text that can be posted in public: no paths, no account name, none of the names you give it. Its names are fixed only from `v0.2.0` | LibStub |
+| **[AzerothLib-Store-1.0](docs/wiki/Store.md)** | Saved variables with a schema number: old data is brought to today's shape whole or not at all, and data of a newer version of the addon is left as it was. Works next to AceDB-3.0. Not in a release and not checked in the game yet; its names are fixed only from `v0.3.0` | LibStub |
 
-Next on the [roadmap](ROADMAP.md): saved variables with migrations.
+Next on the [roadmap](ROADMAP.md): the manual of *Store* and its check in the game.
 
 ## Quick start
 
@@ -70,7 +71,7 @@ when you receive from people you do not trust, because it limits what they can m
 The [wiki](https://github.com/Finland6738/azeroth-lib/wiki) is the manual; its source is [docs/wiki](docs/wiki/Home.md):
 [Installation](docs/wiki/Installation.md) · [Getting started](docs/wiki/Getting-Started.md) · [Bus](docs/wiki/Bus.md) ·
 [Comm](docs/wiki/Comm.md) · [Timers](docs/wiki/Timers.md) · [Safe](docs/wiki/Safe.md) ·
-[Client](docs/wiki/Client.md) · [Report](docs/wiki/Report.md) ·
+[Client](docs/wiki/Client.md) · [Report](docs/wiki/Report.md) · [Store](docs/wiki/Store.md) ·
 [Versions and Compatibility](docs/wiki/Versions-and-Compatibility.md) ·
 [Troubleshooting](docs/wiki/Troubleshooting.md) ·
 [Reporting bugs](docs/wiki/Reporting-Bugs-and-Feedback.md) · [About](docs/wiki/About.md)
@@ -88,8 +89,8 @@ python -X utf8 tools/check_docs.py
 python -X utf8 tools/release.py
 ```
 
-The tests run the modules in Lua 5.1 on a small mock client, with the real ChatThrottleLib and AceComm-3.0: downloaded the first
-time into `Tests/.libs`, or read from the folder in `AZLIB_ACE3`. `tools/release.py` checks that the package holds only the
+The tests run the modules in Lua 5.1 on a small mock client, with the real ChatThrottleLib, AceComm-3.0 and AceDB-3.0:
+downloaded the first time into `Tests/.libs`, or read from the folder in `AZLIB_ACE3`. `tools/release.py` checks that the package holds only the
 modules and the licence; a pushed tag `v*` makes a release from it.
 
 ## Licence

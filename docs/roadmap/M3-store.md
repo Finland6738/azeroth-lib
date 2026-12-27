@@ -5,8 +5,8 @@
 **Exit criterion:** data written by a newer version of the addon is never changed by an older one; an interrupted or
 failed migration leaves the old data as it was.
 
-*State (2026-12-27): specified. [ADR 0010](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md) says why it is a module, and
-what the module does: three functions. Nothing is built, and nothing of it was checked in the game.*
+*State (2026-12-27): the module is built (M3.2), with its offline tests. [ADR 0010](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md)
+says why it is a module, and what it does: three functions. Nothing of it was checked in the game. The manual and the test addon (M3.3) are next.*
 
 **Why:** AceDB-3.0 gives profiles and defaults, and stays the right choice for them. It has no schema number and no
 migrations: addons add them by hand, and an older version started by mistake can damage newer data. All six addons compared have
@@ -36,12 +36,13 @@ The model and the effort of each step are a proposal for who starts it.
   before it needs it, `Tests/run_tests.py` (the real AceDB-3.0 of the pinned tag, for the tests only: it does not go in the test addon until
   M3.3 asks for it), `README.md`, `CHANGELOG.md`, and a first `docs/wiki/Store.md` with one line for each function (rule 4).
 - Done when:
-  - [ ] The thirteen groups of [the tests of the ADR](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md#tests-of-step-m32) are written and pass.
-  - [ ] Data of a newer schema, and data whose migration fails in every way listed, has the same content after a session of changes and a
+  - [x] The thirteen groups of [the tests of the ADR](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md#tests-of-step-m32) are written and pass.
+  - [x] Data of a newer schema, and data whose migration fails in every way listed, has the same content after a session of changes and a
     logout; also with the real AceDB.
-  - [ ] The comparison of M3.1 with the addons' own loaders is run again with the real module, and its result is in the pull request. It
+  - [x] The comparison of M3.1 with the addons' own loaders is run again with the real module, and its result is in the pull request. It
     uses the addons' code, so it is not committed.
-  - [ ] A point where the ADR proves wrong is corrected in the ADR, with the reason.
+  - [x] A point where the ADR proves wrong is corrected in the ADR, with the reason
+    ([settled while building](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md#settled-while-building-m32)).
 
 ### M3.3 — The manual and the test addon
 - Branch: `step/m3-3-manual`

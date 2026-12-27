@@ -1,7 +1,7 @@
 -- What Accord, Threatwarden and Unspoken do today, done with the modules (docs/adr/0009; their main branches of 2026-12-27).
 -- The addons are GPL-3.0 and nothing here is their code: Today is what each of them answers, written again from its
 -- behaviour, and Moved is the same with Safe, Client, Report and Timers. A line that begins with "differs" says where the two are
--- not the same, on purpose. Above all, a key an addon has already saved must be found.
+-- not the same, on purpose. Above all, what an addon has already saved must be found, and not lost.
 local realType = type      -- read before any test: `type` of a client may be a fake one
 
 local function env() return getfenv(LibStub.GetLibrary) end
@@ -536,4 +536,255 @@ it("Unspoken: its errors, by module, in lines for the chat", function()
 	local list = report:List()
 	eq(list[1].last - list[2].first > 4.5, true)
 	eq(list[1].stack, "a stack")
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Store: their saved variables, opened as the table of docs/adr/0010 says. The shapes are those of the released versions;
+-- the values, and the steps, which do what each addon's own do, are written for these tests
+---------------------------------------------------------------------------------------------------------------------
+local function store()
+	load("AzerothLib-Store-1.0/AzerothLib-Store-1.0.lua")
+	return lib("Store")
+end
+
+-- What the client would write, the keys in one order
+local function text(v)
+	if realType(v) ~= "table" then return realType(v) == "string" and ("%q"):format(v) or tostring(v) end
+	local lines = {}
+	for k, x in pairs(v) do lines[#lines + 1] = "[" .. text(k) .. "]=" .. text(x) end
+	table.sort(lines)
+	return "{" .. table.concat(lines, ",") .. "}"
+end
+
+local function relog(name)
+	local E = env()
+	E[name] = assert(loadstring("return " .. text(E[name])))()
+	return text(E[name])
+end
+
+local function nothing() end
+
+local ACCORD = { account = "AzerothAccordDB", char = "AzerothAccordCharDB", personal = "AzerothAccordPersonalDB" }
+local ACCORD_DEFAULTS = {
+	account = { schemaVersion = 6, token = "", chars = {}, mains = {}, guilds = {}, seenPages = {}, settings = { theme = "nebula", effects = true,
+		railLabels = false, windowScale = 100, notify = { bank = { chat = true, toast = true, sound = false, off = {} } }, minimap = {} } },
+	char = { schemaVersion = 6, ui = { lastView = "roster", columns = {}, byAccount = true }, outbox = {}, groups = { next = 0, apps = {}, mine = {} } },
+	personal = { schemaVersion = 6, chars = {}, hidden = { guilds = {}, realms = {} } },
+}
+local ACCORD_STEPS = {
+	account = { nothing, function(db) db.settings = db.settings or {} db.settings.theme = db.settings.theme or "nebula" end, nothing, nothing,
+		function(db)      -- the box on screen of the bank, unless every output was off
+			local bank = db.settings.notify and db.settings.notify.bank
+			if bank and (bank.chat or bank.sound) then bank.toast = true end
+		end,
+		function(db) db.settings.railLabels = false end },
+	char = { nothing, nothing, nothing, function(db) db.groups = db.groups or { next = 0, apps = {}, mine = {} } end, nothing, nothing },
+	personal = { nothing, nothing, nothing, nothing, nothing, nothing },      -- the addon has none today, and nobody notices
+}
+
+local function accordFile(n)
+	return {
+		account = { schemaVersion = n, token = "AAAAAAAAAAAAAAAAAAAAAA==", mains = { StormHill = "Player-1-01" },
+			chars = { StormHill = { ["Player-1-01"] = { name = "Anna", level = 60, seen = 1.7e9 } } },
+			guilds = { ["StormHill/The Lamps"] = { log = { "a;b;c", "d;e;f" }, bank = { [1] = { 4, 5 } } } },
+			settings = { theme = "aurora", effects = false, railLabels = true, discord = "anna", notify = { bank = { chat = true, toast = false, sound = false, off = {} } } } },
+		char = { schemaVersion = n, ui = { lastView = "bank", columns = { a = 1 }, windowPos = { point = "TOP", x = 1.25, y = -3 } }, outbox = { "message" } },
+		personal = { schemaVersion = n, chars = { ["Player-1-01"] = { name = "Anna", parts = { gear = { 1, 2 } } } }, seeded = true },
+	}
+end
+
+local function openAccord(Store, scope, more)
+	local options = { schema = 6, field = "schemaVersion", unnumbered = 0, steps = ACCORD_STEPS[scope] }
+	for k, v in pairs(more or {}) do options[k] = v end
+	return Store:Open(ACCORD[scope], options)
+end
+
+it("Accord: its three saved variables, from every number, without conversion and without loss", function()
+	local Store, E = store(), env()
+	for n = 0, 6 do
+		for scope, name in pairs(ACCORD) do
+			local file, expected = accordFile(n ~= 0 and n or nil)[scope], accordFile(6)[scope]
+			E[name] = file
+			local s = openAccord(Store, scope)
+			eq(s.readOnly, nil, s.why)
+			s:Fill(ACCORD_DEFAULTS[scope])
+			if scope == "account" then
+				if n < 5 then expected.settings.notify.bank.toast = true end
+				if n < 6 then expected.settings.railLabels = false end
+				expected.seenPages, expected.settings.windowScale, expected.settings.minimap = {}, 100, {}
+			elseif scope == "char" then
+				expected.groups, expected.ui.byAccount = { next = 0, apps = {}, mine = {} }, true
+			else
+				expected.hidden = { guilds = {}, realms = {} }
+			end
+			eq(text(E[name]), text(expected), scope .. " " .. n)
+			eq(#s.problems, 0)
+			-- the next login changes nothing
+			local saved = relog(name)
+			openAccord(Store, scope):Fill(ACCORD_DEFAULTS[scope])
+			eq(relog(name), saved)
+		end
+	end
+	-- the personal data opened without the six empty steps: noticed, and nothing is lost
+	E.AzerothAccordPersonalDB = accordFile(3).personal
+	eq(openAccord(Store, "personal", { steps = {} }).why, "step 4: missing")
+	eq(relog("AzerothAccordPersonalDB"), text(accordFile(3).personal))
+end)
+
+it("Accord: a newer file is left as it is, also under its own rules", function()
+	local Store = store()
+	for scope, name in pairs(ACCORD) do
+		local file = accordFile(7)[scope]
+		file.future = { { "x" } }
+		env()[name] = file
+		local before = text(file)
+		local s = openAccord(Store, scope)
+		eq(s.readOnly, "newer")
+		s:Fill(ACCORD_DEFAULTS[scope])
+		s.data.token, s.data.chars, s.data.future = "another", {}, nil
+		if s.data.settings then s.data.settings.theme = "accord" end
+		eq(relog(name), before)
+	end
+end)
+
+it("Accord: a wrong value goes back to its default and is kept; the token is its own rule", function()
+	local Store, E = store(), env()
+	local file = accordFile(6)
+	file.char.groups = { next = "three", apps = true, mine = {} }
+	file.account.token, file.account.guilds = 5, "lost"
+	E.AzerothAccordCharDB, E.AzerothAccordDB = file.char, file.account
+	local s = openAccord(Store, "char")
+	s:Fill(ACCORD_DEFAULTS.char)
+	eq(text(s.data.groups), text({ next = 0, apps = {}, mine = {} }))
+	eq(#s.data.setAside, 2)      -- differs, for the better: today the two wrong values stay
+	s = openAccord(Store, "account")
+	s:Fill(ACCORD_DEFAULTS.account)
+	eq(s.data.token, "")
+	if #s.data.token ~= 24 then s.data.token = ("B"):rep(22) .. "==" end
+	eq(#s.data.setAside, 2)      -- differs, for the better: today "lost" is gone
+	eq(relog("AzerothAccordDB"):find("lost", 1, true) ~= nil, true)
+end)
+
+local WARDEN_DEFAULTS = { schema = 9, settings = { theme = "nebula", monitor = { warning = 82, danger = 91 }, plates = { enabled = true, scale = 1 } },
+	profiles = { tank = { monitor = { warning = 82 } } }, sessions = {}, corrupt = {} }
+
+-- the size of the plates was a word: done at every load, before the defaults
+local function plates(data)
+	local p = type(data.settings) == "table" and data.settings.plates
+	if type(p) ~= "table" or p.size == nil then return end
+	p.scale, p.size = p.scale or ({ small = 0.8, medium = 1, large = 1.25 })[p.size], nil
+end
+
+local function openWarden(Store)
+	return Store:Open("AzerothThreatwardenDB", { schema = 9, unnumbered = 0, steps = { nothing, nothing, nothing, nothing,
+		function(db)      -- the pair of the old defaults becomes the new one; any other is a choice
+			local m = db.settings and db.settings.monitor
+			if m and m.warning == 70 and m.danger == 90 then m.warning, m.danger = 82, 91 end
+		end,
+		nothing, function(db) db.profiles = db.profiles or { tank = { monitor = { warning = db.settings.monitor.warning } } } end, nothing, nothing } })
+end
+
+it("Threatwarden: its account data goes up, with the recordings and the size of the plates", function()
+	local Store, E = store(), env()
+	local sessions = { { id = 1, cols = ("z"):rep(8000), mobs = { { 1, 2 } } }, { id = 2, cols = "short" } }
+	for _, order in ipairs({ "right", "wrong" }) do
+		E.AzerothThreatwardenDB = { schema = 4, settings = { theme = "warden", monitor = { warning = 70, danger = 90 }, plates = { size = "large" } }, sessions = sessions, unknown = 1 }
+		local s = openWarden(Store)
+		eq(s.readOnly, nil, s.why)
+		eq(s.found, 4)
+		if order == "right" then plates(s.data) end
+		s:Fill(WARDEN_DEFAULTS)
+		plates(s.data)
+		eq(s.data.settings.plates.scale, order == "right" and 1.25 or 1, "Fill comes after the addon's own conversion")
+		if order == "right" then
+			eq(text(E.AzerothThreatwardenDB), text({ schema = 9, settings = { theme = "warden", monitor = { warning = 82, danger = 91 }, plates = { enabled = true, scale = 1.25 } },
+				profiles = { tank = { monitor = { warning = 82 } } }, sessions = sessions, corrupt = {}, unknown = 1 }))
+		end
+	end
+	E.AzerothThreatwardenDB = { schema = 10, settings = { plates = { size = "huge" } }, sessions = sessions }
+	local before = text(E.AzerothThreatwardenDB)
+	local s = openWarden(Store)
+	plates(s.data)
+	s:Fill(WARDEN_DEFAULTS)
+	s.data.sessions[1] = nil
+	eq(s.readOnly, "newer")
+	eq(relog("AzerothThreatwardenDB"), before)
+end)
+
+it("Threatwarden: a wrong table is kept whole", function()
+	local Store, E = store(), env()
+	local long = {}
+	for i = 1, 80 do long["key" .. i] = i end
+	E.AzerothThreatwardenDB = { schema = 9, settings = { theme = long } }
+	openWarden(Store):Fill(WARDEN_DEFAULTS)
+	eq(text(E.AzerothThreatwardenDB.setAside), text({ { path = "settings.theme", value = long } }))      -- differs, for the better: today it is cut to 50 keys
+	eq(E.AzerothThreatwardenDB.settings.theme, "nebula")
+end)
+
+local UNSPOKEN = { schema = 7, field = "schemaVersion", unnumbered = 0 }
+local function openUnspoken(Store, steps)
+	local options = { steps = steps }
+	for k, v in pairs(UNSPOKEN) do options[k] = v end
+	return Store:Open("AzerothUnspokenCharacterDB", options)
+end
+
+local function unspokenFile(n)
+	return { schemaVersion = n, memory = { uses = { hello = 3 }, recent = {} }, personality = { version = 2, archetype = "sage", traits = { calm = 70 } },
+		memories = { version = 3, nextId = 9, entries = { { id = 8, t = 1.7e9, text = "a place" } }, places = {} },
+		relationships = { version = 13, npcs = { [1234] = { a = 12, b = -3 } }, players = { ["Zoe-StormHill"] = { user = true } } }, windows = {} }
+end
+
+it("Unspoken: a step that raises leaves the data of the character whole", function()
+	local Store, E = store(), env()
+	E.AzerothUnspokenCharacterDB = unspokenFile(6)
+	local steps = { nothing, nothing, nothing, nothing, nothing, nothing, function(db) db.memory.uses = {} db.relationships = nil error("no engine", 0) end }
+	local s = openUnspoken(Store, steps)
+	Client.errors = {}
+	eq(s.readOnly, "failed")
+	eq(s.why, "step 7: no engine")
+	eq(s.data.memory.uses.hello, 3)
+	s.data.relationships = {}
+	eq(relog("AzerothUnspokenCharacterDB"), text(unspokenFile(6)))      -- differs, for the better: today half of it is saved
+	steps[7] = nothing
+	s = openUnspoken(Store, steps)
+	eq(s.readOnly, nil)
+	eq(relog("AzerothUnspokenCharacterDB"), text(unspokenFile(7)))
+end)
+
+it("Unspoken: a part of a newer version is left alone while the rest is saved", function()
+	local Store, E = store(), env()
+	local file = unspokenFile(7)
+	file.relationships.version, file.relationships.npcs[1234].fate = 14, { "new", 1 }
+	E.AzerothUnspokenCharacterDB = file
+	local before = text(file.relationships)
+	local character = openUnspoken(Store)
+	local function part(name, schema) return Store:Open(name, { within = character, field = "version", schema = schema, unnumbered = schema }) end
+	local relationships, memories = part("relationships", 13), part("memories", 3)
+	eq(relationships.readOnly, "newer")
+	eq(memories.readOnly, nil)
+	character:Fill({ memory = { uses = {}, last = {} }, windows = {}, ui = { page = "" }, relationships = { version = 13, npcs = {}, players = {}, towns = {} } })
+	relationships:Fill({ npcs = {}, players = {}, towns = {} })
+	relationships.data.npcs[1234].a = 99
+	memories.data.nextId = 10
+	character.data.memory.uses.hello = 4
+	relog("AzerothUnspokenCharacterDB")
+	eq(text(E.AzerothUnspokenCharacterDB.relationships), before)
+	eq(E.AzerothUnspokenCharacterDB.memories.nextId, 10)
+	eq(E.AzerothUnspokenCharacterDB.memory.uses.hello, 4)
+	eq(E.AzerothUnspokenCharacterDB.schemaVersion, 7, "the number does not rise because of the module")
+end)
+
+it("Unspoken: its settings, with what it converts at every load before the defaults", function()
+	local Store, E = store(), env()
+	E.AzerothUnspokenDB = { schemaVersion = 7, settings = { locale = "it", chat = { mode = "PREVIEW" },
+		ui = { narrator = { reduceMotion = true, alpha = 0.6 }, wheel = { sets = { default = { "WAVE", "BOW" }, mine = { "DANCE" } } } } } }
+	local s = Store:Open("AzerothUnspokenDB", { schema = 7, field = "schemaVersion", unnumbered = 0 })
+	local ui = s.data.settings.ui
+	if ui.animations == nil and ui.narrator.reduceMotion then ui.animations = false end
+	s:Fill({ settings = { locale = "en", chat = { mode = "PRIVATE", floodSeconds = 4 }, ui = { animations = true, narrator = { alpha = 0.8, fontSize = 14 },
+		wheel = { slices = 8, sets = { default = { "WAVE", "DANCE", "BOW" } } } } } })
+	eq(text(E.AzerothUnspokenDB), text({ schemaVersion = 7, settings = { locale = "it", chat = { mode = "PREVIEW", floodSeconds = 4 },
+		ui = { animations = false, narrator = { reduceMotion = true, alpha = 0.6, fontSize = 14 },
+			-- differs, for the better: today the player's shorter list gets the third emote of the default
+			wheel = { slices = 8, sets = { default = { "WAVE", "BOW" }, mine = { "DANCE" } } } } } }))
 end)

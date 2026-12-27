@@ -11,6 +11,7 @@
 - [[Safe|Safe]]
 - [[Client|Client]]
 - [[Report|Report]]
+- [[Store|Store]]
 
 **Reference**
 - [[Versions and Compatibility|Versions-and-Compatibility]]

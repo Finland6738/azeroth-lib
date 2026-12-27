@@ -14,4 +14,4 @@ rewritten: a new one replaces it, and the old one says so.
 | [0007](0007-who-the-player-is-and-what-is-restricted.md) | Who the player is and what is restricted | accepted (checked on WoW Forever with one client; points 1, 4, 8, 9, 10 and 12 amended by 0009) |
 | [0008](0008-a-report-that-can-be-posted-in-public.md) | A report that can be posted in public | accepted (checked on WoW Forever with one client; "Names" and "The functions" amended by 0009) |
 | [0009](0009-what-the-addons-need-before-the-names-are-kept.md) | What the addons need, before the names are kept (amends parts of 0006, 0007 and 0008, adds to 0005) | accepted (not yet checked in the game) |
-| [0010](0010-saved-data-that-survives-the-versions-of-its-addon.md) | Saved data that survives the versions of its addon | accepted (specification of *Store*; not built yet) |
+| [0010](0010-saved-data-that-survives-the-versions-of-its-addon.md) | Saved data that survives the versions of its addon | accepted (*Store*; not yet checked in the game) |
