@@ -238,12 +238,11 @@ Seen on WoW Forever with one client and one character (2026-12-27), outside inst
   `PLAYER_ENTERING_WORLD`. After a login the guild came one to two seconds later;
 - the sender of one's own guild message is the name, a space and the surname, in the dungeon too, and `IsPlayer` answers `true`;
 - in a fight `"combat"` and `"addon.Combat"` changed with the events, and `Listen` told both; in the dungeon `"addon.Map"` was on;
-- entering the dungeon, the client said for a moment that there was no guild: see [At a loading screen](#at-a-loading-screen).
+- entering the dungeon, the client said for a moment that there was no guild, from `PLAYER_LEAVING_WORLD` until about a second later. A listener that knew the guild was told nothing: see [At a loading screen](#at-a-loading-screen).
 
 The rest relies on the client's documentation, on the wiki and on what the owner's addons saw. Not checked:
 
-- **in the game, what the module does at a loading screen since that was corrected**, and whether the client sends `PLAYER_LEAVING_WORLD`;
-- a client with realms: every rule for it, and that `GetNormalizedRealmName` is silent before the login and during a loading screen, as the wiki says;
+- a client with realms, which WoW Forever is not: every rule for it, and that `GetNormalizedRealmName` is silent before the login and during a loading screen, as the wiki says;
 - `"name only"`, `SavedKey`, and `IsPlayer` of another player;
 - a client with neither realms nor `UnitFullName`: `PlayerKey` would say `"wait"` for ever. None is known;
 - that a realm or a surname never comes after `PLAYER_ENTERING_WORLD`. If one did, the key would change, and your listener would hear it;

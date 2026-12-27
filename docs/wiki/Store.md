@@ -278,4 +278,4 @@ Not known:
 - what your addon gets when its file cannot be read. Probably nothing, as at a first start, and the file is then written over;
 - what is left when the client is closed by force. Probably what the last `/reload` or logout wrote.
 
-One client cannot show: a file too large for the client's memory, two clients on one account, a real disconnection, retail, Classic and clients with realms.
+One client cannot show: a file too large for the client's memory, two clients on one account, a real disconnection.

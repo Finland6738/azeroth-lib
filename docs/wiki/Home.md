@@ -2,9 +2,9 @@
 
 ![AzerothLib logo: an old book with two parchment scrolls on it and a ribbon of green light rising from them](../../assets/social-preview.jpg)
 
-**Small, independent libraries for World of Warcraft addons.**
+**Small, independent libraries for addons of WoW Forever.**
 
-AzerothLib is a set of modules for addon developers. Each module is one Lua file registered with LibStub, and none needs
+AzerothLib is a set of modules for developers of addons for **WoW Forever**; other versions of the game are not planned for now. Each module is one Lua file registered with LibStub, and none needs
 another: take the one you want and leave the rest. It works next to Ace3 and does not replace it.
 
 > **Version `v0.5.0`.** The modules pass their offline tests on a simulated client, with the real ChatThrottleLib and

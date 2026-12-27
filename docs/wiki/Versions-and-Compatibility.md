@@ -8,7 +8,7 @@
 | World of Warcraft: Forever 1.60.1, build 71619, enUS, on 2026-12-27: one client, one character in a guild | the checks of every module of `v0.1.0` passed |
 | On WoW Forever: the modules of `v0.5.0`, all of them, on 2026-12-27: one client, one character, one party dungeon | the checks passed (51 of 51); one defect of *Client* at a loading screen found, corrected, and seen correct in the game the same day |
 | On WoW Forever: another client receiving the messages, group and raid, encounters, PvP, chat lockdown | not checked yet |
-| Clients with realms, retail, Classic, other clients of the game | not checked yet |
+| Other versions of the game: retail, Classic | not planned for now, and never tried: the library is made for WoW Forever |
 
 The check in the game is a step of the milestones [M1](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M1-first-release.md)
 (*Bus*, *Comm*, *Timers*), [M2](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M2-client.md) (*Safe*, *Client*, *Report*),

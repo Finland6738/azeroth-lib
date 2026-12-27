@@ -6,7 +6,7 @@
 ![Lua 5.1](https://img.shields.io/badge/Lua-5.1-000080)
 ![Release: v0.5.0](https://img.shields.io/badge/release-v0.5.0-blue)
 
-**Small, independent libraries for World of Warcraft addons.**
+**Small, independent libraries for addons of WoW Forever.**
 
 Take one module or all of them: each is a folder with one Lua file, registered with
 [LibStub](https://www.wowace.com/projects/libstub) under its own name, and none needs another. AzerothLib works next to Ace3
@@ -20,7 +20,8 @@ and does not replace it.
 > **Version `v0.5.0`, checked in the game only in part.** The modules pass their offline tests on a simulated client, with the real
 > ChatThrottleLib and AceComm-3.0, and their checks on WoW Forever 1.60.1 with one client and one character. The last ones were on 2026-12-27,
 > with 42 minutes of play and dungeons. Not checked: another
-> client receiving the messages, group and raid, encounters, PvP, chat lockdown, clients with realms, retail and Classic.
+> client receiving the messages, group and raid, encounters, PvP and chat lockdown.
+> **It is made for WoW Forever only.** Other versions of the game are not planned for now, and nothing was tried on them.
 > The names and functions of all the modules are kept from this version on.
 
 ## Modules

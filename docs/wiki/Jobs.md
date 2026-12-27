@@ -252,4 +252,4 @@ Seen on WoW Forever with one client (2026-12-27), where every check of the modul
 - **no frame was counted during a loading screen**: a job begun at `ADDON_LOADED` does its first slice at once and goes on in the world;
 - `yield` inside a `pcall` raises, as said [above](#pcall-and-yield).
 
-Not checked: a slow computer, several real addons together, a raid, the limit in a fight, retail and Classic.
+Not checked: a slow computer, several real addons together, a raid, the limit in a fight.

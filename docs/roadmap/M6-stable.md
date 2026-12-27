@@ -2,7 +2,7 @@
 
 **Goal:** `v1.0.0`: a library a stranger can choose, embed and trust without asking anybody.
 
-**Exit criterion:** every module was checked in the game on every client the manual names as supported, and used by at
+**Exit criterion:** every module was checked in the game on WoW Forever, the only version of the game the library is made for, and used by at
 least one released addon.
 
 *State (2026-12-27): M6.1 and M6.2 are done, and the session of M6.3 passed: 51 of 51, with one defect found, corrected and seen
@@ -43,8 +43,7 @@ correct in the game ([one page](../checklists/M6.md)). The gate is passed, with 
   - [x] The example addon (M6.2) stayed on during normal play, a dungeon included if one happens, with no error in its report. *Proof: 42 minutes, dungeons included, seven reports with `Errors: none`; and
     [the frames measured](../checklists/M6.md#the-frames-measured).*
   - [x] No known defect of a module is open, or it is written with what it can cause. *One was found, the guild at a loading screen: corrected, and the correction was seen in the game at two loading screens.*
-  - [x] What is **not** proved is [listed in plain words](../checklists/M6.md#what-stays-not-proved): another player receiving messages, group and raid, clients with realms, retail and
-    Classic, unless they were checked by then.
+  - [x] What is **not** proved is [listed in plain words](../checklists/M6.md#what-stays-not-proved): another player receiving messages, group and raid, bosses, PvP and closed chat.
   - [x] The version is released, with the owner's yes to the tag. *[`v0.5.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.5.0), 2026-12-27.*
 
 **If every check passes, the addons begin** ([adoption](adoption.md)): that is the owner's decision of 2026-12-27.
@@ -56,9 +55,9 @@ correct in the game ([one page](../checklists/M6.md)). The gate is passed, with 
   - [ ] The text of the page and the package are ready.
 
 ### M6.5 — The supported clients
-- Branch: `step/m6-5-clients`
-- Scope: the checklists of every module on each client; the table in *Versions and Compatibility*.
+**Not needed** (the owner's decision, 2026-12-27): the library is made for WoW Forever only. Other versions of the game are not planned for now, and the manual says so. What the modules already do on a client
+with realms stays, tested offline only; it would be checked if another version is ever wanted.
 - Done when:
-  - [ ] Every client in the table has a date and a result.
+  - [x] The one client in the table of *Versions and Compatibility*, WoW Forever, has a date and a result.
 
 ### M6.R — Release `v1.0.0`

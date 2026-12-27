@@ -80,7 +80,7 @@ not in another.
   `v0.2.0` back; the facts about realms stay *not yet* in the ADRs.
 - Done when:
   - [x] The checks, added to the test addon, ran on Forever, after a login and after a `/reload`.
-  - [ ] Later, holding nothing back: the same on a client with realms.
+  - A client with realms: not needed, as the library is made for WoW Forever only (the owner's decision, 2026-12-27).
   - [x] The facts marked *not yet* in [ADR 0006](../adr/0006-safe-calls-with-a-state.md) were tried on a client that gives
     secret values, `pcall` and `select` first. Not tried, because the test addon cannot make them: a table marked to give secrets,
     and an event of a refused call that names another addon.

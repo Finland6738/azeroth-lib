@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The documents say that the library is made for WoW Forever only: other versions of the game are not planned for now. No module changed.
+- The page of *Client* says what the game showed at a loading screen.
+
 ## 0.5.0 — 2026-12-27
 
 *Store* and *Jobs* are new, and all eight modules are complete: **the names and functions of every module are kept from this version on**. It holds the milestones M2 to M5, which the documents
