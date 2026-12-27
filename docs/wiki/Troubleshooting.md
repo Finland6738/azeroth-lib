@@ -13,5 +13,8 @@
 | A listener fails and only the first error is shown | the same text goes to the game once | `bus.errorCount` and `bus.errors` have the others |
 | A call set with a key never runs | each `After` with that key starts the wait again | use [Within](https://github.com/Finland6738/azeroth-lib/wiki/Timers#one-call-for-many) |
 | `After` or `Every` returns `nil` | the client has no timers | run the function at once, or do without |
+| The settings are lost at every start | `Store:Open` ran before `ADDON_LOADED`, or the variable is not in the `.toc` | open at your addon's own `ADDON_LOADED`: [Store](https://github.com/Finland6738/azeroth-lib/wiki/Store) |
+| Changes to the settings are not saved | `store.readOnly` is set, or something put a new table in `store.data` or in a part | look at `store.readOnly`, `store.why` and `store.problems` |
+| `open the part … before Fill gives it defaults` | the outer `Fill` ran first | open the parts, then `Fill`: [Parts](https://github.com/Finland6738/azeroth-lib/wiki/Store#parts-with-a-number-of-their-own) |
 
 Still stuck? [[Reporting Bugs and Feedback|Reporting-Bugs-and-Feedback]].

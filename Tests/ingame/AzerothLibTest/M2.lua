@@ -29,6 +29,14 @@ local function counted(body)
 	return modules, all
 end
 
+function m2.counts(out, body)
+	local modules, all = counted(ns.plain(body))
+	out[#out + 1] = ("== Module checks: %d passed, %d failed, %d not run =="):format(modules.passed or 0, modules.failed or 0,
+		modules["not run"] or 0)
+	out[#out + 1] = ("With the facts about the client: %d passed, %d failed, %d not run, %d facts"):format(all.passed or 0,
+		all.failed or 0, all["not run"] or 0, all.fact or 0)
+end
+
 function m2.reportText()
 	local out, body = {}, {}
 	ns.versions(out)
@@ -40,11 +48,7 @@ function m2.reportText()
 		step("the report of " .. part[1], part[2], body, part[3])
 	end
 	for _, line in pairs(broken) do body[#body + 1] = line end
-	local modules, all = counted(ns.plain(body))
-	out[#out + 1] = ("== Module checks: %d passed, %d failed, %d not run =="):format(modules.passed or 0, modules.failed or 0,
-		modules["not run"] or 0)
-	out[#out + 1] = ("With the facts about the client: %d passed, %d failed, %d not run, %d facts"):format(all.passed or 0,
-		all.failed or 0, all["not run"] or 0, all.fact or 0)
+	m2.counts(out, body)
 	for _, line in ipairs(body) do out[#out + 1] = line end
 	return ns.join(out)
 end

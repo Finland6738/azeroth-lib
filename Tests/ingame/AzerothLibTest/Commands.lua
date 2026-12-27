@@ -12,9 +12,11 @@ local HELP = {
 	"/aztest queue <where> - one message replaced and one cancelled while they wait",
 	"/aztest probe <where> - single pieces around 255 bytes",
 	"/aztest use comm|ace - send and receive the test messages with Comm or with AceComm-3.0",
-	"/aztest reset - forget the results",
+	"/aztest reset - forget the results, and the checks that go on over a /reload",
 	"/aztest m2 - the checks of Safe, Client and Report, and the window with their report",
 	"/aztest m2 text - a report made by the module Report: to look at, not to paste",
+	"/aztest session - the checks that go on over a /reload and a login: type it once, then do what the line NEXT says",
+	"/aztest session report - what they found so far",
 	"<where> is: party, guild, raid, or whisper <name>",
 }
 
@@ -22,6 +24,7 @@ local SEND = { send = ns.sendSizes, two = ns.sendTwo, queue = ns.sendQueue, prob
 
 local function help()
 	for _, line in ipairs(HELP) do ns.say(line) end
+	ns.session.help()
 end
 
 local commands = {}
@@ -50,6 +53,11 @@ function commands.m2(rest)
 	ns.m2.run()
 end
 
+function commands.session(rest)
+	if rest:lower() == "report" then return ns.session.show() end
+	ns.session.start()
+end
+
 function commands.listen(rest)
 	ns.listen(rest:lower() ~= "off")
 	ns.say(ns.exchange.listening and "answering test messages; /aztest listen off stops" or "not answering any more")
@@ -69,6 +77,7 @@ function commands.reset()
 	ns.clearExchange()
 	ns.solo.reset()
 	ns.clearAll()
+	ns.session.forget()
 	ns.say("results forgotten")
 end
 
@@ -76,6 +85,7 @@ local function handle(line)
 	local word, rest = (line or ""):match("^%s*(%S*)%s*(.-)%s*$")
 	word = word:lower()
 	if commands[word] then return commands[word](rest) end
+	if ns.session.part(word) then return ns.session.start(word) end      -- one part of the session, by its key
 	local send = SEND[word]
 	if not send then return help() end
 	local dist, target = ns.parseWhere(rest)
@@ -87,7 +97,7 @@ end
 SLASH_AZEROTHLIBTEST1 = "/aztest"
 SlashCmdList.AZEROTHLIBTEST = function(line)
 	local word = (line or ""):match("^%s*(%S*)"):lower()
-	ns.guard("/aztest " .. ((commands[word] or SEND[word]) and word or ""), handle)(line)
+	ns.guard("/aztest " .. ((commands[word] or SEND[word] or ns.session.part(word)) and word or ""), handle)(line)
 end
 
 ns.say("loaded: /aztest")

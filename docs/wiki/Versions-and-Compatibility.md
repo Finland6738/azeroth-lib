@@ -4,14 +4,15 @@
 
 | Where | State |
 |---|---|
-| Offline tests: Lua 5.1 on a simulated client, with ChatThrottleLib and AceComm-3.0 of Ace3 r1403 | passing |
+| Offline tests: Lua 5.1 on a simulated client, with ChatThrottleLib, AceComm-3.0 and AceDB-3.0 of Ace3 r1403 | passing |
 | World of Warcraft: Forever 1.60.1, build 71619, enUS, on 2026-12-27: one client, one character in a guild | the checks of every module of `v0.1.0` passed |
 | On WoW Forever: what was added after `v0.1.0`, in every module but Comm | not checked yet |
 | On WoW Forever: another client receiving the messages, group and raid, instances, encounters, PvP, chat lockdown | not checked yet |
 | Clients with realms, retail, Classic, other clients of the game | not checked yet |
 
 The check in the game is a step of the milestones [M1](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M1-first-release.md)
-(*Bus*, *Comm*, *Timers*) and [M2](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M2-client.md) (*Safe*, *Client*, *Report*).
+(*Bus*, *Comm*, *Timers*), [M2](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M2-client.md) (*Safe*, *Client*, *Report*)
+and [M3](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M3-store.md) (*Store*).
 
 ## What a client must have
 
@@ -23,6 +24,7 @@ The check in the game is a step of the milestones [M1](https://github.com/Finlan
 | Safe | `issecretvalue`, `canaccessvalue`, `canaccesstable`, each asked only where it exists; `CreateFrame` and the events `ADDON_ACTION_BLOCKED`, `ADDON_ACTION_FORBIDDEN`, only for `"blocked"`. It loads without any of them |
 | Client | for who the player is `UnitName`, `UnitFullName`, `GetNormalizedRealmName`, `GetRealmName`, `IsInGuild`, `GetGuildInfo`, `C_Club`; for the restrictions `InCombatLockdown`, `C_ChatInfo.InChatMessagingLockdown`, `C_RestrictedActions.GetAddOnRestrictionState`, `Enum.AddOnRestrictionType`; for the changes `CreateFrame`, `C_Timer.After`, `GetTime` and the events of the login, the guild, combat and the restrictions; the three checks for secrets of *Safe*. What is missing is no answer, or no restriction. It loads without any of them |
 | Report | `GetTime`, `GetBuildInfo`; the three checks for secrets of *Safe*. It loads without any of them |
+| Store | `geterrorhandler`; the three checks for secrets of *Safe*. It loads without any of them |
 
 No module depends on an interface number.
 
@@ -46,4 +48,5 @@ Names that begin with `_`, and everything this manual does not describe, can cha
 
 *Bus*, *Comm* and *Timers* are under this promise since `v0.1.0`. [[Safe|Safe]], [[Client|Client]] and [[Report|Report]] are in `v0.1.0`
 but stay outside it until `v0.2.0`: their names, options, states, keys and order of results may change before that. The text of a report is not part of the
-promise: do not read it with code.
+promise: do not read it with code. [[Store|Store]] is in no release yet: its names, and the form of the list `setAside` in the saved data, are promised from
+`v0.3.0`.

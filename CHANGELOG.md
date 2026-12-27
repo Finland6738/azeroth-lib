@@ -5,6 +5,8 @@
 Saved data that survives the versions of its addon ([ADR 0010](docs/adr/0010-saved-data-that-survives-the-versions-of-its-addon.md)). Not checked in the game yet.
 
 - AzerothLib-Store-1.0: `Open` brings a saved variable with a schema number to today's shape, whole or not at all, and leaves data that is newer, damaged or that fails to migrate as it was; `Fill` puts in the defaults; `SetAside` keeps what is taken away. It works with parts that have a number of their own, and gives AceDB-3.0 a table it can write in. Its names are fixed from `v0.3.0`.
+- The manual of *Store*: when to open, what to tell the player for each reason, steps, resets, parts, AceDB-3.0. The way to write the number again after AceDB's `ResetDB` was wrong in the ADR, and is corrected.
+- The test addon checks *Store* with `/aztest session`: one command, then it goes on by itself after each `/reload` and says what to do next. Later modules add their checks to the same starts. `/aztest hands`, optional, is for a file that cannot be read and a client closed by force. The lines are in `docs/checklists/M3.md`.
 - Tests: the module with the real AceDB-3.0, and with the shapes of the saved variables of Accord, Threatwarden and Unspoken.
 
 What the released addons and Prestige will need, before the names of *Safe*, *Client* and *Report* are kept ([ADR 0009](docs/adr/0009-what-the-addons-need-before-the-names-are-kept.md)). No name was changed or taken away. Not checked in the game yet.

@@ -5,8 +5,8 @@
 **Exit criterion:** data written by a newer version of the addon is never changed by an older one; an interrupted or
 failed migration leaves the old data as it was.
 
-*State (2026-12-27): the module is built (M3.2), with its offline tests. [ADR 0010](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md)
-says why it is a module, and what it does: three functions. Nothing of it was checked in the game. The manual and the test addon (M3.3) are next.
+*State (2026-12-27): the module (M3.2), its manual and its checks for the game (M3.3) are written, with their offline tests. [ADR 0010](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md)
+says why it is a module, and what it does: three functions. Nothing of it was checked in the game.
 The check in the game (M3.4) is part of the one at the end, [M6.3](M6-stable.md).*
 
 **Why:** AceDB-3.0 gives profiles and defaults, and stays the right choice for them. It has no schema number and no
@@ -53,10 +53,12 @@ The model and the effort of each step are a proposal for who starts it.
 - Files: `docs/wiki/Store.md` and the pages that list the modules, `Tests/ingame/AzerothLibTest/` (a file for *Store*, two saved variables
   of the account and one of the character, apart from the reports), `Tests/test_ingame.lua`, `docs/checklists/M3.md`.
 - Done when:
-  - [ ] The manual starts with when to open, and its first example has the line that tells the player why nothing is saved.
-  - [ ] It has a section for who uses AceDB, one on when to raise the number, and one on what a step may do.
-  - [ ] `/aztest store` plays the older and the newer version by itself, and says what to do next after each `/reload`.
-  - [ ] The checklist has [the ten questions of the ADR](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md#to-check-in-the-game), for one client and one character. The two that need a hand
+  - [x] The manual starts with when to open, and its first example has the line that tells the player why nothing is saved.
+  - [x] It has a section for who uses AceDB, one on when to raise the number, and one on what a step may do.
+  - [x] `/aztest session` plays the older and the newer version by itself, and says what to do next after each `/reload`; `/aztest store` does it
+    for *Store* alone. A later module adds its checks to the same starts
+    ([README of the test addon](../../Tests/ingame/AzerothLibTest/README.md#a-new-part-of-the-session)).
+  - [x] The checklist has [the ten questions of the ADR](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md#to-check-in-the-game), for one client and one character. The two that need a hand
     outside the game (a broken file, a client closed by force) touch only the test addon's data and come last.
 
 ### M3.4 — The check in the game

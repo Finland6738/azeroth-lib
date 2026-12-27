@@ -15,8 +15,9 @@ This page is the short version and the rules every step follows. **The developme
 - **Built after it** (M2.6): what the released addons and Prestige will need of *Safe*, *Client* and *Report*, with a correction to `Client.Realm`,
   and one addition each to *Bus* and *Timers* ([ADR 0009](docs/adr/0009-what-the-addons-need-before-the-names-are-kept.md)).
 - **Built** (M3.2): the module *Store*, three functions for saved data with a schema number
-  ([ADR 0010](docs/adr/0010-saved-data-that-survives-the-versions-of-its-addon.md)). It was not checked in the game.
-- **Next:** the manual of *Store* and its part of the test addon (M3.3), then M4.
+  ([ADR 0010](docs/adr/0010-saved-data-that-survives-the-versions-of-its-addon.md)). It was not checked in the game. Its manual and
+  its checks for the game are written (M3.3): one command goes on by itself over each `/reload`, and later modules add their part to it.
+- **Next:** M4.
 - **One check in the game, at the end** (the owner's decision, 2026-12-27): what is built after `v0.1.0` is checked in one session, when the
   whole library is written ([M6.3](docs/roadmap/M6-stable.md)). There is no release before it.
 - **The library first, the addons after** (the owner's decision, 2026-12-27): no other addon moves to the library before the library is

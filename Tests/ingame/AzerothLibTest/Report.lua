@@ -24,7 +24,8 @@ local function versions(out)
 	end
 	local parts = {}
 	for _, name in ipairs({ "AzerothLib-Bus-1.0", "AzerothLib-Comm-1.0", "AzerothLib-Timers-1.0",
-		"AzerothLib-Safe-1.0", "AzerothLib-Client-1.0", "AzerothLib-Report-1.0", "AceComm-3.0", "CallbackHandler-1.0" }) do
+		"AzerothLib-Safe-1.0", "AzerothLib-Client-1.0", "AzerothLib-Report-1.0", "AzerothLib-Store-1.0", "AceComm-3.0", "AceDB-3.0",
+		"CallbackHandler-1.0" }) do
 		local lib, minor = LibStub:GetLibrary(name, true)
 		parts[#parts + 1] = name .. " " .. (lib and tostring(minor) or "missing")
 	end

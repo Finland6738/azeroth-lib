@@ -25,8 +25,7 @@ ROOT = os.path.dirname(HERE)
 ACE3_TAG = "Release-r1403"
 ACE3_URL = f"https://raw.githubusercontent.com/WoWUIDev/Ace3/{ACE3_TAG}/"
 ACE3_FILES = ["LibStub/LibStub.lua", "CallbackHandler-1.0/CallbackHandler-1.0.lua", "AceComm-3.0/ChatThrottleLib.lua",
-              "AceComm-3.0/AceComm-3.0.lua"]
-ACE3_FOR_TESTS = ["AceDB-3.0/AceDB-3.0.lua"]     # for Tests/test_store.lua; not in the test addon
+              "AceComm-3.0/AceComm-3.0.lua", "AceDB-3.0/AceDB-3.0.lua"]
 
 
 def fetch(url, waits=(2, 4, 8)):
@@ -60,7 +59,7 @@ def ace3_folder():
     if os.environ.get("AZLIB_ACE3"):
         return os.environ["AZLIB_ACE3"]
     folder = os.path.join(HERE, ".libs", ACE3_TAG)
-    for name in ACE3_FILES + ACE3_FOR_TESTS:
+    for name in ACE3_FILES:
         path = os.path.join(folder, name)
         if not os.path.isfile(path):
             save(path, fetch(ACE3_URL + name))

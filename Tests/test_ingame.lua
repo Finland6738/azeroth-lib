@@ -22,7 +22,8 @@ end
 local EVENTS = { CHAT_MSG_ADDON = true, PLAYER_REGEN_DISABLED = true, PLAYER_REGEN_ENABLED = true,
 	PLAYER_ENTERING_WORLD = true, ADDON_ACTION_BLOCKED = true, ADDON_ACTION_FORBIDDEN = true,
 	PLAYER_LOGIN = true, ADDON_RESTRICTION_STATE_CHANGED = true, PLAYER_GUILD_UPDATE = true, GUILD_ROSTER_UPDATE = true,
-	INITIAL_CLUBS_LOADED = true, ENCOUNTER_START = true, ENCOUNTER_END = true, CHAT_MSG_SYSTEM = true }
+	INITIAL_CLUBS_LOADED = true, ENCOUNTER_START = true, ENCOUNTER_END = true, CHAT_MSG_SYSTEM = true,
+	ADDON_LOADED = true, PLAYER_LOGOUT = true, ADDONS_UNLOADING = true }
 local WIDGET = { "SetWidth", "SetHeight", "SetPoint", "SetFrameStrata", "EnableMouse", "SetAllPoints", "SetColorTexture",
 	"SetMultiLine", "SetAutoFocus", "SetMaxLetters", "SetFontObject", "SetScrollChild", "SetFocus", "HighlightText",
 	"SetCursorPosition", "SetVerticalScroll" }
@@ -38,6 +39,8 @@ local function furnish(C, name)
 	C.UnitName = function() return name end
 	C.GetRealmName = function() return "Testrealm" end
 	C.GetGuildInfo = function() return "Testguild" end
+	C.UnitClass, C.UnitRace = function() return "Mage", "MAGE" end, function() return "Human", "Human" end      -- for AceDB
+	C.UnitFactionGroup, C.GetCurrentRegion = function() return "Alliance" end, function() return 1 end
 	local clock = 0
 	C.debugprofilestop = function() clock = clock + 1 return clock end
 	C.C_Timer.NewTicker = function(seconds, fn)
@@ -93,13 +96,18 @@ end
 local function client() return getfenv(LibStub.GetLibrary) end
 
 -- Loads the built addon in the client C, which brings its own LibStub and ChatThrottleLib. Returns the addon's table.
-local function install(C, name, setup)
+-- edit(path, source) -> source, to load a file with a defect.
+local function install(C, name, setup, edit)
 	furnish(C, name or "Ann Lee")
 	if setup then setup(C) end
 	C.LibStub, C.ChatThrottleLib = nil, nil
 	local ns = {}
 	for _, path in ipairs(loadOrder("AzerothLibTest.toc")) do
-		setfenv(assert(loadstring(readFile(path), "@" .. path)), C)("AzerothLibTest", ns)
+		local source = readFile(path)
+		if edit then source = edit(path, source) end
+		local ok, err = pcall(setfenv(assert(loadstring(source, "@" .. path)), C), "AzerothLibTest", ns)
+		-- a file that raises does not stop the client; AceDB asks for the realm while it loads
+		if not ok and not path:find("AceDB", 1, true) then error(err, 0) end
 	end
 	return ns
 end
@@ -146,7 +154,8 @@ it("loads in the order of its TOC with its own libraries, and sends nothing", fu
 	local C = client()
 	install(C)
 	for _, name in ipairs({ "AzerothLib-Bus-1.0", "AzerothLib-Comm-1.0", "AzerothLib-Timers-1.0",
-		"AzerothLib-Safe-1.0", "AzerothLib-Client-1.0", "AzerothLib-Report-1.0", "AceComm-3.0", "CallbackHandler-1.0" }) do
+		"AzerothLib-Safe-1.0", "AzerothLib-Client-1.0", "AzerothLib-Report-1.0", "AzerothLib-Store-1.0", "AceComm-3.0",
+		"AceDB-3.0", "CallbackHandler-1.0" }) do
 		eq(C.LibStub:GetLibrary(name, true) ~= nil, true, name)
 	end
 	eq(type(C.SlashCmdList.AZEROTHLIBTEST), "function")
@@ -1320,4 +1329,525 @@ it("window: no secret line, secret text, control byte or broken character gets t
 	eq(Client.box.text, "[this report is secret and cannot be shown]")
 	ns.publish("report", "a\0b\1c\tdA \195\168 \195 \168 \226\130\172 \226\130 |")
 	eq(C.AzerothLibTestDB.report.last.text, "a?b?c\tdA \195\168 ? ? \226\130\172 ?? |")
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- /aztest session: checks over several starts. The files are written and read as text, as the client does
+---------------------------------------------------------------------------------------------------------------------
+-- The variables the TOC declares: what it forgets is not saved, here as in the game.
+local function declared(field)
+	local names = readFile(FOLDER .. "AzerothLibTest.toc"):match("\n## " .. field .. ": ([^\r\n]+)")
+	local out = {}
+	for name in names:gmatch("[%w_]+") do out[#out + 1] = name end
+	return out
+end
+
+-- A value as the client may write it: functions and userdata (the secrets of this mock) are left out, a table inside
+-- itself too, and a table met twice is written twice. nil: nothing is written.
+local function written(value, infinite, inside)
+	local kind = type(value)
+	if kind == "string" then return ("%q"):format(value) end
+	if kind == "boolean" then return tostring(value) end
+	if kind == "number" then
+		if value ~= value then return "nan" end      -- a global that is not there
+		if value == math.huge or value == -math.huge then return infinite end
+		return ("%.17g"):format(value)
+	end
+	if kind ~= "table" or inside[value] then return nil end
+	inside[value] = true
+	local out = {}
+	for k, v in next, value do
+		local text = written(v, infinite, inside)
+		if text then out[#out + 1] = "[" .. written(k, infinite, inside) .. "] = " .. text .. "," end
+	end
+	inside[value] = nil
+	return "{\n" .. table.concat(out, "\n") .. "\n}"
+end
+
+-- A computer with the two files of the test addon. pc.start(how) starts a client and the player waits; pc.stop() closes it
+-- in the normal way. opts: setup(E), edit(path, source), infinite = what the client writes for an infinite number,
+-- records = of the large data.
+local function computer(opts)
+	opts = opts or {}
+	local pc = { files = { SavedVariables = "", SavedVariablesPerCharacter = "" }, starts = 0, errors = {}, chat = {} }
+	function pc.start(how, seconds)
+		local C = newClient()
+		pc.C, pc.starts = C, pc.starts + 1
+		pc.ns = install(C, "Zorvah", function(E)
+			modern(E)
+			E.time = function() return 1000 * pc.starts end
+			if opts.setup then opts.setup(E, pc) end
+		end, opts.edit)
+		pc.ns.storeRecords = opts.records or 20
+		pc.readable = {}
+		for field, text in pairs(pc.files) do
+			local chunk = loadstring(text)      -- nil: a file that cannot be read
+			pc.readable[field] = chunk ~= nil and pcall(setfenv(chunk, C))
+		end
+		C.Client.fire("ADDON_LOADED", "AnotherAddon")
+		C.Client.fire("ADDON_LOADED", "AzerothLibTest")
+		C.Client.fire("PLAYER_LOGIN")
+		C.Client.fire("PLAYER_ENTERING_WORLD", how == "login", how == "reload")
+		C.Client.advance(seconds or 12)
+	end
+	function pc.kill()
+		for _, err in ipairs(pc.C.Client.errors) do pc.errors[#pc.errors + 1] = err end
+		for _, text in ipairs(pc.C.Client.printed) do pc.chat[#pc.chat + 1] = text end
+		pc.C = nil
+	end
+	function pc.stop()
+		local C = pc.C
+		C.Client.fire("PLAYER_LOGOUT")
+		if not opts.noUnloading then C.Client.fire("ADDONS_UNLOADING", false) end
+		for field in pairs(pc.files) do
+			local out = {}
+			for _, name in ipairs(declared(field)) do
+				local text = written(C[name], opts.infinite or "inf", {})
+				if text then out[#out + 1] = name .. " = " .. text end
+			end
+			pc.files[field] = table.concat(out, "\n") .. "\n"
+		end
+		pc.kill()
+	end
+	-- the latest line "NEXT: ..." of the chat of this start
+	function pc.next()
+		local list = pc.C.Client.printed
+		for i = #list, 1, -1 do
+			local text = list[i]:match("NEXT: (.*)$")
+			if text then return text end
+		end
+		error("no line NEXT\n" .. table.concat(list, "\n"), 2)
+	end
+	-- does what NEXT says until the checks are finished; hows gets the starts, such as "reload login"
+	function pc.follow(first)
+		local hows = {}
+		while not said(pc.C):find("the checks are finished", 1, true) do
+			assert(#hows < 12, "it never ends")
+			local text = pc.next()
+			local how = table.remove(first or {}, 1) or (text == "type /reload" and "reload")
+				or (text:find("^log out to the list of characters") and "login")
+			assert(how, "what is this? " .. text)
+			hows[#hows + 1] = how
+			pc.stop()
+			pc.start(how)
+		end
+		return table.concat(hows, " ")
+	end
+	-- the report as it is on the disk after the last exit
+	function pc.saved(key)
+		local E = {}
+		setfenv(assert(loadstring(pc.files.SavedVariables)), E)()
+		return E.AzerothLibTestDB[key or "session"].last.text, E
+	end
+	return pc
+end
+
+-- The whole session as the owner plays it: one command, then what NEXT says, then the game is closed.
+local function wholeSession(opts, first)
+	local pc = computer(opts)
+	pc.start("login")
+	command(pc.C, "session")
+	pc.C.Client.advance(8)
+	pc.hows = pc.follow(first)
+	pc.stop()
+	pc.report = pc.saved()
+	return pc
+end
+
+local function failures(report)
+	local out = {}
+	for found in report:gmatch("[^\n]+") do
+		if found:find("^%[failed%]") then out[#out + 1] = found end
+	end
+	return table.concat(out, "\n")
+end
+
+-- The only errors that reach the game are those raised on purpose.
+local function onPurpose(pc, n)
+	eq(#pc.errors, n, table.concat(pc.errors, "\n"))
+	for _, err in ipairs(pc.errors) do has(err, "on purpose") end
+end
+
+it("session: one command and what NEXT says, over the files, and every check of Store has its line", function()
+	local pc = wholeSession({ records = 26000 })
+	local report = pc.report
+	eq(pc.hows, "reload reload login reload")
+	eq(failures(report), "")
+	eq(lines(report, "not run"), 1, report)
+	has(line(report, "written again after one that could not be read"), "every file could be read")
+	has(report, "== Module checks: 20 passed, 0 failed, 0 not run ==")
+	has(report, "checks over several starts: session")
+	for _, part in ipairs({ "ADDON_LOADED, account, after a /reload", "ADDON_LOADED, account, after a login",
+		"ADDON_LOADED, character, after a /reload", "ADDON_LOADED, character, after a login" }) do
+		has(line(report, part), "[passed] client:")
+	end
+	has(line(report, "while the files of the addon run"), "account nil, character nil")
+	has(line(report, "PLAYER_LOGOUT is saved, after a login"), ": yes")
+	has(line(report, "ADDONS_UNLOADING is saved, after a /reload"), ": yes")
+	has(line(report, "what comes back of 1/3"), "the same number")
+	has(line(report, "a new line, quotes"), "the same text")
+	has(line(report, "one table met twice"), "two tables")
+	has(line(report, "a function"), "nothing")
+	has(line(report, "a table inside itself"), "a table, and in it nothing")
+	has(line(report, "a secret number"), "nothing")
+	has(line(report, "time to copy 182,000"), " ms")
+	has(line(report, "time to migrate 182,000"), " ms")
+	noneOf(report)
+	onPurpose(pc, 1)
+	-- nothing of the invented data stays in the files, and no name goes in them
+	local _, E = pc.saved()
+	for name in pairs(E) do eq(name, "AzerothLibTestDB") end
+	eq(pc.files.SavedVariablesPerCharacter:gsub("%s", ""), "")
+	noneOf(pc.files.SavedVariables)
+	-- a later start goes on with nothing
+	pc.start("login")
+	lacks(said(pc.C), "NEXT")
+	command(pc.C, "session report")
+	eq((pc.C.Client.box.text:gsub("||", "|")), report)
+end)
+
+it("session: another order of starts only takes the starts that are missing", function()
+	local pc = wholeSession(nil, { "login", "login" })
+	eq(pc.hows, "login login reload reload")
+	eq(failures(pc.report), "")
+	eq(wholeSession(nil, { "login" }).hows, "login reload login reload")
+end)
+
+it("session: a client that does not say how it started is taken at its word", function()
+	local pc = wholeSession({ setup = function(E)
+		local fire = E.Client.fire
+		E.Client.fire = function(event, ...)
+			if event == "PLAYER_ENTERING_WORLD" then return fire(event) end
+			return fire(event, ...)
+		end
+	end })
+	eq(pc.hows, "reload reload login reload")
+	eq(failures(pc.report), "")
+end)
+
+it("session: an infinite number that spoils the file of the character is found, and harms no other check", function()
+	local pc = wholeSession({ infinite = "1.#INF" })
+	eq(pc.hows, "reload reload login reload reload reload reload reload")
+	local report = pc.report
+	eq(failures(report), "")
+	has(report, "== Module checks: 20 passed, 0 failed, 0 not run ==")
+	has(line(report, "a file with all of these together"), "no: the variable was not there, another one of the same file was not there either")
+	has(line(report, "an infinite number:"), "THE FILE COULD NOT BE READ")
+	has(line(report, "an infinite number below 0"), "THE FILE COULD NOT BE READ")
+	has(line(report, "NaN"), "nothing")
+	has(line(report, "what comes back of 1/3"), "the same number")
+	has(line(report, "written again after one that could not be read"), ": yes")
+	eq(lines(report, "not run"), 0)
+	eq(pc.files.SavedVariablesPerCharacter:gsub("%s", ""), "", "the file is clean at the end")
+end)
+
+it("session: a client without secrets, ADDONS_UNLOADING, AceDB and a clock says what was not run, and why", function()
+	local pc = wholeSession({ noUnloading = true, setup = function(E)
+		E.secretwrap, E.debugprofilestop = nil, nil
+		E.UnitHealth = function() return 100 end
+		E.UnitFactionGroup = function() error("no faction for Pemberton") end
+		local create = E.CreateFrame
+		E.CreateFrame = function(...)
+			local frame = create(...)
+			local register = frame.RegisterEvent
+			function frame:RegisterEvent(event)
+				if event == "ADDONS_UNLOADING" then error("unknown event") end
+				return register(self, event)
+			end
+			return frame
+		end
+	end })
+	local report = pc.report
+	eq(failures(report), "")
+	has(line(report, "a secret number"), "[not run] client: what comes back of a secret number: this client gives no such value")
+	has(line(report, "ADDONS_UNLOADING is saved, after a login"), "this client does not know the event")
+	has(line(report, "time to copy"), "this client has no debugprofilestop")
+	has(line(report, "AceDB reads newer data"), "[not run]")
+	has(line(report, "with AceDB used it, after a /reload"), "[not run]")
+	has(line(report, "with AceDB used it, after a login"), "AceDB-3.0 does not open here")
+	has(report, "== Module checks: 17 passed, 0 failed, 3 not run ==")
+	noneOf(report)
+end)
+
+-- Each defect, put in Store on purpose: a text of the module, what stands in its place, and a check that must fail
+local DEFECTS = {
+	{ "newer data is not copied", 'if store.readOnly then store.data = isTable and copy(saved, nil, "", {}) or {} end',
+		"if store.readOnly then store.data = saved end", "newer data is as it was after an older version used it, account, after a /reload" },
+	{ "newer data is taken for data of today", 'elseif from > schema then\n\t\t\tstore.readOnly = "newer"',
+		"elseif from > schema then\n\t\t\tstore.data = saved", "an older version gets newer data as a copy, read-only, character" },
+	{ "the steps work on the saved table", 'local data = copy(saved, nil, "", {})\n\tstore.data = data',
+		"local data = saved\n\tstore.data = data", "the old data is as it was after a step that raised" },
+	{ "a failure is not told", 'store.readOnly = "failed"', "store.readOnly = nil", "a step that raises makes the data read-only" },
+	{ "the number is not written", "\twriteNumber(store, field, schema)\n\t-- a copy goes",
+		"\t-- a copy goes", "data of schema 1 is brought to 2, account" },
+	{ "all the steps run each time", "for n = from + 1, schema do", "for n = 1, schema do", "data of schema 1 is brought to 2, character" },
+	{ "the result goes nowhere", "if not replace(saved, result) then", "if false then", "data of schema 1 is brought to 2, account" },
+	{ "a first start leaves the global alone", "root[global] = store.data", "", "a first start writes the data and its number, account" },
+	{ "Fill writes over what is there", 'if kind == "nil" then\n\t\t\tdata', 'if kind ~= "table" then\n\t\t\tdata', "data of schema 1 is brought to 2, account" },
+	{ "SetAside writes in the global", "local data = self.data\n\tlocal list",
+		"local data = _G.AzerothLibTestNewer or self.data\n\tlocal list", "newer data is as it was after an older version used it, account, after a login" },
+	{ "the wrong path of the number", 'local schema, steps, field, unnumbered = options.schema, options.steps, options.field or "schema"',
+		'local schema, steps, field, unnumbered = options.schema, options.steps, "schema"', "AceDB reads newer data in the copy" },
+	{ "Open raises", "local root = within", 'error("no memory")\n\tlocal root = within', "a corrected step repairs it at the next start" },
+}
+
+it("session: a defect put in Store on purpose is caught by its check, and the session still ends", function()
+	local caught = {}
+	for _, defect in ipairs(DEFECTS) do
+		local pc = wholeSession({ edit = function(path, source)
+			if not path:find("AzerothLib-Store-1.0.lua", 1, true) then return source end
+			local from, to = source:find(defect[2], 1, true)
+			assert(from and not source:find(defect[2], to, true), "not once in the module: " .. defect[1])
+			return source:sub(1, from - 1) .. defect[3] .. source:sub(to + 1)
+		end })
+		local found = line(pc.report, defect[4])
+		eq(found:match("^%[(.-)%]"), "failed", defect[1] .. ": " .. found)
+		has(found, "expected ", defect[1])
+		has(found, "; came ", defect[1])
+		noneOf(pc.report)
+		noneOf(pc.files.SavedVariables)
+		eq(pc.hows, "reload reload login reload", defect[1])
+		for failed in failures(pc.report):gmatch("(module: [^:]+):") do caught[failed] = true end
+	end
+	local n = 0
+	for _ in pairs(caught) do n = n + 1 end
+	eq(n, 20, "every check of the module failed for one of the defects")
+end)
+
+it("session: a client that loses a file is told of, and Store is not blamed", function()
+	local pc = computer()
+	pc.start("login")
+	command(pc.C, "session")
+	pc.C.Client.advance(8)
+	while not said(pc.C):find("the checks are finished", 1, true) do
+		local how = pc.next() == "type /reload" and "reload" or "login"
+		pc.stop()
+		if how == "login" then pc.files.SavedVariablesPerCharacter = "" end      -- another character
+		pc.start(how)
+	end
+	pc.stop()
+	local report = pc.saved()
+	has(failures(report), "ADDON_LOADED, character, after a login: expected a table; came nothing")
+	eq(lines(report, "failed"), 1)
+	has(line(report, "used it, character, after a login"), "[not run]")
+	has(line(report, "used it, character, after a login"), "another character?")
+	has(line(report, "used it, character, after a /reload"), "[passed]")
+end)
+
+it("session: a second command, a reset and a fight", function()
+	local pc = computer()
+	pc.start("login")
+	pc.C.Client.lockdown = true
+	command(pc.C, "session")
+	has(said(pc.C), "out of combat")
+	pc.C.Client.lockdown = false
+	command(pc.C, "session report")
+	has(said(pc.C), "type /aztest session first")
+	command(pc.C, "store")
+	pc.C.Client.advance(8)
+	command(pc.C, "session")
+	has(said(pc.C), "already checking. NEXT: type /reload")
+	pc.stop()
+	-- a fight that is on at the start: the rest waits for its end
+	pc.start("reload", 1)
+	pc.C.Client.lockdown = true
+	pc.C.Client.advance(10)
+	lacks(said(pc.C), "NEXT")
+	pc.C.Client.lockdown = false
+	pc.C.Client.fire("PLAYER_REGEN_ENABLED")
+	pc.C.Client.advance(8)
+	eq(pc.next(), "type /reload")
+	command(pc.C, "reset")
+	pc.stop()
+	has(pc.files.SavedVariables, "AzerothLibTestDB")
+	lacks(pc.files.SavedVariables, "AzerothLibTestNewer")
+	pc.start("reload")
+	lacks(said(pc.C), "NEXT")
+	command(pc.C, "store")
+	pc.C.Client.advance(8)
+	eq(pc.follow(), "reload reload login reload")
+	pc.stop()
+	eq(failures((pc.saved("store"))), "")
+end)
+
+it("session: a /reload before the line NEXT takes one start more and gives no wrong result", function()
+	for _, early in ipairs({ 0, 1, 3 }) do
+		local pc = computer()
+		pc.start("login")
+		command(pc.C, "session")
+		pc.stop()
+		for _ = 1, 3 do
+			pc.start("reload", early)
+			pc.stop()
+		end
+		pc.start("reload")
+		pc.follow()
+		pc.stop()
+		eq(failures((pc.saved())), "", "after " .. early .. " s")
+	end
+end)
+
+it("session: asked for at every start, the report shows what is known and the checks go on", function()
+	local pc = computer()
+	pc.start("login")
+	command(pc.C, "session")
+	pc.C.Client.advance(8)
+	for i, how in ipairs({ "reload", "reload", "login", "reload" }) do
+		command(pc.C, "session report")
+		has(line(pc.C.Client.box.text, "a first start writes the data and its number, account"), "[passed]")
+		eq(lines(pc.C.Client.box.text, "not run") > 1, true, "start " .. i)
+		eq(pc.next(), how == "reload" and "type /reload" or "log out to the list of characters (/logout), then come back with the same character")
+		pc.stop()
+		pc.start(how)
+	end
+	has(pc.next(), "quit the game")
+	pc.stop()
+	eq(failures((pc.saved())), "")
+end)
+
+it("session: a saved state that is damaged is forgotten", function()
+	for _, bad in ipairs({ "5", "{}", '{ name = "session", keys = { "store" }, parts = {} }',
+		'{ name = "session", keys = { "store" }, parts = { store = { begun = true, lines = 3 } } }' }) do
+		local pc = computer()
+		pc.files.SavedVariables = "AzerothLibTestDB = { run = " .. bad .. " }"
+		pc.start("login")
+		lacks(said(pc.C), "NEXT")
+		command(pc.C, "session")
+		pc.C.Client.advance(8)
+		eq(pc.next(), "type /reload")
+		eq(pc.C.Client.errors[1], nil)
+	end
+	-- begun, and the rest is missing: the part breaks, says so, and the run ends
+	local pc = computer()
+	pc.files.SavedVariables = 'AzerothLibTestDB = { run = { name = "session", keys = { "store", "gone" }, parts = { '
+		.. 'store = { begun = true, lines = {} }, gone = { lines = {} } } } }'
+	pc.start("login")
+	pc.stop()
+	has(failures((pc.saved())), "the checks of Store ran to their end")
+end)
+
+it("session: a later module adds its part from a file of its own, and a broken one stops nothing", function()
+	local ran = {}
+	local function more(ns)
+		local S = ns.session
+		S.add({ key = "jobs", title = "Jobs", titles = { "module: jobs go on", "module: never looked at" },
+			begin = function(state, done) state.n = 0 ns.later(2, done) end,
+			loaded = function(state) state.n = state.n + 1 end,
+			work = function(state, done)
+				S.check(state, "module: jobs go on", state.n == 1, "1", tostring(state.n))
+				ns.later(1, done)
+			end,
+			needs = function(state) if state.n == 0 then return "any" end end,
+			over = function() ran.over = (ran.over or 0) + 1 end })
+		S.add({ key = "bad", title = "Bad", begin = function(_, done) done() end,
+			loaded = function() error("no player Brannoc in D:/Games/Pemberton") end, needs = function() return "any" end })
+		S.add({ key = "slow", title = "Slow", limit = 5, begin = function() end, needs = function() return "any" end })
+	end
+	local pc = computer({ edit = function(path, source)
+		if not path:find("M3Hands.lua", 1, true) then return source end
+		getfenv(1).MORE = more
+		return source .. "\nMORE(ns)\n"
+	end, setup = function(E) E.MORE = more end })
+	pc.start("login")
+	command(pc.C, "")
+	has(said(pc.C), "/aztest jobs - of those only the checks of Jobs")
+	command(pc.C, "session")
+	pc.C.Client.advance(20)
+	eq(pc.follow(), "reload reload login reload", "the same starts serve all")
+	pc.stop()
+	local report = pc.saved()
+	has(line(report, "jobs go on"), "[passed]")
+	has(line(report, "never looked at"), "[not run]")
+	has(line(report, "the checks of Bad ran to their end"), "[failed]")
+	has(line(report, "the checks of Slow ran to their end"), "still working after 5 s")
+	eq(lines(report, "failed"), 2)
+	eq(ran.over, 1)
+	noneOf(report)
+	-- alone, by its key
+	pc.start("login")
+	command(pc.C, "jobs")
+	pc.C.Client.advance(8)
+	eq(pc.follow(), "reload")
+end)
+
+it("session: the example of the README is a part that works", function()
+	local code = readFile("Tests/ingame/AzerothLibTest/README.md"):match("```lua\n(.-)```")
+	local pc = computer({ edit = function(path, source)
+		if not path:find("M3Hands.lua", 1, true) then return source end
+		return source .. "\ndo\n" .. code:gsub("^local _, ns = %.%.%.\n", "") .. "\nend\n"
+	end })
+	pc.start("login")
+	command(pc.C, "session")
+	pc.C.Client.advance(8)
+	eq(pc.follow(), "reload reload login reload")
+	pc.stop()
+	local report = pc.saved()
+	has(line(report, "the work goes on after a /reload"), "[passed] module: the work goes on after a /reload: 1 start(s)")
+	eq(failures(report), "")
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- /aztest hands
+---------------------------------------------------------------------------------------------------------------------
+local function hands(opts)
+	local pc = computer(opts)
+	pc.start("login")
+	command(pc.C, "hands")
+	pc.C.Client.advance(5)
+	eq(pc.next(), "type /reload")
+	pc.stop()
+	pc.start("reload")
+	has(pc.next(), "Task Manager")
+	return pc
+end
+
+it("hands: the game ended by force and a broken file, each with what was seen", function()
+	local pc = hands()
+	pc.kill()
+	pc.start("login")
+	has(pc.next(), "break the file")
+	pc.stop()
+	pc.files.SavedVariablesPerCharacter = "this is broken\n" .. pc.files.SavedVariablesPerCharacter
+	pc.start("login")
+	eq(pc.readable.SavedVariablesPerCharacter, false)
+	eq(pc.next(), "type /reload")
+	pc.stop()
+	pc.start("reload")
+	has(pc.next(), "quit the game")
+	pc.stop()
+	local report = pc.saved("hands")
+	has(line(report, "ended by force"), "what was saved at the last /reload")
+	has(line(report, "nothing written after it"), "[fact]")
+	has(line(report, "its file cannot be read"), "nil, as at a first start")
+	has(line(report, "written again after that"), ": yes")
+	eq(lines(report, "not run") + lines(report, "failed"), 0)
+	eq(pc.files.SavedVariablesPerCharacter:gsub("%s", ""), "")
+	onPurpose(pc, 0)
+end)
+
+it("hands: closed in the normal way and not broken, it says so and ends", function()
+	local pc = hands()
+	pc.stop()
+	pc.start("login")
+	pc.stop()
+	pc.start("login")
+	pc.stop()
+	local report = pc.saved("hands")
+	has(line(report, "ended by force"), "closed in the normal way")
+	has(line(report, "its file cannot be read"), "it was not broken")
+	eq(lines(report, "not run"), 3)
+end)
+
+it("hands: an older copy of the file that comes back is told", function()
+	local pc = hands()
+	local older = pc.files.SavedVariablesPerCharacter
+	pc.kill()
+	pc.start("login")
+	pc.stop()
+	pc.files.SavedVariablesPerCharacter = older
+	pc.start("login")
+	pc.stop()
+	pc.start("reload")
+	pc.stop()
+	has(line((pc.saved("hands")), "its file cannot be read"), "an older copy of the file")
 end)

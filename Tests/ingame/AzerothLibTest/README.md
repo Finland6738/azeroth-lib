@@ -4,7 +4,7 @@ The test addon of AzerothLib: it checks in the game what the offline tests only 
 library; never distributed. Its report holds no names of characters, realms, guilds or accounts, so it can be pasted in public.
 
 The lines to run before a release, in one session with one client: the checklists of [M1](../../../docs/checklists/M1.md)
-(*Bus*, *Comm*, *Timers*) and [M2](../../../docs/checklists/M2.md) (*Safe*, *Client*, *Report*).
+(*Bus*, *Comm*, *Timers*), [M2](../../../docs/checklists/M2.md) (*Safe*, *Client*, *Report*) and [M3](../../../docs/checklists/M3.md) (*Store*).
 
 ## Build and install
 
@@ -41,7 +41,7 @@ opens one window with everything. `/aztest all report` shows it again.
 
 ## Where a report goes
 
-Each report of `all`, `solo`, `check`, `report` and `m2` is kept in the saved variable `AzerothLibTestDB`, with the build of the
+Each report of `all`, `solo`, `check`, `report`, `m2`, `session` and `hands` is kept in the saved variable `AzerothLibTestDB`, with the build of the
 client and the seconds since the addon loaded: the latest of each and the one before. The chat says `report ready: …` with its
 counts and its bytes. **The next `/reload` or logout writes it to disk**, in the folder of the game:
 `WTF\Account\<your account's folder>\SavedVariables\AzerothLibTest.lua`. Nothing of `/aztest m2 text`, which may hold names,
@@ -113,6 +113,64 @@ A part of its own, with its own command and its own report; `/aztest all` shows 
 From the moment it loads, and without a command, it records in memory the form of what the client answers about your character, the
 events of combat and restrictions, and what is restricted then; a `/reload` forgets all of it. Its lines say `module:` when they
 check what the library promises and `client:` when they say what the client does.
+
+## Checks over several starts
+
+Some questions need a `/reload` or a login in the middle: what comes back from the saved files, for example.
+
+| Command | What it does |
+|---|---|
+| `/aztest session` | starts these checks, out of combat. **Type it once, then do what the line `NEXT:` in the chat says**: `/reload`, or log out and in. After each start the addon goes on by itself, and at the end shows the report |
+| `/aztest session report` | what is known so far |
+| `/aztest store` | the same for one part only, by its key: for what must be run again |
+| `/aztest hands` | optional: the game ended by force, and a file that cannot be read. [M3](../../../docs/checklists/M3.md) says what to do |
+| `/aztest reset` | also forgets these checks, and empties their variables |
+
+What is known, and what comes next, is in `AzerothLibTestDB.run`, saved at each exit. A `/reload` too early only makes one more start necessary. The invented data of
+*Store* is in variables of its own, emptied at the end. Values that may spoil a file are only in the file of the character, which holds no report.
+
+One error is raised on purpose after the first `/reload`: with `/console scriptErrors 1` a window says `on purpose: a step of the checks of Store`.
+
+### A new part of the session
+
+A module that needs a `/reload` or a login adds a **part**, in a file of its own, and changes no other part. The starts are the same for all: a new part costs the
+player nothing when two `/reload`, one login and one more `/reload` are enough for it.
+
+1. Write `M4Jobs.lua` (the name is yours), and add it to both TOC files after `Session.lua`, with its saved variables if it needs them.
+2. Call `ns.session.add` once:
+
+```lua
+local _, ns = ...
+local session = ns.session
+local STAYS = "module: the work goes on after a /reload"
+
+session.add({
+	key = "jobs",                      -- also its command, /aztest jobs, which runs it alone
+	title = "Jobs",
+	titles = { STAYS },                -- every line it may write, in order: one never written says [not run]
+	begin = function(state, done)      -- at the command. Call done() when ready, also later
+		state.starts = 0
+		done()
+	end,
+	loaded = function(state) state.starts = state.starts + 1 end,      -- at ADDON_LOADED of each later start; nothing slow
+	arrived = function(state, how) end,                                -- at PLAYER_ENTERING_WORLD: "reload" or "login"
+	work = function(state, done)                                       -- 3 s after it, out of combat. Call done()
+		session.check(state, STAYS, state.starts == 1, "1 start", state.starts .. " start(s)")
+		done()
+	end,
+	leaving = function(state, event) end,                              -- at PLAYER_LOGOUT and ADDONS_UNLOADING
+	needs = function(state) return state.starts == 0 and "any" or nil end,      -- "reload", "login", "any"; nil: finished
+	over = function(state) end,                                        -- once, at the end: empty your variables
+})
+```
+
+- Only `key`, `title`, `begin` and `needs` are required. `limit` is how many seconds `begin` or `work` may take (120).
+- **`state` is saved**: a table of yours, with nothing in it that a file cannot hold. Do not use its fields `lines`, `begun` and `done`.
+- `session.check(state, title, ok, expected, came)`, `session.fact(state, title, value)`, `session.skip(state, title, why)` write a line; a failure is not taken back
+  by a later start. **No names in them**: use `ns.m2.outline(text)` for a text of the client or of an error.
+- `work` runs again at every start until `needs` says `nil`. After a `/reload` too early `begin` may run twice.
+- A part that raises or never calls `done` gets a `[failed]` line, and the others go on. `optional = true` keeps it out of `/aztest session`.
+- The function `computer` in `Tests/test_ingame.lua` plays a whole session, with the files written and read again as text.
 
 ## Safety
 

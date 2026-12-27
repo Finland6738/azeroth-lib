@@ -2,7 +2,7 @@
 -- What ends in the report must be safe to paste in public: fixed texts, numbers and shapes, never a name.
 local _, ns = ...
 
-ns.VERSION = 1
+ns.VERSION = 2
 ns.PREFIX = "AzLibTest"
 ns.KB = 1024
 

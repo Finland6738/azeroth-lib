@@ -111,4 +111,5 @@ end)
 - **Give listeners an owner** when they belong to a window or a feature that can be turned off, and remove them together with
   [[OffOwner|Bus#owners]].
 
-Next: every function of [[Bus|Bus]], [[Comm|Comm]], [[Timers|Timers]], [[Safe|Safe]], [[Client|Client]] and [[Report|Report]].
+Next: every function of [[Bus|Bus]], [[Comm|Comm]], [[Timers|Timers]], [[Safe|Safe]], [[Client|Client]] and [[Report|Report]]; for the data your addon saves,
+[[Store|Store]].

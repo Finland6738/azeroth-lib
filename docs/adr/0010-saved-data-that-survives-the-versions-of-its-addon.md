@@ -1,6 +1,6 @@
 # 0010. Saved data that survives the versions of its addon
 
-- Status: Accepted (specified in step M3.1, built in M3.2, which [settled and corrected some points](#settled-while-building-m32); nothing of it
+- Status: Accepted (specified in step M3.1, built in M3.2, its checks written in M3.3, which [settled and corrected some points](#settled-while-building-m32); nothing of it
   checked in the game)
 - Date: 2026-12-27
 
@@ -342,7 +342,8 @@ local db = LibStub("AceDB-3.0"):New(store.data, defaults, true)
 - The steps get the whole saved table (`data.global`, `data.profiles`), before AceDB sees it. What was equal to a default is not there.
 - With newer data AceDB gets the copy, and takes its defaults out of that. Tried with the real AceDB: the saved table did not change.
 - The defaults stay with AceDB, and `Fill` is not used. **The number is not put in AceDB's defaults:** it would be taken out at logout.
-  `db:ResetDB()` takes it out too, so the addon writes it again right after, `store.data.global.schema = store.schema`; `ResetProfile` does not.
+  `db:ResetDB()` takes it out too, so the addon writes it again right after, `db.global.schema = store.schema`; `ResetProfile` does not. (Corrected in M3.3: it said
+  `store.data.global`, which is not there after `ResetDB` until AceDB makes it, when `db.global` is read.)
 
 ### A newer copy of the module over an older one
 
@@ -506,6 +507,12 @@ anything else.
 **What this cannot show:** a file too large for the client's memory; a beta client that does not read the files; two clients on one account;
 a real disconnection; retail, Classic, clients with realms; and the players' real files, which nobody opens. The last is why each addon's
 step of adoption starts from files its own released versions wrote.
+
+**Written in M3.3**, for one session of all the modules at the end ([M6.3](../roadmap/M6-stable.md)): `/aztest session` answers 1 to 7 and 10, `/aztest hands`
+8 and 9, which are optional ([checklist](../checklists/M3.md)). Three points differ from the table. The values of 7 are written last, all together,
+and one kind at a time only if the file could not be read. A variable that *Store* never opens, one in each file, says what the client does by itself, so that the
+module is not blamed for a file that did not come back. AceDB alone on the live data is not played, because it would write the character's name in the
+file: the offline tests show that difference.
 
 ## Alternatives considered
 

@@ -93,6 +93,16 @@ for word in ([[Interface AddOns AzerothLibTest AzerothLib Libs LibStub Bus Comm 
 	WORDS[word] = true
 end
 
+-- More words that are no name: those of the invented data of a check.
+function m2.allow(words)
+	for word in words:gmatch("%S+") do
+		if not WORDS[word] then
+			WORDS[#WORDS + 1] = word
+			WORDS[word] = true
+		end
+	end
+end
+
 -- what is left of a word of a path that was shortened from its start
 local function endOfAWord(word)
 	if #word < 2 then return false end

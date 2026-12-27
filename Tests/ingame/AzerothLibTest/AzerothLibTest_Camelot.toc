@@ -3,7 +3,8 @@
 ## Notes: Checks of AzerothLib in the game, with /aztest. For its development, never distributed.
 ## Author: Finland6738
 ## Version: dev
-## SavedVariables: AzerothLibTestDB
+## SavedVariables: AzerothLibTestDB, AzerothLibTestPlain, AzerothLibTestUp, AzerothLibTestNewer, AzerothLibTestFails, AzerothLibTestAce
+## SavedVariablesPerCharacter: AzerothLibTestCharPlain, AzerothLibTestCharUp, AzerothLibTestCharNewer, AzerothLibTestCharHand, AzerothLibTestCharOdd
 
 embeds.xml
 Core.lua
@@ -19,5 +20,8 @@ M2Safe.lua
 M2Client.lua
 M2Report.lua
 M2.lua
+Session.lua
+M3Store.lua
+M3Hands.lua
 All.lua
 Commands.lua
