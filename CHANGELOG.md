@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+What the released addons and Prestige will need, before the names of *Safe*, *Client* and *Report* are kept ([ADR 0009](docs/adr/0009-what-the-addons-need-before-the-names-are-kept.md)). No name was changed or taken away. Not checked in the game yet.
+
+- AzerothLib-Client-1.0 (`MINOR` 2): **fixed**, the second result of `Realm` (and of what uses it) was the realm as `GetRealmName` writes it while `GetNormalizedRealmName` was late, before the login or during a loading screen; an addon that builds its saved keys from it would have missed its data. Before the login it is now `"wait"`; later, the spelling the client gave before is remembered.
+- AzerothLib-Client-1.0 (`MINOR` 2): `Identity` gives name, surname and realm in one answer; `PlayerKey` has a second result, `"name only"`, for a key without realm and surname; `Listen(fn, true)` tells the present state at once. No timer runs without a listener.
+- AzerothLib-Report-1.0 (`MINOR` 2): `List` gives the errors kept, without paths and names; the option `keep` names the words that are no name in the place of a realm, such as `Forever`; a report withheld for its names says why; the word joined by a hyphen before a name, such as another player's before a realm, is hidden with it. Ids such as `quest#55012` stay hidden, as they cannot be told from a BattleTag.
+- AzerothLib-Safe-1.0 (`MINOR` 2): `Copy` takes the number of entries to read, and its third result says why something is missing (`"secret"`, `"error"`, `"limit"`).
+- AzerothLib-Bus-1.0 (`MINOR` 3): an unknown event has `kind = "unknown"` in `bus.errors`.
+- AzerothLib-Timers-1.0 (`MINOR` 3): the option `maxFailures` stops a repetition that raises that many times in a row; without it nothing changes.
+- Tests: what Accord, Threatwarden and Unspoken do today, done with the modules and compared; the modules of today loaded over those of `v0.1.0` while they are in use.
+- The test addon checks what is new with `/aztest m2`; the lines to run before `v0.2.0` are in `docs/checklists/M2.md`.
+
 ## 0.1.0 — 2026-12-27
 
 The first release, after the pre-release `v0.1.0-beta.1`.

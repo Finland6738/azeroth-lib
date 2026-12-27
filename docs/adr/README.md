@@ -9,7 +9,8 @@ rewritten: a new one replaces it, and the old one says so.
 | [0002](0002-github-wiki-generated-from-docs-wiki.md) | The GitHub wiki is generated from `docs/wiki` | accepted |
 | [0003](0003-one-library-for-everybody-one-kit-for-the-owners-addons.md) | One library for everybody, one kit for the owner's addons | accepted (the kit does not exist yet) |
 | [0004](0004-small-modules-for-the-behaviour-of-the-client.md) | Small modules for the behaviour of the client (amends point 3 of 0001) | accepted (first module: 0005) |
-| [0005](0005-timers-with-a-handle-of-the-library.md) | Timers with a handle of the library | accepted (checked on WoW Forever with one client) |
-| [0006](0006-safe-calls-with-a-state.md) | Safe calls with a state | accepted (checked on WoW Forever with one client) |
-| [0007](0007-who-the-player-is-and-what-is-restricted.md) | Who the player is and what is restricted | accepted (checked on WoW Forever with one client) |
-| [0008](0008-a-report-that-can-be-posted-in-public.md) | A report that can be posted in public | accepted (checked on WoW Forever with one client) |
+| [0005](0005-timers-with-a-handle-of-the-library.md) | Timers with a handle of the library | accepted (checked on WoW Forever with one client; `maxFailures` added by 0009) |
+| [0006](0006-safe-calls-with-a-state.md) | Safe calls with a state | accepted (checked on WoW Forever with one client; point 10 amended by 0009) |
+| [0007](0007-who-the-player-is-and-what-is-restricted.md) | Who the player is and what is restricted | accepted (checked on WoW Forever with one client; points 1, 4, 8, 9, 10 and 12 amended by 0009) |
+| [0008](0008-a-report-that-can-be-posted-in-public.md) | A report that can be posted in public | accepted (checked on WoW Forever with one client; "Names" and "The functions" amended by 0009) |
+| [0009](0009-what-the-addons-need-before-the-names-are-kept.md) | What the addons need, before the names are kept (amends parts of 0006, 0007 and 0008, adds to 0005) | accepted (not yet checked in the game) |

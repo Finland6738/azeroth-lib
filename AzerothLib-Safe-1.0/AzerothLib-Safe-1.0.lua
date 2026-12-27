@@ -10,15 +10,16 @@
 --   Safe.IsSecret(value)     true when the addon cannot read it
 --   Safe.Value(value)        the value, or nil when it is secret
 --   Safe.Field(t, key)       t[key], or nil when it cannot be read
---   Safe.Copy(t)             a new table with what can be read, and true when nothing was left out; or nil, false
+--   Safe.Copy(t [, max])     a new table with what can be read, then true when nothing was left out, else false and why:
+--                            "limit" | "error" | "secret"; or nil, false. max: entries read in all (20000)
 --
--- Rules (docs/adr/0006):
+-- Rules (docs/adr/0006, 0009):
 --   * no function of the module raises, whatever it is given;
 --   * a value is compared, tested or used as a key only after isSecret said it can be read; type() is asked first, as it
 --     answers for a secret too. A check that raises, or answers anything but yes or no, means secret;
 --   * the functions of the client, the checks included, are looked up at every call;
 --   * up to MANY results Call and Get make no table.
-local MAJOR, MINOR = "AzerothLib-Safe-1.0", 1
+local MAJOR, MINOR = "AzerothLib-Safe-1.0", 2
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -27,7 +28,7 @@ local type, pcall, next, select, unpack, gmatch = type, pcall, next, select, unp
 local MANY = 40             -- results gone through as arguments; above, through a table
 local MAX_PATHS = 500       -- split paths remembered
 local MAX_LEVELS = 8        -- tables inside each other that Copy follows, the one given included
-local MAX_ENTRIES = 20000   -- entries Copy reads in all
+local MAX_ENTRIES = 20000   -- entries Copy reads in all, when the caller does not say
 local KEYS = { string = true, number = true, boolean = true }
 local VALUES = { string = true, number = true, boolean = true, table = true }
 
@@ -201,17 +202,24 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Copies
 ---------------------------------------------------------------------------------------------------------------------
--- Fills `into` with what can be read of `source`. job = { entries, complete, seen = source -> copy }. It may raise half
+-- Why something is left out. The first one hides the others: after a limit nobody knows what else was there.
+local WEIGHT = { secret = 1, error = 2, limit = 3 }
+
+local function leaveOut(job, why)
+	if not job.why or WEIGHT[why] > WEIGHT[job.why] then job.why = why end
+end
+
+-- Fills `into` with what can be read of `source`. job = { entries, max, why, seen = source -> copy }. It may raise half
 -- way, on a table that cannot be gone through: what it wrote stays.
 local function walk(source, into, level, job)
 	for key, value in next, source do
-		if job.entries >= MAX_ENTRIES then
-			job.complete = false
+		if job.entries >= job.max then
+			leaveOut(job, "limit")
 			return
 		end
 		job.entries = job.entries + 1
 		if isSecret(key) or isSecret(value) then
-			job.complete = false
+			leaveOut(job, "secret")
 		elseif KEYS[type(key)] and VALUES[type(value)] then
 			if type(value) ~= "table" then
 				into[key] = value
@@ -220,20 +228,22 @@ local function walk(source, into, level, job)
 			elseif level < MAX_LEVELS then
 				local copy = {}
 				job.seen[value], into[key] = copy, copy
-				if not pcall(walk, value, copy, level + 1, job) then job.complete = false end
+				if not pcall(walk, value, copy, level + 1, job) then leaveOut(job, "error") end
 			else
-				job.complete = false
+				leaveOut(job, "limit")
 			end
 		end
 	end
 end
 
-function lib.Copy(t)
+function lib.Copy(t, max)
 	if type(t) ~= "table" or isSecret(t) then return nil, false end
+	if type(max) ~= "number" or isSecret(max) or not (max >= 0) then max = MAX_ENTRIES end
 	local copy = {}
-	local job = { entries = 0, complete = true, seen = { [t] = copy } }
-	if not pcall(walk, t, copy, 1, job) then job.complete = false end
-	return copy, job.complete
+	local job = { entries = 0, max = max, seen = { [t] = copy } }
+	if not pcall(walk, t, copy, 1, job) then leaveOut(job, "error") end
+	if job.why then return copy, false, job.why end
+	return copy, true
 end
 
 ---------------------------------------------------------------------------------------------------------------------

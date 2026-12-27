@@ -1,6 +1,6 @@
 # 0006. Safe calls with a state
 
-- Status: Accepted (built in step M2.2; checked on WoW Forever with one client on 2026-12-27, step M2.5)
+- Status: Accepted (built in step M2.2; checked on WoW Forever with one client on 2026-12-27, step M2.5); point 10 amended by [ADR 0009](0009-what-the-addons-need-before-the-names-are-kept.md) (2026-12-27: `Copy` takes a limit and says why something is missing)
 - Date: 2026-12-26
 
 ## Context

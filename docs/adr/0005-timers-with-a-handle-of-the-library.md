@@ -1,6 +1,6 @@
 # 0005. Timers with a handle of the library
 
-- Status: Accepted (built in step M1.3; checked on WoW Forever with one client on 2026-12-27, step M1.7)
+- Status: Accepted (built in step M1.3; checked on WoW Forever with one client on 2026-12-27, step M1.7); the option `maxFailures` added by [ADR 0009](0009-what-the-addons-need-before-the-names-are-kept.md)
 - Date: 2026-12-26
 
 ## Context

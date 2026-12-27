@@ -7,17 +7,19 @@
 --   report:Log(text)                 one line of the log
 --   report:Add(title, fn)         -> true; fn() gives the lines of a section, when the report is made
 --   report:Errors()               -> different errors kept, errors in all
+--   report:List()                 -> the errors kept, the latest first, as { text, count, first, last, stack }, cleaned
 --   report:Clean(text)            -> the text without paths and names
 --   report:Text()                 -> the report
 --
 --   opts (all optional):
 --     version   the version of the addon, a text
 --     names     a list of names to hide, or a function that gives one, asked each time a text is cleaned
+--     keep      words that are no name where a key has its realm: { "Forever" } for keys such as "Anna-Forever"
 --     errors    different errors kept (10; 1 to 100)
 --     lines     lines of the log kept (100; 0 to 1000)
 --     limit     characters of the whole report (30000; 1000 to 200000)
 --
--- Rules (docs/adr/0008):
+-- Rules (docs/adr/0008, 0009):
 --   * no function raises, whatever it is given; a secret value is never read, compared or kept;
 --   * texts are stored as they come and cleaned when they are read, so a name learned later is hidden too. No function
 --     gives a stored text back without cleaning it;
@@ -25,7 +27,7 @@
 --   * between losing a word and showing a name, the word is lost;
 --   * no pattern that can take a quadratic time on a long text: a path is looked for only at a slash, and a name only
 --     at the start of a word. Lua's classes of letters and spaces follow the locale, so bytes are spelled out.
-local MAJOR, MINOR = "AzerothLib-Report-1.0", 1
+local MAJOR, MINOR = "AzerothLib-Report-1.0", 2
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -376,12 +378,40 @@ end
 -- The same name however it is written: "Storm Hill", "StormHill" and "storm-hill" are told as one.
 local function identity(name) return lower((gsub(name, "[ '%-/\\]", ""))) end
 
+-- A key without the word of `keep` in the place of its realm, or the key as it is.
+local function withoutKept(key, keep)
+	local first, rest = match(key, "^([^/\\%-]+)[/\\](.*)$")
+	if first then
+		if keep[lower(first)] and find(rest, "[^/\\%- ]") then return rest end
+		return key      -- after "/" comes the name of a guild, whatever it holds
+	end
+	local before, last = match(key, "^(.*)%-([^/\\%-]+)$")
+	if last and keep[lower(last)] and find(before, "[^/\\%- ]") then return before end
+	return key
+end
+
+-- What the option `keep` holds, one word, a list or a set, as a set in small letters; nil when it holds none.
+local function keptWords(option_)
+	if type(option_) == "string" and not isSecret(option_) then option_ = { option_ } end
+	if type(option_) ~= "table" or isSecret(option_) then return nil end
+	local words = {}
+	pcall(function()
+		for key, value in next, option_ do
+			if type(key) == "string" and not isSecret(key) and not isSecret(value) and value == true then value = key end
+			if type(value) == "string" and not isSecret(value) and value ~= "" then words[lower(value)] = true end
+		end
+	end)
+	return next(words) and words or nil
+end
+
 -- The forms of the names of `source`, filed by how they start.
 --   * a name is cut at "-" and "/", as in "Name-Realm" and "Realm/Guild"; each part is found in any capitals, also
 --     without its spaces and apostrophes, or with "-" for a space;
 --   * the words of a name with spaces are found on their own, as written and only when they start with a capital:
---     "The" of a guild must not take every "the" with it.
-local function buildNames(source)
+--     "The" of a guild must not take every "the" with it;
+--   * a word of `keep` is no name in the place of the realm of a key: the last part after "-", the first before "/".
+--     Anywhere else, and in a name of one part, it is one. In a text it stays, and the name glued before it goes.
+local function buildNames(source, keep)
 	local forms, words = {}, {}
 	local function add(form, id)
 		if #form >= 2 then forms[lower(form)] = { id = id } end
@@ -390,7 +420,8 @@ local function buildNames(source)
 	local function learn(name)
 		name = gsub(name, "\194\160", " ")
 		local pieces = 0
-		for piece in gmatch(name, "[^/\\%-]+") do
+		local parts = keep and withoutKept(name, keep) or name
+		for piece in gmatch(parts, "[^/\\%-]+") do
 			piece = match(piece, "^ *(.-) *$")
 			local id = identity(piece)
 			pieces = pieces + 1
@@ -410,7 +441,7 @@ local function buildNames(source)
 				end
 			end
 		end
-		if pieces > 1 then      -- "Name-Realm" written without the sign
+		if pieces > 1 or parts ~= name then      -- "Name-Realm" written without the sign
 			local whole = identity(name)
 			add(whole, whole)
 		end
@@ -438,8 +469,13 @@ local function buildNames(source)
 		end
 	end
 
+	-- A kept word that is no name is looked for as well: it stays, but the name of another player before it goes.
+	local all = {}
+	for word in next, keep or {} do all[word] = {} end
+	for form, entry in next, forms do all[form] = entry end
+
 	local starts = {}
-	for form, entry in next, forms do
+	for form, entry in next, all do
 		local b = byte(form, 1)
 		local key
 		if isLetter(b) then
@@ -450,7 +486,7 @@ local function buildNames(source)
 			key = sub(form, 1, 1)
 		end
 		starts[key] = starts[key] or {}
-		starts[key][#starts[key] + 1] = { form = form, id = entry.id, exact = entry.exact }
+		starts[key][#starts[key] + 1] = { form = form, id = entry.id, exact = entry.exact, kept = keep and keep[form] }
 	end
 	for _, list in next, starts do
 		sort(list, function(a, b)
@@ -482,6 +518,34 @@ local function besideName(text, i, names)
 	if word == "" or names.forms[lower(word)] then return nil end      -- a name that was given is found as itself
 	if separator == " " and (match(text, "^[/\\_%(]", after) or match(text, "^%.[A-Za-z]", after)) then return nil end
 	return word, after
+end
+
+-- Where the word starts that ends at `last`; nil when there is none. It is not looked for before `from`, and no further
+-- than a name is long.
+local function wordEnding(text, last, from)
+	local start = last + 1 - #match(reverse(sub(text, max(from, last - 59), last)), "^[A-Za-z'\128-\255]*")
+	while start > from and find(at(text, start), "[\128-\191]") do start = start - 1 end      -- not half a letter
+	local word = sub(text, start, last)
+	word = gsub(gsub(word, "^.*[\194\226][\128-\191]+", ""), "^'+", "")      -- a quote, or "…", is not part of it
+	if word ~= "" then return last + 1 - #word end
+end
+
+-- The same for the word glued to the "-" before `p`, as the name of another player is to a realm.
+local function wordBefore(text, p, from)
+	if at(text, p - 1) == "-" then return wordEnding(text, p - 2, from) end
+end
+
+local function capital(text, i)
+	return find(text, "^[A-Z]", i) or find(text, "^\195[\128-\158]", i) or find(text, "^\208[\128-\175]", i)
+end
+
+-- And for the word before that one, at `start`, when the name of the other player has two: joined by "-", or by a space
+-- when both start with a capital.
+local function firstName(text, start, from)
+	local separator = at(text, start - 1)
+	if separator ~= "-" and separator ~= " " then return nil end
+	local first = wordEnding(text, start - 2, from)
+	if first and (separator == "-" or capital(text, first) and capital(text, start)) then return first end
 end
 
 -- `text` with each name replaced by "\1" its identity "\2". The numbers are given when the whole text is there.
@@ -522,15 +586,28 @@ local function cleanNames(text, names)
 			end
 		end
 		if found then
-			out[#out + 1] = sub(text, done, p - 1) .. "\1" .. found.id .. "\2"
-			done = p + #found.form
-			for _ = 1, 3 do
-				local word, after = besideName(text, done, names)
-				if not word then break end
-				out[#out + 1] = sub(text, done, done) .. "\1" .. identity(word) .. "\2"
-				done = after
+			local start = (found.kept or not found.exact) and wordBefore(text, p, done)
+			if start then
+				local first = found.kept and firstName(text, start, done)      -- "Name Surname-Forever", "Name-Surname-Forever"
+				if first then
+					out[#out + 1] = sub(text, done, first - 1) .. "\1" .. identity(sub(text, first, start - 2)) .. "\2"
+					done = start - 1
+				end
+				out[#out + 1] = sub(text, done, start - 1) .. "\1" .. identity(sub(text, start, p - 2)) .. "\2"
+				done = p - 1
 			end
-			pos = done
+			pos = p + #found.form
+			if found.id then      -- else a kept word, which stays
+				out[#out + 1] = sub(text, done, p - 1) .. "\1" .. found.id .. "\2"
+				done = pos
+				for _ = 1, 3 do
+					local word, after = besideName(text, done, names)
+					if not word then break end
+					out[#out + 1] = sub(text, done, done) .. "\1" .. identity(word) .. "\2"
+					done = after
+				end
+				pos = done
+			end
 		else
 			pos = p + step
 		end
@@ -553,21 +630,25 @@ local function number(text)
 	end))
 end
 
--- The names to hide now, or nil when the addon's list cannot be had: then nothing of the addon is shown.
+-- The names to hide now; or nil and why, when the addon's list cannot be had: then nothing of the addon is shown.
 local function askNames(report)
 	local source = report.names
-	if source ~= nil and type(source) == "function" then
+	if type(source) == "function" then
 		local ok, list = pcall(source)
-		if not ok then return nil end
+		if not ok then return nil, "the function raised an error" end      -- its text may hold a name
 		source = list
-		if isSecret(source) or type(source) ~= "table" then return nil end
+		if isSecret(source) then return nil, "the list cannot be read" end
+		if type(source) ~= "table" then return nil, "the function gave no list" end
 	elseif source == nil then
-		return { starts = {}, forms = {} }
-	elseif type(source) ~= "table" or isSecret(source) then
-		return nil
+		source = {}
+	elseif source == false then
+		return nil, "the list cannot be read"
+	elseif type(source) ~= "table" then
+		return nil, "it is no list and no function"
 	end
-	local ok, names = pcall(buildNames, source)
+	local ok, names = pcall(buildNames, source, report.keep)
 	if ok then return names end
+	return nil, "the list cannot be read"
 end
 
 local function clean(text, names)
@@ -585,6 +666,7 @@ function lib:New(name, opts)
 		name = textOf(name, MAX_TITLE),
 		version = not isSecret(version) and version ~= nil and textOf(version, MAX_TITLE) or nil,
 		names = names,
+		keep = keptWords(option(opts, "keep")),
 		maxErrors = count(option(opts, "errors"), 10, 1, 100),
 		maxLines = count(option(opts, "lines"), 100, 0, 1000),
 		limit = count(option(opts, "limit"), 30000, 1000, 200000),
@@ -738,8 +820,41 @@ local function linesOf(result)
 	return { (textOf(result, MAX_KEPT)) }
 end
 
+-- The errors kept, the latest first
+local function latestFirst(report)
+	local errors = {}
+	for i = 1, #report.list do errors[i] = report.list[i] end
+	sort(errors, function(a, b) return a.seq > b.seq end)
+	return errors
+end
+
+local function cleanError(e, names) return shown(clean(e.text, names), e.cut, SHOWN_MESSAGE) end
+local function cleanStack(e, names) return shown(clean(e.stack, names), e.stackCut, SHOWN_STACK) end
+
+-- "\3" keeps the texts apart while the names get their numbers: no cleaned text holds one.
+local function cleanedErrors(errors, names)
+	local texts, cleaned = {}, {}
+	for i, e in next, errors do
+		texts[2 * i - 1], texts[2 * i] = cleanError(e, names), e.stack and cleanStack(e, names) or ""
+	end
+	for text in gmatch(number(concat(texts, "\3")) .. "\3", "([^\3]*)\3") do cleaned[#cleaned + 1] = text end
+	return cleaned
+end
+
+function Report:List()
+	if not isReport(self) then return {} end
+	local errors, names, list = latestFirst(self), askNames(self), {}
+	local ok, cleaned = pcall(cleanedErrors, errors, names)
+	if not (ok and names) then cleaned = nil end
+	for i, e in next, errors do
+		list[i] = { text = cleaned and cleaned[2 * i - 1] or "<withheld>", count = e.count, first = e.first, last = e.last,
+			stack = e.stack and (cleaned and cleaned[2 * i] or "<withheld>") or nil }
+	end
+	return list
+end
+
 local function build(report)
-	local names = askNames(report)
+	local names, why = askNames(report)
 	local out, size, limit = {}, 0, report.limit
 	local function add(line)
 		out[#out + 1] = line
@@ -755,15 +870,13 @@ local function build(report)
 		add(cleanPaths(plain(title)))
 		add(clientLine())
 		add("")
-		add("<withheld>: the addon's list of names could not be had, so no error, section or log is shown.")
+		add("<withheld>: `names`: " .. why .. ", so no error, section or log is shown.")
 		return concat(out, "\n")
 	end
 	add(cleaned(title))
 	add(clientLine())
 
-	local errors = {}
-	for i = 1, #report.list do errors[i] = report.list[i] end
-	sort(errors, function(a, b) return a.seq > b.seq end)      -- the latest first
+	local errors = latestFirst(report)
 	add("")
 	add(#errors == 0 and "== Errors: none ==" or ("== Errors: %d different, %d in all =="):format(#errors, report.total))
 	for i = 1, #errors do
@@ -774,8 +887,8 @@ local function build(report)
 		if first and last then
 			when = e.count == 1 and (" at %d s"):format(first) or (" from %d s to %d s"):format(first, last)
 		end
-		add(("x%d%s: %s"):format(e.count, when, setIn(shown(clean(e.text, names), e.cut, SHOWN_MESSAGE))))
-		if e.stack then add("    " .. setIn(shown(clean(e.stack, names), e.stackCut, SHOWN_STACK))) end
+		add(("x%d%s: %s"):format(e.count, when, setIn(cleanError(e, names))))
+		if e.stack then add("    " .. setIn(cleanStack(e, names))) end
 	end
 
 	for _, section in next, report.sections do

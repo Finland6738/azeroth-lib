@@ -61,6 +61,7 @@ whatever you give it.
 | `report:Log(text)` | nothing |
 | `report:Add(title, fn)` | `true`; `false` for a wrong title or function |
 | `report:Errors()` | how many different errors are kept, and how many came in all |
+| `report:List()` | the errors kept, [as a list](#the-errors-as-a-list), without paths and names |
 | `report:Clean(text)` | the text without paths and names |
 | `report:Text()` | the report |
 
@@ -68,6 +69,7 @@ whatever you give it.
 |---|---|---|
 | `version` | none | the version of your addon |
 | `names` | none | the names to hide: see below |
+| `keep` | none | words that are no name in the place of a realm: [see below](#a-word-of-yours-for-no-realm) |
 | `errors` | 10 | different errors kept, up to 100 |
 | `lines` | 100 | lines of the log, up to 1000; 0 for no log |
 | `limit` | 30000 | bytes of the whole report, 1000 to 200000 |
@@ -97,18 +99,45 @@ end
 local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon", { names = names })
 ```
 
-- **A function that raises, or returns no table, withholds the whole report**: without your list it would look clean and not be. Return `{}`
-  when you have no name yet.
+- **A function that raises, or returns no table, withholds the whole report**: without your list it would look clean and not be. The report
+  then says why: `the function gave no list`, for example. Return `{}` when you have no name yet.
+- **Before the login is over** `Client` says `"wait"` for a surname, though the client may give it already. If your report can be asked that early, add
+  the plain answers of the client too: `Safe.Get("UnitName", "player")`, both results.
 - A set `{ [name] = true }` works too.
 - `Name-Realm` and `Realm/Guild` are cut in their parts. Each is found in any case of its ASCII letters, also without spaces and apostrophes.
   **Not the other way round:** a realm you give without spaces is not found where it is written with them.
   The words of a name with spaces are found on their own when they start with a capital.
 - A name is found where no letter follows it: `Anna` is found in `Anna's`, not in `Annamaria`.
-- A word written next to a name, like a surname or a realm, goes with it.
+- A word written next to a name, like a surname or a realm, goes with it; so does the word before it when a hyphen joins them, like another
+  player's name before your realm.
 - **A name that is a common word is hidden everywhere.**
 - Each name becomes `<name 1>`, `<name 2>`, ...: the same name has the same number in one report.
 
 **Pass your texts as they are.** The report cleans everything itself; a text you cleaned on your own has numbers of its own.
+
+### A word of yours for "no realm"
+
+If your keys hold a word where there is no realm, such as `Anna-Forever` or `Forever/The Lamps`, and you give those keys as names, that word would be hidden
+everywhere. Say that it is no name:
+
+```lua
+local keys = { ["Anna-Forever"] = {}, ["Zoe-Forever"] = {} }      -- your saved data
+local function savedNames()
+    local list = {}
+    for key in pairs(keys) do list[#list + 1] = key end
+    return list
+end
+local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon", { names = savedNames, keep = { "Forever" } })
+print(report:Clean("WoW Forever: Anna is here"))      -- WoW Forever: <name 1> is here
+```
+
+The word stays only because it is at the place of the realm: after the last `-`, or before the first `/`. A character or a guild with that name, given
+on its own, is hidden. The name of another player before it is hidden too: `Carl-Forever` becomes `<name 1>-Forever`.
+
+### Ids that look like a BattleTag
+
+`quest#55012` becomes `<battletag>`: nothing tells it from the BattleTag of a player with that name, and in doubt the report hides. There is no option
+against it. Write `quest 55012` or `quest:55012`.
 
 ## Errors
 
@@ -148,6 +177,19 @@ Think twice: other addons wrap it too, and a wrapper may make the client name **
 - The same text counts once, with its number and the times of the first and of the last, in seconds since `New`.
 - A secret error is counted as `<secret>`: its text is not read.
 - Pass a stack, not `debuglocals`: the values of variables are what a public text should not hold.
+
+### The errors as a list
+
+For a window or a chat command of your own, `report:List()` gives the errors kept, the latest first, cleaned as in the report:
+
+```lua
+local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon")
+report:Error("did not answer")
+for _, e in ipairs(report:List()) do print(e.count .. "x " .. e.text:gsub("|", "||")) end
+```
+
+Each entry has `text`, `count`, `first` and `last` (what `GetTime` said, or `nil`) and `stack` (or `nil`). A name has the same number in the whole list. The
+table is yours to change. When your `names` cannot be had, the texts are `<withheld>`.
 
 ## Log
 
@@ -210,5 +252,6 @@ Seen on WoW Forever with one client (2026-12-27), where every check of the modul
 Not checked:
 
 - a client with realms;
+- `List`, `keep` and the word before a name, which are newer than that check;
 - the error of a saved variables file that cannot be read, and whether any other error holds an absolute path;
 - a line of chat of the game that holds a link to a player.

@@ -12,7 +12,9 @@ This page is the short version and the rules every step follows. **The developme
 - **Checked in the game** on 2026-12-27 (M1.7 and M2.5, WoW Forever, one client and one character): every check of the modules
   passed. The results are in the checklists of [M1](docs/checklists/M1.md) and [M2](docs/checklists/M2.md). Not checked: another
   client receiving the messages, group and raid, instances, encounters, PvP, chat lockdown, clients with realms, retail and Classic.
-- **Next:** the last improvements to *Safe*, *Client* and *Report* (M2.6), then `v0.2.0`.
+- **Built after it** (M2.6): what the released addons and Prestige will need of *Safe*, *Client* and *Report*, with a correction to `Client.Realm`,
+  and one addition each to *Bus* and *Timers* ([ADR 0009](docs/adr/0009-what-the-addons-need-before-the-names-are-kept.md)).
+- **Next:** [two lines in the game](docs/checklists/M2.md#before-v020-what-m26-changed) for what M2.6 changed, then `v0.2.0`.
 - **The library first, the addons after** (the owner's decision, 2026-12-27): no other addon moves to the library before the library is
   complete and proved in the game. What that means, and the order after it, is in [adoption](docs/roadmap/adoption.md).
 - **Proposed:** the rest of M2 and M3 to M5, the other modules, and M6, `v1.0.0`; K1 to K3, the kit of the owner's addons. Their

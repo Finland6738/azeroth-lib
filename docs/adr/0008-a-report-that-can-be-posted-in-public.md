@@ -1,6 +1,7 @@
 # 0008. A report that can be posted in public
 
-- Status: Accepted (built in step M2.4; checked on WoW Forever with one client on 2026-12-27, step M2.5)
+- Status: Accepted (built in step M2.4; checked on WoW Forever with one client on 2026-12-27, step M2.5); "Names" and "The functions" amended by [ADR 0009](0009-what-the-addons-need-before-the-names-are-kept.md)
+  (2026-12-27: `List`, `keep`, why a report is withheld, the word before a name)
 - Date: 2026-12-26
 
 ## Context

@@ -236,6 +236,12 @@ local function moduleChecks()
 		return type(S.Field(t, "hidden")) == "nil" and S.Field(t, "plain") == 1 and copy.plain == 1
 			and type(copy.hidden) == "nil" and whole == false
 	end)
+	module("copywhy", "Safe.Copy says why something is left out: a secret, a limit", one, function()
+		local why = select(3, S.Copy({ 1, one.value }))
+		local limit = select(3, S.Copy({ 1, 2, 3 }, 2))
+		return why == "secret" and limit == "limit" and select("#", S.Copy({ 1 })) == 2,
+			("%s, %s"):format(tostring(why), tostring(limit))
+	end)
 	module("odd", "a secret as function, path, key or table raises nothing", one, function()
 		for _, kind in ipairs(every) do
 			local secret = secrets[kind].value

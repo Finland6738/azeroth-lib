@@ -7,23 +7,26 @@
 --   Client.Surname()            surname, on a client without realms
 --   Client.Realm()              realm without spaces, hyphens, apostrophes; then as the client writes it
 --   Client.Guild()              name of the guild, its realm, its realm as the client writes it
---   Client.PlayerKey()          "Name-Realm", or "Name Surname-" on a client without realms
+--   Client.Identity()           name, surname, realm, realm as the client writes it: of one moment; or nil, "wait"
+--   Client.PlayerKey()          "Name-Realm", or "Name Surname-" on a client without realms; "Name-" has a second result,
+--                               "name only": a surname may still come
 --   Client.GuildKey()           "Realm/Guild", or "/Guild" on a client without realms
 --       each of them, when there is no answer: nil, then "none" (the client has none) or "wait" (it has not said yet)
 --   Client.Find(saved, key, ...)   the first of the older keys (...) that has data in `saved`, else `key`
 --   Client.IsPlayer(sender)     true, false, or nil when it cannot be sure
 --   Client.Restricted(kind)     true, false, or nil when the client cannot say. kind: "combat", "chat", or "addon." and a
 --                               name of Enum.AddOnRestrictionType, such as "addon.Encounter"
---   Client.Listen(fn)           fn(what, value, why) at each change; what = "player", "guild" (their keys) or a kind
+--   Client.Listen(fn [, now])   fn(what, value, why) at each change; what = "player", "guild" (their keys) or a kind.
+--                               now = true: fn is told at once everything as it is
 --   Client.Unlisten(fn)
 --
--- Rules (docs/adr/0007):
+-- Rules (docs/adr/0007, 0009):
 --   * no function raises, whatever it is given; a secret value is never compared, and counts as no answer;
 --   * a key asked too early is nil. That a realm is missing counts only after PLAYER_ENTERING_WORLD;
---   * nothing is kept of the answers: the client is asked each time. What an event said counts for SETTLE seconds, as the
---     client may not say the same while it delivers the event;
---   * nothing runs by itself without a listener; with one, only while something is restricted or not known yet.
-local MAJOR, MINOR = "AzerothLib-Client-1.0", 1
+--   * nothing is kept of the answers but how the client spelled the realm: the client is asked each time. What an event
+--     said counts for SETTLE seconds, as the client may not say the same while it delivers the event;
+--   * no timer runs without a listener; with one, only while something is restricted or not known yet.
+local MAJOR, MINOR = "AzerothLib-Client-1.0", 2
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -36,12 +39,14 @@ local MAX_REPORTED = 50     -- distinct texts of errors sent to the game's handl
 
 -- What a newer MINOR finds and goes on with
 lib.listeners = lib.listeners or {}     -- { fn, told = what -> the last answer it knows, gone }, in order
-lib.announced = lib.announced or {}     -- value of a restriction type -> the state its last event gave
+lib.words = lib.words or {}             -- "combat" or the value of a restriction type -> { what its event said, when }
 lib.reported = lib.reported or {}       -- texts of errors already sent
 lib.reportedCount = lib.reportedCount or 0
 lib.pass = lib.pass or 0                -- counts the looks: one inside another ends the outer one
 lib.turn = lib.turn or 0                -- counts the timers asked for: only the last one counts
--- lib.fighting: what the last combat event said, or nil; lib.inWorld: PLAYER_ENTERING_WORLD came; lib.frame
+-- lib.inWorld: PLAYER_ENTERING_WORLD came; lib.spelling: the last realm GetNormalizedRealmName gave; lib.frame
+-- MINOR 1 kept the words of the events in lib.fighting and lib.announced. A function of it kept by an addon still reads
+-- them, and believes them for ever: they stay, always empty.
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Asking the client
@@ -96,6 +101,12 @@ local function yesNo(value)
 	return value
 end
 
+-- the client's clock, or nil when it has none or does not say
+local function clock()
+	local ok, time = call(GetTime)
+	if ok and not isSecret(time) and type(time) == "number" and time == time then return time end
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- Who
 ---------------------------------------------------------------------------------------------------------------------
@@ -120,15 +131,25 @@ function lib.Name()
 	return name
 end
 
+-- GetNormalizedRealmName may take the periods out too.
+local function sameRealm(a, b) return gsub(compact(a) or "", "%.", "") == gsub(compact(b) or "", "%.", "") end
+
 function lib.Realm()
 	local ok, value = call(GetNormalizedRealmName)
 	local written, odd = nil, false
 	if ok then written, odd = text(value) end
 	local ok2, value2 = call(GetRealmName)
-	if not written and ok2 then
+	if written then
+		lib.spelling = written
+	elseif ok2 then
 		local odd2
 		written, odd2 = text(value2)
 		odd = odd or odd2
+		if written and lib.spelling and sameRealm(written, lib.spelling) then
+			written = lib.spelling
+		elseif written and ok ~= nil and not lib.inWorld then
+			return nil, "wait"      -- only late: the names an addon saved have the realm in the other spelling
+		end
 	end
 	local realm = written and compact(written)
 	if realm then return realm, written end
@@ -182,17 +203,23 @@ function lib.Guild()
 	return name, realm, own
 end
 
-function lib.PlayerKey()
+function lib.Identity()
 	local name = lib.Name()
 	if not name then return nil, "wait" end
-	local realm, why = lib.Realm()
+	local realm, written = lib.Realm()
+	if realm then return name, nil, realm, written end
+	if written == "wait" then return nil, "wait" end
+	local surname, why = lib.Surname()
+	if not surname and why == "wait" then return nil, "wait" end
+	return name, surname, nil, nil
+end
+
+function lib.PlayerKey()
+	local name, surname, realm = lib.Identity()
+	if not name then return nil, "wait" end
 	if realm then return name .. "-" .. realm end
-	if why == "wait" then return nil, "wait" end
-	local surname
-	surname, why = lib.Surname()
 	if surname then return name .. " " .. surname .. "-" end
-	if why == "wait" then return nil, "wait" end
-	return name .. "-"
+	return name .. "-", "name only"
 end
 
 function lib.GuildKey()
@@ -261,9 +288,23 @@ local function flag(fn)
 	return yesNo(answer)
 end
 
+-- What the last event said about `what`, while it counts. Without a clock the timer of the listeners ends it.
+local function word(what)
+	local said = lib.words[what]
+	if not said then return nil end
+	if said.when then
+		local time = clock()
+		local passed = time and time - said.when
+		if not passed or passed < 0 or passed >= SETTLE then return nil end
+	elseif not lib.listeners[1] then
+		return nil
+	end
+	return said.word
+end
+
 -- The state of one type of Enum.AddOnRestrictionType: 0 is off, 1 "is about to begin", 2 on.
 local function typeState(value)
-	local state = lib.announced[value]
+	local state = word(value)
 	if state == nil then
 		local ok
 		ok, state = call(field(C_RestrictedActions, "GetAddOnRestrictionState"), value)
@@ -278,7 +319,8 @@ local function restrictionTypes() return field(Enum, "AddOnRestrictionType") end
 function lib.Restricted(kind)
 	if type(kind) ~= "string" or isSecret(kind) then return nil end
 	if kind == "combat" then
-		if lib.fighting ~= nil then return lib.fighting end
+		local fighting = word("combat")
+		if fighting ~= nil then return fighting end
 		return flag(InCombatLockdown)
 	elseif kind == "chat" then
 		return flag(field(C_ChatInfo, "InChatMessagingLockdown"))
@@ -329,14 +371,21 @@ local function trap(err)
 	pcall(function() geterrorhandler()(err) end)
 end
 
+local telling = {}      -- the functions that are running because they are told something
+
 local function tell(listener, what, answer)
+	local outer = telling[listener.fn]
+	telling[listener.fn] = true
 	if answer == "none" or answer == "wait" then
 		xpcall(listener.fn, trap, what, nil, answer)
 	elseif answer == "?" then
 		xpcall(listener.fn, trap, what, nil)
+	elseif what == "player" and match(answer, "^[^ ]+%-$") then      -- no realm after the sign and no surname before it
+		xpcall(listener.fn, trap, what, answer, "name only")
 	else
 		xpcall(listener.fn, trap, what, answer)
 	end
+	telling[listener.fn] = outer
 end
 
 -- Tells each listener what changed since it was last told. Returns the seconds to the next look, or nil. A listener may
@@ -369,12 +418,12 @@ end
 
 -- From now on the client's word counts, not the one of the last events.
 local function settle()
-	lib.fighting = nil
-	for value in next, lib.announced do lib.announced[value] = nil end
+	for what in next, lib.words do lib.words[what] = nil end
 end
 
--- One timer at a time: an older one still comes, and does nothing.
+-- One timer at a time: an older one still comes, and does nothing. None without a listener.
 local function plan(seconds)
+	if not lib.listeners[1] then return end
 	lib.turn = lib.turn + 1
 	local turn = lib.turn
 	call(field(C_Timer, "After"), seconds, function()
@@ -383,28 +432,36 @@ local function plan(seconds)
 end
 
 function lib._Wake(seconds)
-	if seconds > 0 then settle() end
+	if seconds > 0 or not lib.listeners[1] then settle() end
 	local again = check()
 	if seconds == 0 then again = SETTLE end
 	if again then plan(again) end
 end
 
+-- Without a clock and without a listener nothing would say when it is over.
+local function heard(what, said)
+	local when = clock()
+	lib.words[what] = (when or lib.listeners[1]) and { word = said, when = when } or nil
+end
+
 function lib._OnEvent(event, first, second)
-	if event == "PLAYER_ENTERING_WORLD" then
+	if event == "PLAYER_LOGIN" then
+		lib.Realm()      -- for its spelling: GetNormalizedRealmName may be silent later, during a loading screen
+	elseif event == "PLAYER_ENTERING_WORLD" then
 		lib.inWorld = true
 		settle()
+		lib.Realm()
 	elseif event == "PLAYER_REGEN_DISABLED" then
-		lib.fighting = true
+		heard("combat", true)
 	elseif event == "PLAYER_REGEN_ENABLED" then
-		lib.fighting = false
+		heard("combat", false)
 	elseif event == "ADDON_RESTRICTION_STATE_CHANGED" then
 		if type(first) == "number" and type(second) == "number" and not isSecret(first) and not isSecret(second)
 			and first == first then
-			lib.announced[first] = second
+			heard(first, second)
 		end
-	elseif not lib.listeners[1] then
-		return      -- the guild: nobody wants to know
 	end
+	if not lib.listeners[1] then return end
 	-- at once; at the next frame, when what is about to begin has begun; and after SETTLE, with the client's word alone
 	check()
 	plan(0)
@@ -416,10 +473,19 @@ local function findListener(fn)
 	end
 end
 
-function lib.Listen(fn)
+function lib.Listen(fn, now)
 	if type(fn) ~= "function" or isSecret(fn) then return false end
-	if findListener(fn) then return true end
-	lib.listeners[#lib.listeners + 1] = { fn = fn, told = look() }
+	now = yesNo(now) == true and not telling[fn]      -- not when it asks while it is told
+	local _, listener = findListener(fn)
+	if listener and not now then return true end
+	if not listener then
+		listener = { fn = fn, told = not now and look() or nil }
+		lib.listeners[#lib.listeners + 1] = listener
+	end
+	if now then
+		listener.told = {}      -- it knows nothing, so everything is a change
+		check()
+	end
 	plan(0)      -- to go on looking, if something is restricted or not known yet
 	return true
 end
@@ -431,6 +497,11 @@ function lib.Unlisten(fn)
 	tremove(lib.listeners, at)
 	return true
 end
+
+-- The words of MINOR 1 that still count
+if lib.fighting ~= nil then heard("combat", lib.fighting) end
+for value, state in next, lib.announced or {} do heard(value, state) end
+lib.fighting, lib.announced = nil, {}
 
 local EVENTS = { "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
 	"ADDON_RESTRICTION_STATE_CHANGED", "PLAYER_GUILD_UPDATE", "GUILD_ROSTER_UPDATE", "INITIAL_CLUBS_LOADED" }
@@ -449,3 +520,6 @@ if not lib.inWorld then
 	local ok, answer = call(IsLoggedIn)
 	lib.inWorld = ok and yesNo(answer) or false
 end
+
+-- Nor may the spelling of the realm wait for the next event: that may be a loading screen, when the client is silent.
+lib.Realm()

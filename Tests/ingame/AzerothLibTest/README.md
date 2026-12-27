@@ -107,7 +107,7 @@ A part of its own, with its own command and its own report; `/aztest all` shows 
 
 | Command | What it does |
 |---|---|
-| `/aztest m2` | runs the checks of the three modules and, after 3 s, shows their report. Type it also during a fight (no window then), and again after it |
+| `/aztest m2` | runs the checks of the three modules, and of what *Bus* and *Timers* gained with them, and, after 3 s, shows their report. Type it also during a fight (no window then), and again after it |
 | `/aztest m2 text` | after `/aztest m2`: a report made by the module *Report* from invented lines and your names, to **search for your names on your computer. Never paste it in public** |
 
 From the moment it loads, and without a command, it records in memory the form of what the client answers about your character, the

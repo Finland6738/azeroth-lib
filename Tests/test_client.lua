@@ -116,6 +116,8 @@ it("one form for every way a realm is written", function()
 	g.realm, g.normalized = "Kar'Tol Peak", "Kar'TolPeak"
 	eq(all(C.Realm()), "KarTolPeak, Kar'TolPeak")
 	g.normalized = nil
+	LibStub.libs, LibStub.minors = {}, {}      -- a client that never gave the other spelling: that one is remembered
+	C = newClient()
 	eq(all(C.Realm()), "KarTolPeak, Kar'Tol Peak")
 	g.realm = "Città à Mare"      -- bytes that some systems take for a space
 	eq(C.Realm(), "CittààMare")
@@ -339,6 +341,93 @@ it("Find: the first of the older keys that has data, else the new one", function
 	eq(next(saved.empty), nil)
 end)
 
+it("PlayerKey: a key of the name only says so, a full one says nothing more", function()
+	local g = foreverGame()
+	local C = newClient()
+	eq(all(C.PlayerKey()), "Anna Bell-")
+	g.surname = nil
+	eq(all(C.PlayerKey()), "Anna-, name only")
+	g.surname = "Bell"
+	local log = hearing(C)
+	g.surname = nil
+	Client.fire("GUILD_ROSTER_UPDATE", false)
+	eq(said(log), "player=Anna- name only", "a listener learns it too")
+	g.surname = "Bell"
+	Client.fire("GUILD_ROSTER_UPDATE", false)
+	eq(said(log), "player=Anna Bell-")
+	realmGame()
+	LibStub.libs, LibStub.minors = {}, {}
+	eq(all(newClient().PlayerKey()), "Anna-StormHill")
+end)
+
+it("Identity: the parts of the name in one answer, or none", function()
+	local g = realmGame()
+	g.realm, g.normalized = "Kar'Tol Peak", "Kar'TolPeak"
+	local C = newClient(true)
+	eq(all(C.Identity()), "Anna, nil, KarTolPeak, Kar'TolPeak")
+	g.name = nil
+	eq(all(C.Identity()), "nil, wait")
+	g = foreverGame()
+	LibStub.libs, LibStub.minors = {}, {}
+	C = newClient(true)
+	eq(all(C.Identity()), "nil, wait", "that there is no realm counts only after the login")
+	Client.fire("PLAYER_ENTERING_WORLD", true, false)
+	eq(all(C.Identity()), "Anna, Bell, nil, nil")
+	g.surname = nil
+	eq(all(C.Identity()), "Anna, nil, nil, nil")
+	g.name = "Unknown Entity"
+	eq(all(C.Identity()), "nil, wait")
+	-- the parts are those of the key
+	g.name, g.surname = "Anna", "Bell"
+	local name, surname = C.Identity()
+	eq(name .. " " .. surname .. "-", (C.PlayerKey()))
+end)
+
+-- The names an addon has saved have the realm as GetNormalizedRealmName writes it. It is silent before PLAYER_LOGIN and during a loading
+-- screen (docs/adr/0009): the other spelling given meanwhile would miss what is saved.
+it("Realm: the other spelling is not given while the first one is only late", function()
+	local g = realmGame()
+	g.realm, g.normalized = "Kar'Tol Peak", nil
+	local C = newClient(true)
+	eq(all(C.Realm()), "nil, wait")
+	eq(all(C.PlayerKey()), "nil, wait")
+	local log = hearing(C)
+	g.normalized = "Kar'TolPeak"
+	Client.fire("PLAYER_LOGIN")
+	eq(all(C.Realm()), "KarTolPeak, Kar'TolPeak")
+	eq(said(log), "guild=KarTolPeak/The Lamps; player=Anna-KarTolPeak")
+	Client.fire("PLAYER_ENTERING_WORLD", true, false)
+	g.normalized = nil                             -- a later loading screen
+	eq(all(C.Realm()), "KarTolPeak, Kar'TolPeak", "the spelling it had is remembered")
+	eq(all(C.Guild()), "The Lamps, KarTolPeak, Kar'TolPeak")
+	Client.fire("PLAYER_ENTERING_WORLD", false, false)
+	eq(said(log), "", "and nothing changes")
+	g.realm = "Storm Hill"
+	eq(all(C.Realm()), "StormHill, Storm Hill", "never for another realm")
+	g.realm = ""
+	eq(all(C.Realm()), "nil, none")
+end)
+
+it("Realm: the spelling is remembered from the login, also when nobody asked before", function()
+	local g = realmGame()
+	g.realm, g.normalized = "St. Kar'Tol", "StKar'Tol"
+	local C = newClient(true)
+	Client.fire("PLAYER_LOGIN")
+	eq(#Client.timers, 0, "one question, and no timer")
+	g.normalized = nil
+	Client.fire("PLAYER_ENTERING_WORLD", true, false)
+	eq(all(C.Realm()), "StKarTol, StKar'Tol")
+	LibStub.libs, LibStub.minors = {}, {}
+	g.normalized = "StKar'Tol"
+	env().IsLoggedIn = function() return true end      -- loaded on demand, after the login
+	C = newClient(true)
+	g.normalized = nil
+	eq(all(C.Realm()), "StKarTol, StKar'Tol")
+	LibStub.libs, LibStub.minors = {}, {}
+	env().GetNormalizedRealmName = nil             -- a client that has no such function is not waited for
+	eq(all(newClient(true).Realm()), "St.KarTol, St. Kar'Tol")
+end)
+
 it("Find: the keys the addons have today, found and left as they are", function()
 	local function use(g, saved)
 		LibStub.libs, LibStub.minors = {}, {}
@@ -524,6 +613,108 @@ end)
 ---------------------------------------------------------------------------------------------------------------------
 -- Listeners
 ---------------------------------------------------------------------------------------------------------------------
+it("nothing runs without a listener: no timer after any event, and what an event said ends by the clock", function()
+	local g = realmGame()
+	local C = newClient(true)
+	local function quiet(note) eq(#Client.timers, 0, note) end
+	quiet("at loading")
+	for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_GUILD_UPDATE", "GUILD_ROSTER_UPDATE", "INITIAL_CLUBS_LOADED" }) do
+		Client.fire(event)
+		quiet(event)
+	end
+	Client.fire("PLAYER_REGEN_DISABLED")
+	Client.fire("ADDON_RESTRICTION_STATE_CHANGED", TYPES.Encounter, 1)
+	quiet("a fight")
+	eq(C.Restricted("combat"), true, "the client is late, the event counts")
+	eq(C.Restricted("addon.Encounter"), true)
+	Client.advance(0.5)
+	eq(C.Restricted("combat"), true)
+	Client.advance(0.6)
+	eq(C.Restricted("combat"), false, "from then on the client's own word")
+	eq(C.Restricted("addon.Encounter"), false)
+	Client.lockdown = true
+	Client.fire("PLAYER_REGEN_ENABLED")
+	eq(C.Restricted("combat"), false)
+	Client.advance(1.1)
+	eq(C.Restricted("combat"), true)
+	quiet("the end")
+	Client.lockdown = false
+	local log, fn = hearing(C)
+	Client.advance(3)
+	quiet("a listener with nothing to wait for")
+	g.guild = nil
+	Client.fire("PLAYER_REGEN_DISABLED")
+	eq(#Client.timers > 0, true, "with a listener it looks again")
+	C.Unlisten(fn)
+	Client.advance(1.2)
+	quiet("after the last listener went")
+	eq(C.Restricted("combat"), false)
+end)
+
+it("without a clock and without a listener an event is not believed for ever", function()
+	realmGame()
+	env().GetTime = function() error("no", 0) end
+	local C = newClient()
+	Client.fire("PLAYER_REGEN_DISABLED")
+	eq(C.Restricted("combat"), false, "nothing could say when it is over: the client is asked")
+	Client.fire("ADDON_RESTRICTION_STATE_CHANGED", TYPES.Map, 2)
+	eq(C.Restricted("addon.Map"), false)
+	local log = hearing(C)
+	Client.fire("PLAYER_REGEN_DISABLED")
+	eq(said(log), "combat=true", "with one, its timer says it")
+	Client.advance(1.3)
+	eq(said(log), "combat=false")
+end)
+
+it("Listen(fn, true): fn hears the present state at once, then the changes", function()
+	local g = realmGame()
+	local C = newClient()
+	Client.lockdown, g.guild = true, nil
+	local other = hearing(C)
+	local log = {}
+	local function fn(what, value, why) log[#log + 1] = what .. "=" .. tostring(value) .. (why and " " .. why or "") end
+	eq(C.Listen(fn, true), true)
+	eq(said(log), "addon.ChallengeMode=false; addon.Chat=false; addon.Combat=false; addon.Encounter=false; addon.Map=false; "
+		.. "addon.PvPMatch=false; chat=false; combat=true; guild=nil none; player=Anna-StormHill")
+	eq(said(other), "", "nobody else is told")
+	Client.lockdown = false
+	Client.fire("PLAYER_REGEN_ENABLED")
+	eq(said(log), "combat=false")
+	eq(C.Listen(fn), true)
+	eq(said(log), "", "listening already, and not asked")
+	eq(C.Listen(fn, true), true)
+	eq(#log, 10, "asked: told again")
+	said(log)
+	Client.fire("PLAYER_REGEN_DISABLED")
+	eq(said(log), "combat=true", "and still heard once")
+end)
+
+it("Listen(fn, true): one that raises, one that asks again from inside, and what is not true", function()
+	local g = foreverGame()
+	g.name = nil
+	local C = newClient()
+	eq(C.Listen(function() error("boom", 0) end, true), true)
+	eq(table.concat(Client.errors, ","), "boom")
+	Client.errors[1] = nil
+	local n, seen = 0, {}
+	local function again(what, _, why) n = n + 1 seen[what] = why or true eq(C.Listen(again, true), true) end
+	eq(C.Listen(again, true), true)
+	eq(n, 10, "it does not go round")
+	eq(seen.player, "wait")
+	n = 0
+	local function anew() n = n + 1 C.Unlisten(anew) C.Listen(anew, true) end
+	eq(C.Listen(anew, true), true)
+	eq(n < 30, true, "nor when it leaves and comes back")
+	eq(#Client.errors, 0)
+	C.Unlisten(anew)
+	local secret = newSecrets()
+	for _, now in ipairs({ false, 1, "yes", {}, secret("boolean") }) do
+		local told = 0
+		eq(C.Listen(function() told = told + 1 end, now), true)
+		eq(told, 0)
+	end
+end)
+
 it("Listen and Unlisten: once each, and wrong arguments give false", function()
 	realmGame()
 	local C = newClient()
@@ -650,7 +841,7 @@ it("no function raises, whatever it and the client are given, and no secret come
 		for i = 2, 5 do eq(isHidden(out[i]), false, where .. " gave a secret") end
 	end
 	local function askAll(where)
-		for _, name in ipairs({ "Name", "Surname", "Realm", "Guild", "PlayerKey", "GuildKey" }) do safe(where .. " " .. name, C[name]) end
+		for _, name in ipairs({ "Name", "Surname", "Realm", "Guild", "Identity", "PlayerKey", "GuildKey" }) do safe(where .. " " .. name, C[name]) end
 		for _, sender in ipairs({ "Anna", "Anna-x", "Anna Bell" }) do safe(where .. " IsPlayer", C.IsPlayer, sender) end
 		for _, kind in ipairs({ "combat", "chat", "addon.Combat" }) do safe(where .. " Restricted", C.Restricted, kind) end
 		safe(where .. " look", Client.fire, "GUILD_ROSTER_UPDATE")
@@ -660,6 +851,9 @@ it("no function raises, whatever it and the client are given, and no secret come
 		local v = values[i]      -- the last one is nil
 		for _, name in ipairs({ "IsPlayer", "Restricted", "Unlisten" }) do safe(name .. " " .. i, C[name], v) end
 		if realType(v) ~= "function" then safe("Listen " .. i, C.Listen, v) end
+		local function listener() end
+		safe("Listen now " .. i, C.Listen, listener, v)
+		C.Unlisten(listener)
 		safe("Find " .. i, C.Find, v, "a", "b")
 		safe("Find " .. i, C.Find, { a = v }, v, v, "a")
 		safe("Find " .. i, C.Find, { a = v }, "b", v, nil, "a")

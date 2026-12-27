@@ -26,7 +26,7 @@ These are your own events, not the events of the game: for those use a frame, or
 | `bus:Count(event)` | | how many listeners the event has |
 | `bus:DebugLines()` | | lines of text: the events, their listeners, the last errors |
 
-The name of an event is any text. `bus.errorCount` counts the errors and `bus.errors` keeps the last ten, each with `event` and `message`.
+The name of an event is any text. `bus.errorCount` counts the errors and `bus.errors` keeps the last ten, each with `event` and `message`; an [unknown name](#mistyped-names) also has `kind = "unknown"`.
 
 ## Options
 
@@ -131,6 +131,7 @@ With `events`, a name that is not in the list is recorded as an error, by `On`, 
 local bus = LibStub("AzerothLib-Bus-1.0"):New("MyAddon", { events = { GOLD_CHANGED = true }, quietErrors = true })
 bus:Emit("GOLD_CHANGD")
 print(bus.errors[1].message)   -- Emit of an unknown event: GOLD_CHANGD
+print(bus.errors[1].kind)      -- unknown: a mistyped name, not an error of a listener
 ```
 
 It follows the way of every error: `bus.errors`, `onError`, and once for each text the game's error handler, unless `quietErrors`.

@@ -33,7 +33,8 @@ clock:Cancel()
 
 - `fn` gets no arguments.
 - `Cancel` and `Waiting` of `timers` also take a handle.
-- `timers.errorCount` counts the errors and `timers.errors` keeps the last ten, each with `key` and `message`.
+- `timers.errorCount` counts the errors and `timers.errors` keeps the last ten, each with `key` and `message`; the one that says
+  that a repetition [stopped](#a-repetition-that-always-fails) also has `kind = "stopped"`.
 
 **`nil` means one thing:** the client cannot do it. `fn` is then neither kept nor run, and you choose:
 
@@ -48,7 +49,7 @@ or less, `Within` without a key. `After` with zero or less is right, and runs at
 
 ## Options
 
-The second argument of `New` is a table; every field is optional. They are those of [[Bus|Bus#options]].
+The second argument of `New` is a table; every field is optional. All but the last are those of [[Bus|Bus#options]].
 
 | Option | Meaning |
 |---|---|
@@ -56,6 +57,7 @@ The second argument of `New` is a table; every field is optional. They are those
 | `cleanError(err)` | returns the text to keep in `timers.errors`, for example without the names of players |
 | `quietErrors` | `true`: errors never reach the game's error handler; they stay in `timers.errors` and go to `onError` |
 | `onMeasure(ms, key, fn)` | runs after each call with the milliseconds it took. It needs the client's `debugprofilestop` |
+| `maxFailures` | a number: a repetition that raises so many times in a row [stops](#a-repetition-that-always-fails) |
 
 ## One call for many
 
@@ -92,6 +94,22 @@ with the same key.
 - **One that falls behind runs once.** After a loading screen of a minute there is one pass, not sixty.
 - An interval shorter than a frame runs at most once for each frame. For work at every frame use `OnUpdate`.
 - `fn` may cancel its own repetition, or start another with the same key.
+
+### A repetition that always fails
+
+A repetition goes on after an error, for ever if the error always comes. With `maxFailures` it stops after that many in a row:
+
+```lua
+local timers = LibStub("AzerothLib-Timers-1.0"):New("MyAddon", {
+    maxFailures = 5,
+    onError = function(err, key) print(tostring(key) .. ": " .. tostring(err)) end,
+})
+timers:Every(1, function() end, "clock")
+```
+
+- `onError` runs for each of the errors, then once more with `the repetition stopped: 5 error(s) in a row`.
+- One call without an error begins the count again. `After`, `Within` and `AfterCombat` run once and have nothing to stop.
+- The key is free then: you may start the repetition again.
 
 ## The end of combat
 
@@ -135,7 +153,7 @@ All of it runs in one frame. If the work is long, start it from there in smaller
 - Wrong arguments raise. If yours returned `nil` or used zero instead, look at delays that come from a calculation. Negative ones run
   at the next frame. The client's own `C_Timer.After` raises for them on WoW Forever.
 - There is no number of repetitions: count in `fn`, then cancel.
-- A repetition goes on after an error. If yours stopped there, cancel it in `onError`: `timers:Cancel(key)`.
+- A repetition goes on after an error. If yours stopped there, give `maxFailures = 1`.
 - For a repetition given as times per second, write `1 / hz`.
 - To stop a repetition when combat ends, cancel it at your own event.
 - The functions are called with a colon. If your code calls `Timers.After(…)` with a dot, keep a small table of your own functions.

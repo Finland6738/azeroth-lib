@@ -227,6 +227,28 @@ end
 
 local made      -- the report of the module, for /aztest m2 text
 
+-- The list of the errors is given out by the module: it is searched as the report is. And a list of names that cannot be
+-- had is told.
+local function listCheck(found)
+	local given = {}      -- the client's own answers: what Client can say of them is the check above
+	for i, piece in ipairs(found) do given[i] = piece.text end
+	local report = lib("Report"):New(NAME, { names = given, errors = 100 })
+	for i, line in ipairs(written(found)) do report:Error(("%d did not answer: %s ."):format(i, line), "in function of " .. line) end
+	local errors, left = report:List(), 0
+	for _, entry in ipairs(errors) do
+		local low = (entry.text .. " " .. tostring(entry.stack)):lower()
+		for _, piece in ipairs(found) do
+			if #piece.text > 1 and holds(low, piece.text:lower()) then left = left + 1 end
+		end
+	end
+	local ok
+	if found[1] then ok = errors[1] ~= nil and left == 0 end      -- nil: the client gave no name yet
+	set("list", "module: Report's List() holds none of the names given", ok, ("%d error(s), %d name(s) left"):format(#errors, left))
+	local why = lib("Report"):New(NAME, { names = function() return "no list" end }):Text()
+	set("why", "module: a report withheld for its names says why", why:find("gave no list", 1, true) ~= nil and why:find("<withheld>", 1, true) ~= nil,
+		"looked for in its text")
+end
+
 local function namesCheck()
 	local title = "module: the names given as the manual says are in no report made in the game"
 	local found = pieces()
@@ -369,12 +391,28 @@ local function guarded(fn)
 	set("broken " .. broken, "module: a check of Report ran", false, "raised: " .. m2.outline(err))
 end
 
+-- What M2.6 added to Bus and Timers: a repetition that always raises stops when the addon asked it.
+local function additions()
+	local bus = lib("Bus"):New(NAME, { events = {}, quietErrors = true })
+	bus:Emit("UNKNOWN")
+	local runs = 0
+	local timers = lib("Timers"):New(NAME, { quietErrors = true, maxFailures = 2 })
+	local handle = timers:Every(0.2, function() runs = runs + 1 error("on purpose", 0) end)
+	m2.later(function()
+		local entry = timers.errors[#timers.errors]
+		set("additions", "module: Timers stops a repetition after maxFailures, Bus marks an unknown event",
+			handle and runs == 2 and not handle:Waiting() and entry.kind == "stopped" and bus.errors[1].kind == "unknown",
+			("%d run(s)"):format(runs))
+	end)
+end
+
 function m2.reportChecks()
 	m2.head(list, "errors")
 	real, stacks, waiting = {}, {}, {}
 	guarded(errorTexts)
 	guarded(raiseStacks)
 	guarded(secretError)
+	guarded(additions)
 end
 
 function m2.reportLater()
@@ -383,6 +421,7 @@ function m2.reportLater()
 	guarded(stackResults)
 	m2.head(list, "names")
 	guarded(namesCheck)
+	guarded(function() listCheck(pieces()) end)
 	guarded(links)
 	guarded(timing)
 end

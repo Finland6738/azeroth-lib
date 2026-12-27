@@ -557,6 +557,46 @@ it("Copy: 20,000 entries in all, then the rest is left out; what is skipped is c
 	eq(count(copy), 0)
 end)
 
+it("Copy: the third result says why something is not in the copy", function()
+	local Safe, client = newSafe()
+	local function why(t, max) return select(3, Safe.Copy(t, max)) end
+	eq(select("#", Safe.Copy({ 1 })), 2, "nothing left out, nothing more to say")
+	eq(why({ 1, client.secret() }), "secret")
+	eq(why({ [client.secret()] = 1 }), "secret")
+	eq(why({ inner = { client.secret() } }), "secret")
+	eq(why({ inner = client.lock({ 1 }) }), "secret", "a table that cannot be read")
+	eq(why(nested(9)), "limit")
+	eq(why({ 1, 2, 3 }, 2), "limit")
+	eq(why(client.breakAfter({ 1, 2, 3 }, 1)), "error")
+	eq(why({ client.breakAfter({ 1, 2 }, 1), client.secret() }), "error", "the worse of the two")
+	eq(why({ client.secret(), 2, 3 }, 2), "limit", "too much hides what else is missing")
+	eq(why({ { client.secret() }, nested(9) }), "limit")
+end)
+
+it("Copy: the caller sets how many entries, more or fewer than 20,000", function()
+	local Safe, client = newSafe()
+	local big = {}
+	for i = 1, 30000 do big[i] = i end
+	local copy, whole = Safe.Copy(big, 30000)
+	eq(whole, true)
+	eq(#copy, 30000)
+	copy, whole = Safe.Copy(big, 1 / 0)
+	eq(whole, true)
+	eq(#copy, 30000)
+	copy, whole = Safe.Copy(big, 10)
+	eq(whole, false)
+	eq(#copy, 10)
+	copy, whole = Safe.Copy({ 1 }, 0)
+	eq(whole, false)
+	eq(next(copy), nil)
+	eq(select(2, Safe.Copy({}, 0)), true)
+	for _, max in ipairs({ "10", false, true, {}, -1, 0 / 0, client.secret("number") }) do
+		copy, whole = Safe.Copy(big, max)
+		eq(whole, false)
+		eq(#copy, 20000, "what is no number of entries is not used")
+	end
+end)
+
 it("Copy: a table met twice or inside itself is copied once and stays shared", function()
 	local Safe = newSafe()
 	local shared = { 1 }

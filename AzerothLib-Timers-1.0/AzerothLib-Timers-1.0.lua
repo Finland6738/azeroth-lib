@@ -18,6 +18,8 @@
 --     cleanError   fn(err) -> the text kept in timers.errors
 --     quietErrors  true: errors never go to the game's error handler, only to timers.errors and onError
 --     onMeasure    fn(ms, key, fn), after each call; not called where the client has no debugprofilestop
+--     maxFailures  a repetition that raises this many times in a row stops, which is one more error, with kind = "stopped"
+--                  in timers.errors. Without it a repetition never stops by itself
 --
 -- Rules (docs/adr/0005):
 --   * every addon has its own timers and its own keys: nothing is shared between addons but the code;
@@ -25,9 +27,9 @@
 --     when the client goes on with its timer;
 --   * a repetition is a chain of single timers of the client, so nothing goes on after Cancel. It keeps its beat, and one
 --     that falls behind runs once and not many times in a row;
---   * a callback that raises stops neither its own repetition nor anything else; each distinct error text goes once to
---     the game's error handler (never with quietErrors).
-local MAJOR, MINOR = "AzerothLib-Timers-1.0", 2
+--   * a callback that raises stops neither its own repetition (but for maxFailures) nor anything else; each distinct
+--     error text goes once to the game's error handler (never with quietErrors).
+local MAJOR, MINOR = "AzerothLib-Timers-1.0", 3
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -46,11 +48,13 @@ lib.handlePrototype = lib.handlePrototype or {}
 lib.handleMeta = lib.handleMeta or { __index = lib.handlePrototype }
 lib.combat = lib.combat or {}     -- the handles that wait for the end of combat, of every addon, the oldest first
 -- lib.fighting: what the last combat event said, nil before the first one
--- A handle: { owner = timers, kind = "after" | "every" | "combat", fn, key, seconds, due, waiting, native, wake }
+-- A handle: { owner = timers, kind = "after" | "every" | "combat", fn, key, seconds, due, waiting, native, wake, failures }
 local Timers, Handle = lib.prototype, lib.handlePrototype
 
 function lib:New(name, opts)
 	opts = opts or {}
+	local maxFailures = opts.maxFailures
+	if type(maxFailures) ~= "number" or not (maxFailures >= 1) then maxFailures = nil end
 	local timers = setmetatable({
 		name = tostring(name),
 		handles = {},                -- handle -> true, everything that waits
@@ -59,6 +63,7 @@ function lib:New(name, opts)
 		reported = {}, reportedCount = 0,
 		running = nil,               -- the handle whose fn runs, the innermost one
 		onError = opts.onError, cleanError = opts.cleanError, quietErrors = opts.quietErrors, onMeasure = opts.onMeasure,
+		maxFailures = maxFailures,
 	}, lib.meta)
 	timers.trap = function(err) return timers:Trap(err) end
 	return timers
@@ -75,7 +80,7 @@ local function hidden(value)
 end
 
 -- Keeps an error and tells whoever wants to know. It never raises: an error here would hide the first one.
-local function record(self, err, key)
+local function record(self, err, key, kind)
 	local ok, text = true, nil
 	if self.cleanError then ok, text = pcall(self.cleanError, err) end
 	-- a secret text cannot be measured or used as a key: that would raise here, in the message handler
@@ -83,7 +88,7 @@ local function record(self, err, key)
 	if hidden(text) then text = "<secret>" end
 	if #text > MAX_LENGTH then text = text:sub(1, MAX_LENGTH) end
 	self.errorCount = self.errorCount + 1
-	tinsert(self.errors, { key = key, message = text })
+	tinsert(self.errors, { key = key, message = text, kind = kind })
 	if #self.errors > MAX_ERRORS then tremove(self.errors, 1) end
 	if self.onError then pcall(self.onError, err, key) end
 	if self.quietErrors or not geterrorhandler then return end
@@ -104,9 +109,10 @@ local function run(handle)
 	local clock, outer = self.onMeasure and debugprofilestop, self.running
 	self.running = handle
 	local started = clock and clock()
-	xpcall(fn, self.trap)
+	local ok = xpcall(fn, self.trap)
 	if started then pcall(self.onMeasure, clock() - started, handle.key, fn) end
 	self.running = outer
+	return ok
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -225,7 +231,12 @@ function lib._Wake(handle)
 	else
 		leave(handle)
 	end
-	run(handle)
+	local ok, most = run(handle), handle.owner.maxFailures
+	if handle.kind ~= "every" or not most then return end
+	handle.failures = not ok and (handle.failures or 0) + 1 or nil
+	if not ok and handle.failures >= most and handle:Cancel() then      -- not when fn already cancelled it
+		record(handle.owner, ("the repetition stopped: %d error(s) in a row"):format(handle.failures), handle.key, "stopped")
+	end
 end
 
 local function start(self, kind, seconds, fn, key)

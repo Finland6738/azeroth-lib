@@ -591,10 +591,19 @@ it("m2: every module line passes through a fight, and the report holds no name",
 	Client.advance(2)
 
 	local report = m2(C)
-	eq(moduleLines(report), 15, "the module lines")
-	has(report, "== Module checks: 15 passed, 0 failed, 0 not run ==")
+	eq(moduleLines(report), 22, "the module lines")
+	has(report, "== Module checks: 22 passed, 0 failed, 0 not run ==")
 	noneOf(report)
 
+	-- what M2.6 added
+	has(line(first, "follows the events of a fight"), "[not run]")
+	has(line(report, "follows the events of a fight"), "2 event(s), 0 wrong")
+	has(line(report, "Safe.Copy says why"), "secret, limit")
+	has(line(report, "Client.Identity gives the parts"), "[passed]")
+	has(report, "Client.Identity: 4 results: ")
+	has(line(report, "Client.Listen(fn, true)"), "[passed]")
+	has(line(report, "Report's List()"), " 0 name(s) left")
+	has(line(report, "Timers stops a repetition"), "2 run(s)")
 	-- Safe
 	has(line(report, "secret values had"), "number from UnitHealth")
 	has(line(report, "pcall takes a secret"), "[passed]")
@@ -647,13 +656,29 @@ it("m2: every module line passes through a fight, and the report holds no name",
 	eq(ns.m2.asked, 3)
 end)
 
+it("m2: a fight and then one command, as the checklist asks before v0.2.0", function()
+	local C = client()
+	install(C, "Zorvah", modern)
+	enterWorld(C, true)
+	Client.fire("PLAYER_REGEN_DISABLED")
+	Client.lockdown = true
+	Client.fire("ADDON_RESTRICTION_STATE_CHANGED", 0, 2)
+	Client.advance(3)
+	Client.lockdown = false
+	Client.fire("PLAYER_REGEN_ENABLED")
+	Client.advance(2)
+	local report = m2(C)
+	has(report, "== Module checks: 21 passed, 0 failed, 1 not run ==")
+	has(line(report, "a refused protected call"), "[not run]")
+end)
+
 it("m2: on a client with realms the forms say what was taken out of the realm", function()
 	local C = client()
 	install(C, "Zorvah", function(env) modern(env, "Velq'Tharanix Hollowmere") end)
 	enterWorld(C, false)
 	local report = m2(C)
 	noneOf(report)
-	moduleLines((report:gsub("%[not run%] module: a refused[^\n]*", "")))
+	moduleLines((report:gsub("%[not run%] module: a refused[^\n]*", ""):gsub("%[not run%] module: Client.Restricted[^\n]*", "")))
 	has(report, "PLAYER_ENTERING_WORLD: a /reload")
 	has(line(report, "GetNormalizedRealmName against GetRealmName"),
 		"= GetRealmName without spaces; apostrophe in GetRealmName yes, in the normalized one yes")
@@ -1064,7 +1089,7 @@ it("all: after a login, every module line of M2 passes with this one command, as
 	Client.fire("PLAYER_REGEN_ENABLED")
 	Client.advance(220)
 	local report = Client.box.text
-	has(report, "== Module checks: 15 passed, 0 failed, 0 not run ==")
+	has(report, "== Module checks: 22 passed, 0 failed, 0 not run ==")
 	has(line(report, "a refused protected call"), "[passed]")
 	has(line(report, "sender: own message on GUILD"), "[fact]")
 	eq(lines(section(report), "failed"), 0, section(report))

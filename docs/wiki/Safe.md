@@ -29,7 +29,7 @@ example a method: `Safe.Call(frame.Hide, frame)`.
 | `Safe.IsSecret(value)` | `true` when the addon cannot read the value; `false` for `nil` |
 | `Safe.Value(value)` | the value (`false` stays `false`), or `nil` when it is secret |
 | `Safe.Field(t, key)` | `t[key]`; `nil` when it cannot be read, or `t` is not a table |
-| `Safe.Copy(t)` | a new table with what can be read, then `true` if nothing was left out; or `nil, false` |
+| `Safe.Copy(t [, max])` | a new table with what can be read, then `true` if nothing was left out, else `false` and [why](#copies); or `nil, false` |
 
 **No function of the module raises**, whatever you give it. A path is looked up at every call, so a table that loads later is found. In
 code that runs very often keep the function and pass it: you then decide how long to trust it.
@@ -70,11 +70,31 @@ local count = Safe.Field(info, "count")
 local copy, whole = Safe.Copy(info)
 ```
 
-- `Field` cannot tell a field that is not there from one that cannot be read. `Copy` can: its second result.
+- `Field` cannot tell a field that is not there from one that cannot be read. `Copy` can: its second and third results.
 - `Copy` keeps texts, numbers, booleans and tables, under a key that is a text, a number or a boolean. Functions and userdata are
   skipped. A secret is left out, so a list may have holes: go through it with `pairs`.
-- `Copy` goes 8 levels deep, the table you give included, and reads at most 20,000 entries.
 - Some widgets of the game accept a secret value. Every result of this module can be read, so there call `pcall` yourself.
+
+## Copies
+
+`Copy` goes 8 levels deep, the table you give included, and reads at most `max` entries in all: 20,000 when you do not say. When something
+is left out the second result is `false`, and the third says why:
+
+| Third result | Meaning |
+|---|---|
+| `"secret"` | a value or a key cannot be read |
+| `"error"` | a table raised while it was read |
+| `"limit"` | too many entries, or too many levels. What was not reached may hold secrets too |
+
+With more than one reason you get the lowest of this table.
+
+```lua
+local Safe = LibStub("AzerothLib-Safe-1.0")
+local saved = { sound = true, volume = 5 }
+
+local copy, whole, why = Safe.Copy(saved, 100000)
+if not whole then print("not all was copied: " .. (why or "it is no table that can be read")) end
+```
 
 ## From a pcall of your own
 

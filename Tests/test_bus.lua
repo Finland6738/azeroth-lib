@@ -460,3 +460,18 @@ it("a newer version may load in the middle of a delivery", function()
 	eq(table.concat(seen, " "), "1sliced 1nested 2nested true 2sliced")
 	eq(bus:Emitting("LOAD") or bus:Emitting("E"), false)
 end)
+
+it("an unknown event is told apart from the error of a listener by a field, not by its text", function()
+	local bus = newBus({ events = { E = true }, quietErrors = true })
+	bus:On("E", function() error("Emit of an unknown event: E", 0) end)
+	bus:Emit("E")
+	bus:Emit("TYPO")
+	bus:On("TYPO", function() end)
+	bus:EmitPaced(function() end, "TYPO")
+	eq(#bus.errors, 4)
+	eq(bus.errors[1].kind, nil, "the error of a listener")
+	for i = 2, 4 do
+		eq(bus.errors[i].kind, "unknown")
+		eq(bus.errors[i].event, "TYPO")
+	end
+end)

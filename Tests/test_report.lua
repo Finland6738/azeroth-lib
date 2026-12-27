@@ -341,6 +341,100 @@ it("names: when the list cannot be had, nothing of the addon is shown", function
 	end
 end)
 
+it("names: when the list cannot be had, the report says why, and nothing of what went wrong", function()
+	local secret = newSecrets()
+	for _, case in ipairs({
+		{ function() error("Anna broke it") end, "the function raised an error" },
+		{ function() return nil end, "the function gave no list" },
+		{ function() return "Anna", "Zoe" end, "the function gave no list" },
+		{ function() return secret("table") end, "the list cannot be read" },
+		{ function() return secret() end, "the list cannot be read" },
+		{ "Anna", "it is no list and no function" },
+		{ 5, "it is no list and no function" },
+		{ secret("table"), "the list cannot be read" },
+	}) do
+		local clean, report = cleaner(case[1])
+		report:Error("boom Anna")
+		local text = report:Text()
+		has(text, "<withheld>: `names`: " .. case[2] .. ", so no error, section or log is shown")
+		hasNot(text, "Anna")
+		hasNot(text, "Zoe")
+		hasNot(text, "boom")
+		eq(clean("Anna"), "<withheld>")
+	end
+end)
+
+it("keep: the word of the addon for no realm stays, where a key has its realm", function()
+	local names = { "Anna Bell-Forever", "Zoe-forever", "Forever/The Lamps" }
+	local report = newReport({ names = names, keep = { "Forever" } })
+	eq(report:Clean("WoW Forever: Anna Bell-Forever, Zoe, The Lamps"), "WoW Forever: <name 1>-<name 2>, <name 3>, <name 4>",
+		"what is glued to a name goes with it all the same")
+	eq(newReport({ names = names }):Clean("WoW Forever"), "WoW <name 1>", "without it, as before")
+	eq(newReport({ names = names, keep = { Forever = true } }):Clean("WoW Forever"), "WoW Forever", "a set")
+	eq(newReport({ names = names, keep = "Forever" }):Clean("WoW Forever"), "WoW Forever", "one word")
+end)
+
+it("keep: never lets a name through that has the same word", function()
+	local function clean(names, text) return newReport({ names = names, keep = { "Forever" } }):Clean(text) end
+	for _, names in ipairs({
+		{ "Forever" },                                -- a character, a guild or a realm of its own
+		{ "Anna-Forever", "Forever" },
+		{ "Forever-Forever" },                        -- a character called so
+		{ "Forever-StormHill" },
+		{ "Forever/Forever" },                        -- a guild called so
+		{ "StormHill/Forever" },
+		{ "/Forever" }, { "Forever-" }, { "Forever Bell-Forever" },
+	}) do
+		hasNot(clean(names, "seen: Forever."), "Forever", table.concat(names, ", "))
+	end
+	hasNot(clean({ "Anna-Forever", "Forevers-Forever" }, "seen: Forevers."), "Forevers")
+	hasNot(clean({ "Anna Forever-Forever" }, "seen: Anna."), "Anna")
+end)
+
+it("keep: another player's name before the kept word goes, the word stays", function()
+	local clean = newReport({ names = { "Anna-Forever", "Forever/The Lamps" }, keep = { "Forever" } })
+	eq(clean:Clean("sync from Carl-Forever refused, Anna-Forever"), "sync from <name 1>-Forever refused, <name 2>-<name 3>")
+	eq(clean:Clean("Carl-Stone-forever, Élodie Stone-Forever"), "<name 1>-<name 2>-forever, <name 3> <name 2>-Forever")
+	eq(clean:Clean("from Carl-Forever, Carl-Forever"), "from <name 1>-Forever, <name 1>-Forever")
+	eq(clean:Clean("Forever/x, 5-Forever, - Forever, WoW Forever, Forever-young"),
+		"Forever/x, 5-Forever, - Forever, WoW Forever, Forever-young")
+	eq(newReport({ keep = "Forever" }):Clean("Carl-Forever"), "<name 1>-Forever", "also with no name given")
+	hasNot(newReport({ names = { "Forever Bell" }, keep = "Forever" }):Clean("Carl-Forever"), "Carl")
+end)
+
+it("keep: what is no word keeps nothing, and raises nothing", function()
+	local secret = newSecrets()
+	local angry = setmetatable({}, { __index = function() error("no") end })
+	for _, keep in ipairs({ 5, true, {}, { 5, true, {}, "" }, angry, secret("table"), secret(), { secret() }, print }) do
+		local report = newReport({ names = { "Anna-Forever" }, keep = keep })
+		eq(report:Clean("Forever"), "<name 1>")
+		has(report:Text(), "== Errors: none ==")
+	end
+end)
+
+it("names: a word glued before a name with a hyphen, as the name of another player before a realm, goes with it", function()
+	local clean = cleaner({ "Thornwick", "Stone Hollow", "Kar'Tol Peak", "Duskmantle" })
+	eq(clean("asked Bruna-StoneHollow twice"), "asked <name 1>-<name 2> twice")
+	eq(clean("asked Éloïse-stonehollow, O'Vex-KarTolPeak"), "asked <name 1>-<name 2>, <name 3>-<name 4>")
+	eq(clean("Bruna-StoneHollow and Bruna-Stone Hollow"), "<name 1>-<name 2> and <name 1>-<name 2>")
+	eq(clean("Thornwick-StoneHollow"), "<name 1>-<name 2>", "a name that was given is found as itself")
+	eq(clean("at 12-StoneHollow, - StoneHollow"), "at 12-<name 1>, - <name 1>", "no word, nothing to take")
+	eq(clean("(Bruna-StoneHollow)"), "(<name 1>-<name 2>)")
+	eq(clean("no field 'Bruna-StoneHollow', «Bruna-StoneHollow», x…Bruna-StoneHollow, Bruna-StoneHollow"),
+		"no field '<name 1>-<name 2>', «<name 1>-<name 2>», x…<name 1>-<name 2>, <name 1>-<name 2>", "without what stands before it")
+	eq(clean("«-StoneHollow"), "«-<name 1>")
+	-- the single words of a name are common ones: they take nothing with them
+	eq(clean("a long-Hollow sound"), "a long-<name 1> sound")
+end)
+
+it("BattleTags: nothing that looks like one is let through as an id", function()
+	local clean = newReport()
+	for _, text in ipairs({ "quest#55012", "Zoë#1234", "Вельмир#21234", "玩家#51234", "Hero12#12345", "12345#6789" }) do
+		eq(clean:Clean("seen " .. text .. " now"), "seen <battletag> now", text)
+	end
+	eq(clean:Clean("quest 55012, quest:55012, quest #55012"), "quest 55012, quest:55012, quest #55012", "how to write an id")
+end)
+
 it("names: BattleTags, player GUIDs, links to players and what the game draws as a name", function()
 	local clean = cleaner({ "Thornwick" })
 	eq(clean("Hero#1234 and Éloïse#21234 invited"), "<battletag> and <battletag> invited")
@@ -453,6 +547,61 @@ it("errors: a huge text is cut, and a name is not shown by half", function()
 		hasNot(cut:Text(), "Thorn", "gap " .. gap)
 		hasNot(cut:Text(), "Dusk", "gap " .. gap)
 	end
+end)
+
+it("List: the errors kept, the latest first, cleaned, with their count, times and stack", function()
+	local names = {}
+	local report = newReport({ names = function() return names end })
+	local began = Client.time
+	eq(#report:List(), 0)
+	report:Error("first of Anna", "[Interface/AddOns/MyAddon/Core.lua]:4: in function of Anna")
+	Client.advance(10)
+	report:Error("second of Bruna and Anna")
+	Client.advance(5)
+	report:Error("first of Anna")
+	names = { "Anna", "Bruna" }                -- learned later
+	local list = report:List()
+	eq(#list, 2)
+	eq(list[1].text, "first of <name 1>")
+	eq(list[1].stack, "[Interface/AddOns/MyAddon/Core.lua]:4: in function of <name 1>")
+	eq(list[1].count, 2)
+	eq(list[1].first, began, "the client's clock, as GetTime gives it")
+	eq(math.floor(list[1].last - began + 0.5), 15)
+	eq(list[2].text, "second of <name 2> and <name 1>", "one number for each name in the whole list")
+	eq(list[2].stack, nil)
+	eq(list[2].count, 1)
+	-- a list of the addon's own: changing it changes nothing here
+	list[1].text, list[1].count, list[2] = "x", 99, nil
+	eq(report:List()[1].text, "first of <name 1>")
+	eq(report:List()[1].count, 2)
+	eq((report:Errors()), 2)
+end)
+
+it("List: a name is not given out when the names cannot be had, a secret is told, a long text is cut", function()
+	local secret = newSecrets()
+	local report = newReport({ names = function() error("Anna") end })
+	report:Error("boom Anna", "stack of Anna")
+	local list = report:List()
+	eq(#list, 1)
+	eq(list[1].text, "<withheld>")
+	eq(list[1].stack, "<withheld>")
+	eq(list[1].count, 1)
+	report = newReport({ names = { "Thornwick" } })
+	report:Error(secret(), secret())
+	report:Error(("x"):rep(5000) .. " Thornwick")
+	list = report:List()
+	eq(list[2].text, "<secret>")
+	eq(#list[1].text <= 1003, true, #list[1].text)
+	eq(realType(newReport().List()), "table", "called with a dot")
+end)
+
+it("List: without a clock there are no times", function()
+	local E = env()
+	E.GetTime = nil
+	local report = newReport()
+	report:Error("boom")
+	eq(report:List()[1].first, nil)
+	eq(report:List()[1].last, nil)
 end)
 
 it("errors: from Bus, from Timers and from an xpcall of the addon; the game's handler stays", function()
@@ -702,13 +851,13 @@ it("a newer MINOR takes over the objects of an older one", function()
 	report:Log("before")
 	report:Add("S", function() return "section" end)
 	local old = report.Text
-	load(FILE, 2)
-	eq(select(2, LibStub:GetLibrary("AzerothLib-Report-1.0")), 2)
+	load(FILE, 99)
+	eq(select(2, LibStub:GetLibrary("AzerothLib-Report-1.0")), 99)
 	eq(report.Text == old, false)
 	eq(report:Error("boom Anna"), 2)
 	report:Log("after")
 	local text = report:Text()
 	for _, shown in ipairs({ "boom <name 1>", "before", "after", "section", "x2" }) do has(text, shown) end
 	load(FILE, 1)
-	eq(select(2, LibStub:GetLibrary("AzerothLib-Report-1.0")), 2)
+	eq(select(2, LibStub:GetLibrary("AzerothLib-Report-1.0")), 99)
 end)

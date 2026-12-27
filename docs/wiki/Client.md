@@ -24,17 +24,18 @@ Call them with a **dot**: there is no object to make. **No function raises**, wh
 |---|---|
 | `Client.Name()` | the first name |
 | `Client.Surname()` | the surname, on a client without realms |
-| `Client.Realm()` | the realm without spaces, hyphens and apostrophes, then as `GetNormalizedRealmName` writes it (else `GetRealmName`) |
+| `Client.Realm()` | the realm without spaces, hyphens and apostrophes, then as `GetNormalizedRealmName` writes it (as `GetRealmName` does, on a client where the first never answers) |
 | `Client.Guild()` | the guild's name, its realm, its realm as the client writes it; without realms the name alone |
-| `Client.PlayerKey()` | [the key](#keys) of the character |
+| `Client.Identity()` | the first name, the surname, and the two results of `Realm`, [all of one moment](#the-parts-of-the-name); or `nil, "wait"` |
+| `Client.PlayerKey()` | [the key](#keys) of the character; then `"name only"` when it holds neither a realm nor a surname |
 | `Client.GuildKey()` | [the key](#keys) of the guild |
 | `Client.Find(saved, key, ...)` | the first of the older keys (`...`) with data in `saved`, else `key`: see [below](#if-your-addon-already-has-keys) |
 | `Client.IsPlayer(sender)` | `true`, `false`, or `nil` when it cannot be sure |
 | `Client.Restricted(kind)` | `true`, `false`, or `nil` when the client cannot say |
-| `Client.Listen(fn)` | `true`; `fn(what, value, why)` then runs at each [change](#changes) |
+| `Client.Listen(fn [, now])` | `true`; `fn(what, value, why)` then runs at each [change](#changes). With `now` `true` it is also told at once everything as it is |
 | `Client.Unlisten(fn)` | `true` when it was listening |
 
-When there is no answer, the first six give `nil` and one of two words:
+When there is no answer, the first seven give `nil` and one of two words:
 
 - `"none"`: the client said that there is none, such as a player without a guild;
 - `"wait"`: the client has not said it yet, or not in a way that can be read.
@@ -62,14 +63,40 @@ local function load()
     MyAddonDB[key] = MyAddonDB[key] or {}
     data = MyAddonDB[key]
 end
-Client.Listen(function(what) if what == "player" then load() end end)
-load()      -- it may be ready already: Listen tells only what changes
+Client.Listen(function(what) if what == "player" then load() end end, true)      -- true: it may be ready already
 ```
 
 Start this at `ADDON_LOADED` or later, when your saved data is there. A key can also change while you play: another guild, or no guild.
 A guild that is `nil` for a moment may be a late answer: do not delete its data.
 
 A character or a guild that changes name has a new key.
+
+**`Anna-` alone is the least sure key:** the client gave neither a realm nor a surname, and one may still come. It has a second result, so that you do
+not write it over a better one:
+
+```lua
+local Client = LibStub("AzerothLib-Client-1.0")
+local key, why = Client.PlayerKey()
+if key and why ~= "name only" then print("sure: " .. key) end
+```
+
+## The parts of the name
+
+For a key of your own form, or to show the name, ask all the parts together: they are of the same moment, and one test is enough.
+
+```lua
+local Client = LibStub("AzerothLib-Client-1.0")
+
+local function myKey()
+    local name, surname, realm = Client.Identity()
+    if not name then return nil end      -- not known yet
+    if realm then return name .. "-" .. realm end
+    return surname and name .. "-" .. surname .. "-Forever" or name .. "-Forever"
+end
+print(myKey())
+```
+
+With realms the surname is `nil`; without them the realm is.
 
 ## Is this sender the player?
 
@@ -114,17 +141,21 @@ end)
 | a `kind` | as `Restricted` answers | |
 
 - `fn` runs only at a change, never for what is already true. What changes together comes in no fixed order.
+- **`Client.Listen(fn, true)` first tells `fn` everything as it is**, before it returns, so that you write one function and not two. Calling it again for
+  the same `fn` tells everything again.
+- `why` is also `"name only"`, with a key that is [the name alone](#keys).
 - An error in a listener stops nobody and goes once to the game's error handler.
 - With [[Bus|Bus]], pass them on: `Client.Listen(function(...) bus:Emit("CLIENT_CHANGED", ...) end)`.
 
 **What it costs.** The client's events are heard at once. While something is restricted the module also looks once a second, and every five
-seconds while a key is not known; otherwise nothing runs. One look takes about 0.03 ms on a computer, with a fake client. Without a listener
-the module asks the client only when you call it.
+seconds while a key is not known; otherwise nothing runs. One look takes about 0.03 ms on a computer, with a fake client. **Without a listener
+there is no timer**, and the module asks the client only when you call it; once when it loads, at the login and at each loading screen it asks the name of the realm.
 
 ## If your addon already has keys
 
 **The module never writes or moves your data.** With a realm, `PlayerKey` is the usual `Name-Realm`, but the realm has no apostrophe:
-if yours comes straight from `GetNormalizedRealmName`, it may keep it.
+if yours comes straight from `GetNormalizedRealmName`, it may keep it. Use the second result of `Realm` for those: while the client is late to
+give that spelling the module says `"wait"`, or gives the one it had, and never the other spelling, which would miss what you saved.
 
 There are two ways to go on:
 
@@ -163,7 +194,8 @@ Seen on WoW Forever with one client and one character, outside instances (2026-1
 
 The rest relies on the client's documentation, on the wiki and on what the owner's addons saw. Not checked:
 
-- a client with realms: every rule for it;
+- a client with realms: every rule for it, and that `GetNormalizedRealmName` is silent before the login and during a loading screen, as the wiki says;
+- `Identity`, `Listen(fn, true)` and `"name only"`, which are newer than that check;
 - that a realm or a surname never comes after `PLAYER_ENTERING_WORLD`. If one did, the key would change, and your listener would hear it;
 - in which form the sender of a message comes inside a group or an instance;
 - the restrictions other than combat;

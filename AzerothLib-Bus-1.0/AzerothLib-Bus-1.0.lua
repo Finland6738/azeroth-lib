@@ -17,7 +17,8 @@
 --     cleanError   fn(err) -> the text kept in bus.errors
 --     quietErrors  true: errors never go to the game's error handler, only to bus.errors and onError
 --     onMeasure    fn(ms, event, fn, owner), after each listener; not called where the client has no debugprofilestop
---     events       { NAME = true, ... }: On and Emit of another name work, and are recorded as an error
+--     events       { NAME = true, ... }: On and Emit of another name work, and are recorded as an error; its entry in
+--                  bus.errors has kind = "unknown"
 --
 -- Rules:
 --   * every addon has its own bus: nothing is shared between addons but the code;
@@ -28,7 +29,7 @@
 --   * a paused delivery holds nothing: the same event may be emitted meanwhile, to every listener, and the first
 --     delivery then goes on with its own arguments. One that is never resumed leaves nothing behind;
 --   * Emit creates no table: the lists are replaced by On and Off, never changed in place.
-local MAJOR, MINOR = "AzerothLib-Bus-1.0", 2
+local MAJOR, MINOR = "AzerothLib-Bus-1.0", 3
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -68,7 +69,7 @@ local function hidden(value)
 end
 
 -- Keeps an error and tells whoever wants to know. It never raises: an error here would hide the first one.
-local function record(self, err, event)
+local function record(self, err, event, kind)
 	local ok, text = true, nil
 	if self.cleanError then ok, text = pcall(self.cleanError, err) end
 	-- a secret text cannot be measured or used as a key: that would raise here, in the message handler
@@ -76,7 +77,7 @@ local function record(self, err, event)
 	if hidden(text) then text = "<secret>" end
 	if #text > MAX_LENGTH then text = text:sub(1, MAX_LENGTH) end
 	self.errorCount = self.errorCount + 1
-	tinsert(self.errors, { event = event, message = text })
+	tinsert(self.errors, { event = event, message = text, kind = kind })
 	if #self.errors > MAX_ERRORS then tremove(self.errors, 1) end
 	if self.onError then pcall(self.onError, err, event) end
 	if self.quietErrors or not geterrorhandler then return end
@@ -93,7 +94,7 @@ function Bus:Trap(err)
 end
 
 local function checkName(self, event, where)
-	if not self.events[event] then record(self, where .. " of an unknown event: " .. tostring(event), event) end
+	if not self.events[event] then record(self, where .. " of an unknown event: " .. tostring(event), event, "unknown") end
 end
 
 function Bus:On(event, fn, owner)

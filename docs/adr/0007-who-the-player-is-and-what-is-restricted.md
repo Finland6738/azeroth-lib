@@ -1,6 +1,7 @@
 # 0007. Who the player is and what is restricted
 
-- Status: Accepted (built in step M2.3; checked on WoW Forever with one client on 2026-12-27, step M2.5)
+- Status: Accepted (built in step M2.3; checked on WoW Forever with one client on 2026-12-27, step M2.5); points 1, 4, 8, 9, 10 and 12 amended by [ADR 0009](0009-what-the-addons-need-before-the-names-are-kept.md)
+  (2026-12-27: `Identity`, `"name only"`, the present state from `Listen`, the spelling of a realm that is late, no timer without a listener)
 - Date: 2026-12-26
 
 ## Context

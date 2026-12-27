@@ -6,11 +6,13 @@ ChatThrottleLib and AceComm-3.0 are the real ones, of the tag the addons pin. Th
 AZLIB_ACE3, or from Tests/.libs/<tag>, where they are downloaded the first time. ACE3_TAG below is the one place that
 names the version: tools/check_docs.py fails when a document names another.
 The test addon is built in a temporary folder by tools/build_test_addon.py: its tests read it as "built/...".
+A file of the first release is read from its tag, as "v0.1.0/...": the tests load the modules of today over it.
 Exit code: 0 all passed, 1 a test failed or none ran, 2 the tests could not start.
 """
 import http.client
 import importlib.util
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -72,6 +74,14 @@ def build_test_addon(ace3, destination):
     module.build(ace3, ACE3_FILES, destination)
 
 
+def released_file(tag, path):
+    """The bytes of a file as a release had it: from the tag, so that no copy of old code is kept here."""
+    result = subprocess.run(["git", "show", f"{tag}:{path}"], cwd=ROOT, capture_output=True)
+    if result.returncode:
+        raise FileNotFoundError(f"{path} of {tag}: git fetch --tags, then try again ({result.stderr.decode(errors='replace').strip()})")
+    return result.stdout
+
+
 def python_tests(ace3, only):
     """The tests of the tools, in Tests/test_*.py: each function test_... gets the folder of Ace3."""
     passed = failed = 0
@@ -112,6 +122,8 @@ def run(lua51, ace3, built, argv):
     def read_file(name):
         name = name.decode("utf-8")
         base, rel = ROOT, name
+        if name.startswith("v0.1.0/"):
+            return released_file("v0.1.0", name[7:])
         if name.startswith("ace3/"):
             base, rel = ace3, name[5:]
         elif name.startswith("built/"):

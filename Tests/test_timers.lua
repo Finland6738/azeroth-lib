@@ -631,3 +631,69 @@ it("a newer version may load inside a callback and inside the end of combat", fu
 	fight(false)
 	eq(log[3], "after")
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- maxFailures
+---------------------------------------------------------------------------------------------------------------------
+it("maxFailures: a repetition that raises that many times in a row stops, and says so once", function()
+	local told, runs = {}, 0
+	local timers = newTimers({ quietErrors = true, maxFailures = 3,
+		onError = function(err, key) told[#told + 1] = key .. ": " .. tostring(err) end })
+	local handle = timers:Every(0.95, function() runs = runs + 1 error("boom", 0) end, "beat")
+	Client.advance(10)
+	eq(runs, 3)
+	eq(table.concat(told, "; "), "beat: boom; beat: boom; beat: boom; beat: the repetition stopped: 3 error(s) in a row")
+	eq(handle:Waiting(), false)
+	eq(timers:Waiting("beat"), false)
+	eq(pending(), 0, "the client's timer is cancelled too")
+	eq(#timers.errors, 4)
+	eq(timers.errors[3].kind, nil)
+	eq(timers.errors[4].kind, "stopped")
+	eq(timers.errors[4].key, "beat")
+	timers:Every(0.95, function() runs = runs + 1 end, "beat")      -- it may start again
+	Client.advance(2.1)
+	eq(runs, 5)
+end)
+
+it("maxFailures: a beat without an error begins the count again, and each repetition has its own", function()
+	local timers, n, always = newTimers({ quietErrors = true, maxFailures = 2 }), 0, 0
+	local handle = timers:Every(0.95, function() n = n + 1 if n % 2 == 1 then error("odd", 0) end end)
+	timers:Every(0.95, function() always = always + 1 error("always", 0) end)
+	Client.advance(10)
+	eq(handle:Waiting(), true)
+	eq(n >= 9, true, n)
+	eq(always, 2)
+end)
+
+it("maxFailures: only Every stops, and a callback that cancels or replaces itself is left alone", function()
+	local timers = newTimers({ quietErrors = true, maxFailures = 1 })
+	timers:After(0.4, function() error("once", 0) end, "k")
+	Client.advance(1)
+	eq(#timers.errors, 1, "After has nothing to stop")
+	local gone
+	gone = timers:Every(0.95, function() gone:Cancel() error("gone", 0) end)
+	Client.advance(2)
+	eq(#timers.errors, 2)
+	local new = 0
+	timers:Every(0.95, function()
+		timers:Every(0.45, function() new = new + 1 end, "same")
+		error("replaced", 0)
+	end, "same")
+	Client.advance(2.2)
+	eq(new >= 2, true, "the new repetition with the same key goes on")
+	eq(#timers.errors, 3)
+end)
+
+it("maxFailures: without it, or with a value that is no number of times, a repetition goes on for ever", function()
+	local timers = newTimers({ quietErrors = true })
+	for _, max in ipairs({ false, 0, -1, 0 / 0, "3", {}, true }) do
+		local other, n = newTimers({ quietErrors = true, maxFailures = max }), 0
+		other:Every(0.95, function() n = n + 1 error("x", 0) end)
+		Client.advance(5.5)
+		eq(n, 5, tostring(max))
+	end
+	local n = 0
+	timers:Every(0.95, function() n = n + 1 error("x", 0) end)
+	Client.advance(15)
+	eq(n >= 14, true)
+end)

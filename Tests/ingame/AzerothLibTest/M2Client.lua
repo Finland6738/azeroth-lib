@@ -40,9 +40,13 @@ local ASKED = {
 	{ "Client.Surname", function() return Client().Surname end, nil, { true }, true },
 	{ "Client.Realm", function() return Client().Realm end, nil, { true, true }, true },
 	{ "Client.Guild", function() return Client().Guild end, nil, { true, true, true }, true },
+	{ "Client.Identity", function() return Client().Identity end, nil, { true, true, true, true }, true },
 	{ "Client.PlayerKey", function() return Client().PlayerKey end, nil, { true }, true },
 	{ "Client.GuildKey", function() return Client().GuildKey end, nil, { true }, true },
 }
+
+-- The words the module itself gives as a second result
+local WORDS = { none = true, wait = true, ["name only"] = true }
 
 -- { lines = label -> description, raw = label and position -> the readable text, kept in memory only, refs }
 local function ask()
@@ -58,7 +62,7 @@ local function ask()
 			if answers[i][1] then
 				for position, isName in ipairs(item[4]) do
 					local value = answers[i][position + 1]
-					if isName and value ~= nil and not (item[5] and not m2.secret(value) and (value == "none" or value == "wait")) then
+					if isName and value ~= nil and not (item[5] and not m2.secret(value) and WORDS[value]) then
 						m2.know(value)
 					end
 				end
@@ -78,7 +82,7 @@ local function ask()
 				local value = r[position + 1]
 				local part = m2.value(value)
 				local text = m2.text(value)
-				if none and position == 2 and (text == "none" or text == "wait") then
+				if item[5] and position == 2 and (none and WORDS[text] or text == "name only") then
 					part = text      -- the module's own word for why
 				elseif text then
 					local relation = m2.relation(text, snapshot.refs)
@@ -198,10 +202,13 @@ end
 
 -- InCombatLockdown while each combat event is delivered, at the next frame and after one second
 local fights, fightOrder = {}, {}
+local atEvent = { heard = 0, wrong = 0 }      -- what Restricted said while a combat event was delivered
 
 local function combat(event)
 	local seen = { yesNo(InCombatLockdown), "?", "?" }
 	local word = { restricted("combat"), "?", "?" }
+	atEvent.heard = atEvent.heard + 1
+	if word[1] ~= (event == "PLAYER_REGEN_DISABLED" and "yes" or "no") then atEvent.wrong = atEvent.wrong + 1 end
 	after(0, function() seen[2], word[2] = yesNo(InCombatLockdown), restricted("combat") end)
 	after(1, function()
 		seen[3], word[3] = yesNo(InCombatLockdown), restricted("combat")
@@ -411,10 +418,40 @@ local function timeline(out)
 	if dropped > 0 then out[#out + 1] = dropped .. " more, not kept" end
 end
 
+-- The parts of the player are those of the key, and a new listener is told everything as it is.
+local function moduleLines(out)
+	local function line(ok, title, value)
+		out[#out + 1] = ("[%s] module: %s: %s"):format(ok == nil and "not run" or ok and "passed" or "failed", title, value)
+	end
+	local C = Client()
+	local name, surname, realm = C.Identity()
+	local key = C.PlayerKey()
+	local made
+	if name then made = realm and name .. "-" .. realm or name .. (surname and " " .. surname or "") .. "-" end
+	line(made == key, "Client.Identity gives the parts of the player's key", made and "yes" or "both say wait")
+
+	local told, wrong = {}, {}
+	local function hear(what, value) told[what] = { value } end
+	C.Listen(hear, true)
+	C.Unlisten(hear)
+	for _, what in ipairs({ "player", "guild", "combat", "chat", "addon.Combat" }) do
+		local expected
+		if what == "player" then expected = key elseif what == "guild" then expected = C.GuildKey() else expected = C.Restricted(what) end
+		-- a client without that type has nothing to tell
+		if not told[what] and expected ~= false or told[what] and told[what][1] ~= expected then wrong[#wrong + 1] = what end
+	end
+	line(not wrong[1], "Client.Listen(fn, true) tells the present state at once", wrong[1] and "wrong for " .. table.concat(wrong, ", ") or "yes")
+
+	local title = "Client.Restricted(\"combat\") follows the events of a fight while they are delivered"
+	if atEvent.heard == 0 then line(nil, title, "fight something, then /aztest m2")
+	else line(atEvent.wrong == 0, title, ("%d event(s), %d wrong"):format(atEvent.heard, atEvent.wrong)) end
+end
+
 local function facts(out)
 	local function fact(title, value)
 		out[#out + 1] = ("[fact] client: %s: %s"):format(title, value)
 	end
+	moduleLines(out)
 	local ownAnswers, wrong = {}, false
 	for _, text in ipairs(senderOrder) do
 		local answer = senders[text].ours
