@@ -6,14 +6,15 @@
 |---|---|
 | Offline tests: Lua 5.1 on a simulated client, with ChatThrottleLib, AceComm-3.0 and AceDB-3.0 of Ace3 r1403 | passing |
 | World of Warcraft: Forever 1.60.1, build 71619, enUS, on 2026-12-27: one client, one character in a guild | the checks of every module of `v0.1.0` passed |
-| On WoW Forever: what was added after `v0.1.0`, in every module | not checked yet |
-| On WoW Forever: another client receiving the messages, group and raid, instances, encounters, PvP, chat lockdown | not checked yet |
+| On WoW Forever: what was added after `v0.1.0`, in every module, on 2026-12-27: one client, one character, one party dungeon | the checks passed (51 of 51); one defect of *Client* at a loading screen found, and corrected since |
+| On WoW Forever: that correction | not checked in the game yet |
+| On WoW Forever: another client receiving the messages, group and raid, encounters, PvP, chat lockdown | not checked yet |
 | Clients with realms, retail, Classic, other clients of the game | not checked yet |
 
 The check in the game is a step of the milestones [M1](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M1-first-release.md)
 (*Bus*, *Comm*, *Timers*), [M2](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M2-client.md) (*Safe*, *Client*, *Report*),
 [M3](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M3-store.md) (*Store*)
-and [M4](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M4-jobs-and-messages.md) (*Jobs*, and the new order in which *Comm* sends).
+and [M4](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M4-jobs-and-messages.md) (*Jobs*, and the new order in which *Comm* sends). What was added after `v0.1.0` was checked in one session, in [M6](https://github.com/Finland6738/azeroth-lib/blob/main/docs/checklists/M6.md).
 
 ## What a client must have
 

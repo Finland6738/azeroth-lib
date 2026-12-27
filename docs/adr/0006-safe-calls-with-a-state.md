@@ -44,7 +44,7 @@ read on 2026-12-26. They say what should happen, not what was seen.
 | The text of an error can be secret | comment in Blizzard's `Blizzard_ScriptErrors.lua` | yes: M2.5 |
 | A protected call that is refused raises nothing; `ADDON_ACTION_BLOCKED` or `ADDON_ACTION_FORBIDDEN` comes instead | comments in Accord, Unspoken, Guild Finder; [wiki](https://warcraft.wiki.gg/wiki/ADDON_ACTION_FORBIDDEN): "non-blocking" | yes: M2.5, `ADDON_ACTION_BLOCKED` (`FORBIDDEN` not seen) |
 | Both events are declared `SynchronousEvent`. We take it to mean: delivered inside the call | docs | M2.5: `ADDON_ACTION_BLOCKED` came inside the call |
-| Their first value may name an addon that did not make the call | the same wiki page | not seen: it named the addon that made the call |
+| Their first value may name an addon that did not make the call | the same wiki page | M2.5, one addon on: it named the addon that made the call. 2026-12-27, with the example addon on too: it named another one, which the report does not say. The module does not use that value |
 
 ## Decision
 

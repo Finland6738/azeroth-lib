@@ -1,6 +1,6 @@
 # 0012. No Outbox: a page of the manual, and Comm gives ChatThrottleLib a few pieces at a time
 
-- Status: Accepted (steps M4.3 and M4.4; nothing of it checked in the game)
+- Status: Accepted (steps M4.3 and M4.4; [checked on WoW Forever](#in-the-game-2026-12-27) with one client on 2026-12-27)
 - Date: 2026-12-27
 
 ## Context
@@ -213,3 +213,8 @@ In `/aztest session` ([M4](../checklists/M4.md)), one client: a short ALERT mess
 long a whisper to oneself takes meanwhile, which says whether whispers are counted apart.
 
 Not shown by it: 40 KB, which would hold the prefix for minutes; a closed chat; an instance; another player who receives.
+
+## In the game, 2026-12-27
+
+WoW Forever 1.60.1, one client, to the guild, outside instances. A short ALERT message sent behind 6 KB of BULK came back after 4.4 s, the long one after 16.7 s, both whole and once. 16.7 s
+for 26 pieces is the limit of the wiki, so the server holds the messages and not only ChatThrottleLib. A whisper to oneself sent meanwhile came back after 0.2 s: **whispers are counted apart** there.

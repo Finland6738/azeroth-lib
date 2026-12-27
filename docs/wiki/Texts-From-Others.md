@@ -3,7 +3,7 @@
 There is no module for this. The client already turns a table into a text and back, with `C_EncodingUtil`. It does not say whether a text arrived
 as it left, nor how much memory it will take. This page gives the rules, and about 130 lines that you can copy and change.
 
-> The code of this page is run by the tests of the library with a fake `C_EncodingUtil`, and was not tried in the game yet. Why it is a page and not a module is in
+> The code of this page is run by the tests of the library with a fake `C_EncodingUtil`, and passed on WoW Forever with one client (2026-12-27). Why it is a page and not a module is in
 > [ADR 0013](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0013-no-codec-and-a-page-on-texts-of-other-players.md).
 
 ## Do you need it?
@@ -197,7 +197,7 @@ The client delivers a single message whole or not at all, so the last two happen
 | fill the memory when it is decompressed | `MAX_TEXT`. Deflate can grow a thousand times, **and the client cannot be told to stop earlier** than at about 100 MB, says Warcraft Wiki: a text of 8 KB may become 6 MB for a moment, about 6 ms on a computer. So the limit that counts is the one on the text |
 | fill it with millions of small tables | `MAX_DATA`, looked at before a table is made: 16 KB of empty tables take about 1.3 MB |
 | hold tables a hundred thousand deep | `MAX_DEPTH`, looked at before too. Warcraft Wiki says that the client stops with an error at 100 |
-| say that a list has four thousand million entries | `sound`: the entries must be there |
+| say that a list has four thousand million entries | `sound`: the entries must be there. WoW Forever refuses a list that says a million and has none only after it has used about 23 MB for it |
 | break your comparisons with a number that is none, or infinite | `sound` |
 | keep you busy | `BUDGET`. 63 bytes can hold 16,381 tables, so a short text counts as 1 KB: at most 64 texts a minute from one sender, and 128 around the end of a minute. Raise it if your addon sends more than one short text a second. `Comm` limits what is kept while it arrives ([options](https://github.com/Finland6738/azeroth-lib/wiki/Comm#options-of-register)), not how much one sender sends in all |
 
@@ -214,7 +214,7 @@ version adds one. A name or a note from others may hold `|`, which the game read
 `write` refuses functions, a table as a key, a secret value, a table inside itself, one more than 8 deep, a number that is infinite or none. The usual table inside itself is a link back, such as
 `member.guild = guild`: send a name in its place. A table that is there twice is written twice.
 
-A list with holes, or a table with both `1, 2, 3` and names as keys, may come back in another form: not tried in the game. Give a list with holes keys that are texts.
+A list with holes, or a table with both `1, 2, 3` and names as keys, came back the same on WoW Forever (2026-12-27); other clients were not tried. To be safe, give a list with holes keys that are texts.
 
 ## When your texts change
 
@@ -251,7 +251,7 @@ They work also where the client has no `C_EncodingUtil`. Measured offline, 14 KB
 | AceSerializer-3.0 | 14.2 KB | 1.8 ms | 2.4 ms | a lost piece gives a wrong table 31% of the times | no limits; it cannot grow |
 | LibSerialize, LibDeflate with `CompressDeflate` | 2.2 KB | 9.7 ms | 3.3 ms | a doubled piece passes 4% of the times, a changed character 26% | 6 KB become 6 MB, and stop the game for 0.4 s |
 | the same with `CompressZlib` and `DecompressZlib` | 2.2 KB | 9.7 ms | 3.6 ms | **found**: Zlib ends with a sum | the same |
-| `C_EncodingUtil` | 3.0 KB | not known in the game | not known | see above | see above |
+| `C_EncodingUtil` | 3.0 KB | 0.2 ms in the game | 0.35 ms in the game | see above | see above |
 
 **From Deflate to Zlib, both ends change.** `DecompressDeflate` does not read a Zlib text, nor `DecompressZlib` an old one: what is above on [an addon that already sends texts](#if-your-addon-already-sends-texts) holds here too.
 

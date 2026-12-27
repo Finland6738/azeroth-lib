@@ -2,13 +2,16 @@
 
 ## Unreleased
 
+The modules as described below were checked in the game on 2026-12-27 on WoW Forever, with one client and one character ([results](docs/checklists/M6.md#results-of-2026-12-27)), except the first correction, which came
+after. The code of the pages *Send queue* and *Languages* was not run there as it is.
+
 One defect of *Client*, found by the session in the game (2026-12-27) and corrected. The correction is not checked in the game yet.
 
 - AzerothLib-Client-1.0: **fixed**, at a loading screen the client says for an instant that there is no guild, and `Guild`, `GuildKey` and `Listen` said `"none"` to a player who is in one. They say `"wait"` now,
   and a listener that knows the guild is told nothing. A player who had a guild and really leaves it is told `"none"` about two seconds later ([ADR 0007](docs/adr/0007-who-the-player-is-and-what-is-restricted.md), point 13).
 - The test addon checks this by itself after a loading screen while the player plays, and records when the world is left. `tools/read_game_report.py` says whether that was done, and how long the example addon was on.
 
-The last small gaps, found while the example addon was written ([ADR 0009](docs/adr/0009-what-the-addons-need-before-the-names-are-kept.md#added-at-the-gate-m63)). Not checked in the game yet.
+The last small gaps, found while the example addon was written ([ADR 0009](docs/adr/0009-what-the-addons-need-before-the-names-are-kept.md#added-at-the-gate-m63)).
 
 - AzerothLib-Client-1.0 (`MINOR` 2): `Names` gives every name of the player, the realm and the guild in one new list, also what the other functions still call `"wait"`. `names = Client.Names` is
   enough for a report, where each addon copied about twenty lines; those of the manual left a surname in a report while the realm could not be read.
@@ -18,7 +21,7 @@ The last small gaps, found while the example addon was written ([ADR 0009](docs/
   message, the example addon, and what it reports while the owner plays. `tools/read_game_report.py` reads the result from the saved file. The checks of *Comm* look at `onError` too.
 - The manual says what a listener of *Client* may not hear about a surname that comes late, and that `Fill` of *Store* does not look under keys such as dates.
 
-A complete example addon, in `Examples/AzerothLibExample` (M6.2). Not checked in the game yet.
+A complete example addon, in `Examples/AzerothLibExample` (M6.2).
 
 - A diary of the character, day by day, that uses all eight modules and tells the guild its version; `/azexample`. It is not part of the package.
   `tools/build_test_addon.py` builds it next to the test addon, and `Tests/test_example.lua` keeps it working.
@@ -26,7 +29,7 @@ A complete example addon, in `Examples/AzerothLibExample` (M6.2). Not checked in
   *Report* says how to show a report in a box; *Client* says that a listener may not hear that the chat opened.
   *Comm* says that `maxBytes` does not stop a message of one piece; the addon of *Getting started* checks what `Comm:Register` returns and the length it keeps.
 
-The modules side by side ([How the modules are built](docs/STRUCTURE.md#side-by-side)). Not checked in the game yet.
+The modules side by side ([How the modules are built](docs/STRUCTURE.md#side-by-side)).
 
 - **Names changed before they are promised**, only in modules that were outside the promise of `v0.1.0`: `Client.Find` is `Client.SavedKey`; `report:Errors()`, the two numbers, is `report:Count()`; the list of the errors
   is `report:Errors()`, and its entries have `message`; the options `errors`, `lines` and `limit` of *Report* are `maxErrors`, `maxLines` and `maxBytes`; the entries of `store.problems` have `message`.
@@ -42,7 +45,7 @@ The modules side by side ([How the modules are built](docs/STRUCTURE.md#side-by-
 - Tests: three addons that use every module at once, with the files of `v0.1.0` and newer copies loaded before, after and in the middle, in both orders; the same values given to every copy of the check for secrets;
   the promises of the manual compared with the code.
 
-Languages, letters and hashes ([ADR 0014](docs/adr/0014-no-module-for-languages-letters-and-hashes.md)). Not checked in the game yet.
+Languages, letters and hashes ([ADR 0014](docs/adr/0014-no-module-for-languages-letters-and-hashes.md)).
 
 - There is no module for them. The new page of the manual *Languages* says when AceLocale-3.0 or LibLocaleOverride is enough, and has the code for many languages chosen by the player with only two kept in memory, plurals and numbers included. The new page
   *Letters and accents* has a search without accents, capitals, and a cut that leaves no half letter, with the client's `C_Intl`. Hashes are not needed: the decision says what they protect from.
@@ -50,14 +53,14 @@ Languages, letters and hashes ([ADR 0014](docs/adr/0014-no-module-for-languages-
 - Tests: they run in three processes at once, in less than half the time; `python -X utf8 Tests/run_tests.py test_comm` runs one file, and `-j 1` uses one process.
 - Tests: `C_Intl` for the mock client, and the code of both pages as it is written there, in Latin, Greek, Cyrillic, Chinese and Korean.
 
-Texts of other players ([ADR 0013](docs/adr/0013-no-codec-and-a-page-on-texts-of-other-players.md)). Not checked in the game yet.
+Texts of other players ([ADR 0013](docs/adr/0013-no-codec-and-a-page-on-texts-of-other-players.md)).
 
 - There is no module *Codec*: the client and the libraries in common use have the parts, and one released addon needs it. The new page of the manual *Texts from other players* has the code to copy: a sum that finds a
   damaged text, limits looked at before the client makes a table, a budget for each sender; and what AceSerializer, LibSerialize and LibDeflate do with a damaged text, measured.
 - The test addon runs that code on the client's `C_EncodingUtil` with `/aztest session`, with no `/reload` more and nothing sent, and writes down what the client does with a wrong text.
 - Tests: `C_EncodingUtil` for the mock client, with the real zlib; a short text with every byte changed to every other, lost, doubled and swapped; texts made to do harm; Accord's texts next to the new ones.
 
-Messages that wait ([ADR 0012](docs/adr/0012-no-outbox-and-few-pieces-at-a-time.md)). Not checked in the game yet.
+Messages that wait ([ADR 0012](docs/adr/0012-no-outbox-and-few-pieces-at-a-time.md)).
 
 - There is no module *Outbox*: one released addon needs such a queue, and the page of the manual *A send queue* gives the rules and a queue to copy, run by the tests.
 - AzerothLib-Comm-1.0 (`MINOR` 3): **fixed**, a message behind 30 KB or more of another priority, also an `"ALERT"` one, could wait for minutes and end as `"stalled"`, and still leave later. ChatThrottleLib now gets at most four pieces of a prefix at a time, and four of its whispers outside instances, the most urgent first, and who has waited long gets one piece in four. A message that has not begun is never `"stalled"`, and one that stopped for two minutes always is; after `"stalled"` the rest of the message does not leave, and nothing mixes with the next one. A message of a low priority waits longer than before behind an urgent one. Names, arguments, results and pieces are those of `v0.1.0`.
@@ -65,21 +68,21 @@ Messages that wait ([ADR 0012](docs/adr/0012-no-outbox-and-few-pieces-at-a-time.
 - The test addon checks the order of *Comm* with `/aztest session`, with no `/reload` more and 28 short addon messages. The lines are in `docs/checklists/M4.md`.
 - Tests: random traffic with refusals, cancellations and a change of copy in the middle; *Comm* of today loaded over that of `v0.1.0` while messages leave; Accord's messages with the queue of the manual, read by AceComm-3.0 and by `v0.1.0`.
 
-Long work that does not freeze the game ([ADR 0011](docs/adr/0011-long-work-in-slices-with-one-limit-for-all-the-addons.md)). Not checked in the game yet.
+Long work that does not freeze the game ([ADR 0011](docs/adr/0011-long-work-in-slices-with-one-limit-for-all-the-addons.md)).
 
 - AzerothLib-Jobs-1.0: `Run` does long work in slices, a little in each frame. All the addons that use it share one limit, 4 ms out of combat and 1 ms in combat for what asks for it, and the one that has used the least time goes first. With priorities, a key that replaces the job that waits, a condition that holds jobs, waiting some seconds inside a job, and cancelling at every moment. Its names are fixed from `v0.4.0`.
 - The manual of *Jobs*: what may change while a job waits, why `yield` cannot be inside a `pcall`, what happens at a logout.
 - The test addon checks *Jobs* with `/aztest session`, in the same starts as *Store*: the longest frame of the same work with and without the module, two addons that share a frame, the frames of a loading screen. The lines are in `docs/checklists/M4.md`.
 - Tests: the module with a clock that the tests move, and the long work of Accord, Threatwarden and Unspoken done with it.
 
-Saved data that survives the versions of its addon ([ADR 0010](docs/adr/0010-saved-data-that-survives-the-versions-of-its-addon.md)). Not checked in the game yet.
+Saved data that survives the versions of its addon ([ADR 0010](docs/adr/0010-saved-data-that-survives-the-versions-of-its-addon.md)).
 
 - AzerothLib-Store-1.0: `Open` brings a saved variable with a schema number to today's shape, whole or not at all, and leaves data that is newer, damaged or that fails to migrate as it was; `Fill` puts in the defaults; `SetAside` keeps what is taken away. It works with parts that have a number of their own, and gives AceDB-3.0 a table it can write in. Its names are fixed from `v0.3.0`.
 - The manual of *Store*: when to open, what to tell the player for each reason, steps, resets, parts, AceDB-3.0. The way to write the number again after AceDB's `ResetDB` was wrong in the ADR, and is corrected.
 - The test addon checks *Store* with `/aztest session`: one command, then it goes on by itself after each `/reload` and says what to do next. Later modules add their checks to the same starts. `/aztest hands`, optional, is for a file that cannot be read and a client closed by force. The lines are in `docs/checklists/M3.md`.
 - Tests: the module with the real AceDB-3.0, and with the shapes of the saved variables of Accord, Threatwarden and Unspoken.
 
-What the released addons and Prestige will need, before the names of *Safe*, *Client* and *Report* are kept ([ADR 0009](docs/adr/0009-what-the-addons-need-before-the-names-are-kept.md)). No name was changed or taken away. Not checked in the game yet.
+What the released addons and Prestige will need, before the names of *Safe*, *Client* and *Report* are kept ([ADR 0009](docs/adr/0009-what-the-addons-need-before-the-names-are-kept.md)). No name was changed or taken away.
 
 - AzerothLib-Client-1.0 (`MINOR` 2): **fixed**, the second result of `Realm` (and of what uses it) was the realm as `GetRealmName` writes it while `GetNormalizedRealmName` was late, before the login or during a loading screen; an addon that builds its saved keys from it would have missed its data. Before the login it is now `"wait"`; later, the spelling the client gave before is remembered.
 - AzerothLib-Client-1.0 (`MINOR` 2): `Identity` gives name, surname and realm in one answer; `PlayerKey` has a second result, `"name only"`, for a key without realm and surname; `Listen(fn, true)` tells the present state at once. No timer runs without a listener.

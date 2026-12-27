@@ -1,6 +1,7 @@
 # 0009. What the addons need, before the names are kept
 
-- Status: Accepted (built in step M2.6; not yet checked in the game: the lines are in [the checklist of M2](../checklists/M2.md#before-v020-what-m26-changed)).
+- Status: Accepted (built in step M2.6; [its lines](../checklists/M2.md#before-v020-what-m26-changed) passed on WoW Forever with one client on 2026-12-27,
+  in the session of [M6.3](../checklists/M6.md)).
   Amends point 10 of [ADR 0006](0006-safe-calls-with-a-state.md); points 1, 4, 8, 9, 10 and 12 of [ADR 0007](0007-who-the-player-is-and-what-is-restricted.md);
   "Names" and "The functions" of [ADR 0008](0008-a-report-that-can-be-posted-in-public.md); adds to *Bus* and to [ADR 0005](0005-timers-with-a-handle-of-the-library.md).
   Names amended by the [review M6.1](../STRUCTURE.md#side-by-side) (2026-12-27): `report:List()` is `report:Errors()`, `Client.Find` is `Client.SavedKey`

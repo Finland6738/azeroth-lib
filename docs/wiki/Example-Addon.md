@@ -6,7 +6,7 @@ the other copies of itself in your guild which version you have. Its licence is 
 
 The code is in [Examples/AzerothLibExample](https://github.com/Finland6738/azeroth-lib/tree/main/Examples/AzerothLibExample).
 
-> Its tests run on a mock client, like those of the modules. **It was not tried in the game yet.** It uses *Store* and *Jobs*, which are not in a release.
+> Its tests run on a mock client, like those of the modules. It ran on WoW Forever on 2026-12-27 with no error, with one client. It uses *Store* and *Jobs*, which are not in a release.
 
 ## Try it
 

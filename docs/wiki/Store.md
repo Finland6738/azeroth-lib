@@ -41,7 +41,7 @@ end)
 - **Keep the lines for the player.** Without them a player loses the changes of every session and does not know why. Each reason needs its own words:
   only `"newer"` is solved by an update.
 
-> **Not in a release, and not checked in the game yet**: see [What is not known](#what-is-not-known). Its names are fixed only from `v0.3.0`.
+> **Not in a release yet.** Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). Its names are fixed only from `v0.3.0`.
 > The rules, and their reasons, are in
 > [ADR 0010](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0010-saved-data-that-survives-the-versions-of-its-addon.md).
 
@@ -264,15 +264,18 @@ with a fake client, 32,000 values took 6 ms to copy and 29 ms to migrate; 182,00
 
 ## What is not known
 
-Nothing of this module was seen in the game yet. The offline tests use the real AceDB-3.0 and files written and read as text. These wait for the check in
-the game:
+Seen on WoW Forever with one client (2026-12-27), where every check of the module passed, for the account and for the character:
 
-- that the saved data is there at `ADDON_LOADED`, **for each character** too: for the account another addon saw it on WoW Forever;
-- that newer data, and data whose step raised, comes back the same after a `/reload` and a logout;
-- what the client writes for a secret value, NaN, an infinite number or a table inside itself, and whether one of them spoils the whole file. Until
-  then keep them out of your data: `Safe.Value` of [[Safe|Safe]] before you save what the client gave;
+- the saved data is there at `ADDON_LOADED`, after a login and after a `/reload`;
+- newer data, and data whose step raised, came back the same after a `/reload` and after a logout; so did data read through AceDB;
+- what the client writes back: numbers and texts as they were; one table met twice as **two tables**; a table inside itself with nothing inside; a function, NaN, an infinite number
+  and a **secret value as nothing**. The file can still be read, so such a value is lost and only it. Use `Safe.Value` of [[Safe|Safe]] before you save what the client gave, so that you know;
+- a value written at `PLAYER_LOGOUT`, or at `ADDONS_UNLOADING`, is saved;
+- a copy of 182,000 values took 104 ms, and a migration of them 867 ms: once, at a start, the game stops for that long.
+
+Not known:
+
 - what your addon gets when its file cannot be read. Probably nothing, as at a first start, and the file is then written over;
-- what is left when the client is closed by force. Probably what the last `/reload` or logout wrote;
-- how long a large copy takes in the client.
+- what is left when the client is closed by force. Probably what the last `/reload` or logout wrote.
 
 One client cannot show: a file too large for the client's memory, two clients on one account, a real disconnection, retail, Classic and clients with realms.

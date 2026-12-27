@@ -232,21 +232,23 @@ end
 
 ## What is not known
 
-Seen on WoW Forever with one client and one character, outside instances (2026-12-27), where every check of the module passed:
+Seen on WoW Forever with one client and one character (2026-12-27), outside instances and in one party dungeon, where every check of the module passed:
 
 - the realm is an empty text, and the surname is the second result of `UnitName`, from the loading on; the player's key is ready at
-  `PLAYER_ENTERING_WORLD`. After a login the guild came about a second later;
-- the sender of one's own guild message is the name, a space and the surname, and `IsPlayer` answers `true`;
-- in a fight `"combat"` and `"addon.Combat"` changed with the events, and `Listen` told both.
+  `PLAYER_ENTERING_WORLD`. After a login the guild came one to two seconds later;
+- the sender of one's own guild message is the name, a space and the surname, in the dungeon too, and `IsPlayer` answers `true`;
+- in a fight `"combat"` and `"addon.Combat"` changed with the events, and `Listen` told both; in the dungeon `"addon.Map"` was on;
+- entering the dungeon, the client said for a moment that there was no guild: see [At a loading screen](#at-a-loading-screen).
 
 The rest relies on the client's documentation, on the wiki and on what the owner's addons saw. Not checked:
 
+- **in the game, what the module does at a loading screen since that was corrected**, and whether the client sends `PLAYER_LEAVING_WORLD`;
 - a client with realms: every rule for it, and that `GetNormalizedRealmName` is silent before the login and during a loading screen, as the wiki says;
-- `Identity`, `Names`, `Listen(fn, true)` and `"name only"`, which are newer than that check;
+- `"name only"`, `SavedKey`, and `IsPlayer` of another player;
 - a client with neither realms nor `UnitFullName`: `PlayerKey` would say `"wait"` for ever. None is known;
 - that a realm or a surname never comes after `PLAYER_ENTERING_WORLD`. If one did, the key would change, and your listener would hear it;
-- in which form the sender of a message comes inside a group or an instance;
-- the restrictions other than combat;
+- in which form the sender of a message comes inside a group;
+- the restrictions other than combat and the map: an encounter, a battleground;
 - whether two guilds may have the same name on WoW Forever: they would have the same key;
 - when the chat closes and opens. If it closes with no event and nothing else is restricted, a listener hears it late;
   `Client.Restricted("chat")` always asks the client.

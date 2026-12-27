@@ -3,7 +3,7 @@
 There is no module for this. The game already knows the letters of every language, with `C_Intl`. This page says which function to ask, and has about 60 lines
 that you can copy and change: a search that finds `Élodie` when the player types `elodie`, capitals, and a cut that never leaves half a letter.
 
-> The code of this page is run by the tests of the library with a fake `C_Intl`, and was not tried in the game yet. Why it is a page and not a module is in
+> The code of this page is run by the tests of the library with a fake `C_Intl`, and passed on WoW Forever with a client in English (2026-12-27). Why it is a page and not a module is in
 > [ADR 0014](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0014-no-module-for-languages-letters-and-hashes.md).
 
 ## What goes wrong
@@ -12,7 +12,7 @@ Lua counts bytes. In the texts of the game, `e` is one byte, `é` and `ж` are t
 
 | You write | What happens |
 |---|---|
-| `("Attività"):upper()` | `ATTIVITà`: only A to Z change. On some computers `lower` and `upper` can even break an accented letter |
+| `("Attività"):upper()` | `ATTIVITà` where only A to Z change, as on a computer. WoW Forever changed `è` and `ж` rightly (2026-12-27), but on some computers `lower` and `upper` can even break an accented letter: do not count on them |
 | `name:lower():find(query:lower(), 1, true)` | does not find `Élodie` with `élodie`, nor `МИР` with `мир` |
 | `text:sub(1, 20)` | may end with half a letter, which the game shows as a box or not at all |
 | `#text` | the bytes, not the letters |

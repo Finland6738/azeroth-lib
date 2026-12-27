@@ -146,7 +146,8 @@ No table is made for up to 40 results. On a computer, with a fake client, a call
 Seen on WoW Forever with one client (2026-12-27), where every check of the module passed:
 
 - `pcall`, `select` and the three checks accept secret values from an addon;
-- a refused protected call sends `ADDON_ACTION_BLOCKED` while the call runs;
+- a refused protected call sends `ADDON_ACTION_BLOCKED` while the call runs. With two addons that carry AzerothLib on, the event named another addon than the one that
+  made the call, so do not count on that name. `Safe.Call` does not use it;
 - a secret compared with `nil` does **not** raise there: `== nil` is `false`, also for a secret. A secret string compared with a
   text raises. Ask `Safe.IsSecret`, never `== nil`.
 
@@ -154,5 +155,5 @@ Not checked:
 
 - any other client: which have the checks, and what their secret values do. Blizzard's notes for 12.0.0 say that a comparison with
   `nil` raises;
-- a table marked to give secrets, the event `ADDON_ACTION_FORBIDDEN`, an event that names another addon;
-- what is secret inside an instance, an encounter or PvP.
+- a table marked to give secrets, and the event `ADDON_ACTION_FORBIDDEN`;
+- what is secret in a fight inside an instance, in an encounter or in PvP. In a party dungeon the player's own name and guild were not secret.

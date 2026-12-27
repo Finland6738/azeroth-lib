@@ -1,6 +1,6 @@
 # 0014. No module for languages, letters and hashes: two pages of the manual
 
-- Status: Accepted (step M5.1; what `C_Intl` does in the game was not tried yet)
+- Status: Accepted (step M5.1; [`C_Intl` tried on WoW Forever](#in-the-game-2026-12-27) on 2026-12-27)
 - Date: 2026-12-27
 
 ## Context
@@ -12,7 +12,7 @@ Read for it, on the main branches of 2026-12-26 and 27 and by reading only: Acco
 their changelogs and issues. The addons are GPL-3.0: their needs were taken, not their code.
 
 **How the words are used here.** *Measured*: run on a computer with Lua 5.1, outside the game, with invented texts. *Documented*: in the files that Blizzard ships with the client, as they are copied in
-[wow-ui-source](https://github.com/Gethe/wow-ui-source), or on Warcraft Wiki, which players write. *Read*: seen in the source and not run. **Nothing of this was tried in the game by us.**
+[wow-ui-source](https://github.com/Gethe/wow-ui-source), or on Warcraft Wiki, which players write. *Read*: seen in the source and not run. **Nothing of this was tried in the game by us** when it was decided ([it was later](#in-the-game-2026-12-27)).
 
 ## Languages
 
@@ -225,3 +225,17 @@ Somebody who had not taken part read this record, the pages and the sources, and
 | `FindBreaks` cuts too; "one kept in memory" is two; how the fast sum begins; LibLocaleOverride has digits and a cut | corrected |
 
 The figures of memory and time were not measured a second time by that reader.
+
+## In the game, 2026-12-27
+
+WoW Forever 1.60.1, one client in English, nothing sent. The code of *Letters and accents* passed: the search forgets capitals and accents and finds a part of a Chinese or Korean name,
+small letters and capitals are right in Latin, Greek and Cyrillic, a cut at any byte leaves whole letters, and the plurals of Russian are those of Russian.
+
+- **The locale is written `ru_RU`**, as the page does; `ru-RU` is understood too, `ruRU` is not: every number is `"other"`.
+- Capitals follow the language asked for (`İSTANBUL`, `ΕΛΛΑΔΑ`), and so do the signs of numbers; Russian puts a no-break space between the thousands.
+- **`string.upper` and `string.lower` changed `è` and `ж` rightly** there, which they do not on a computer. Only those two letters were tried.
+- `strlenutf8` counts letters. `strcmputf8i` puts accented letters after `z`, `CompareStrings` next to their letter.
+- The keys of 1,000 names took 11.4 ms, a little over the 10 that were expected, and a search among them 1 ms. What tables of Lua would take in the game was not measured.
+- `bit` has no `ror`, `rol` nor `tobit`.
+
+So `C_Intl` is there and does not refuse addons: the decision stays.

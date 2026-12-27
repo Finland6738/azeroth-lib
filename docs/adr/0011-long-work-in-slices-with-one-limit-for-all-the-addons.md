@@ -1,6 +1,6 @@
 # 0011. Long work in slices, with one limit for all the addons
 
-- Status: Accepted (steps M4.1 and M4.2, specified and built together; nothing of it checked in the game).
+- Status: Accepted (steps M4.1 and M4.2, specified and built together; [checked on WoW Forever](#in-the-game-2026-12-27) with one client on 2026-12-27).
   Amended by the [review M6.1](../STRUCTURE.md#side-by-side) (2026-12-27): `New` raises when the name is no text or is empty, and when the options are no table
 - Date: 2026-12-27
 
@@ -352,3 +352,16 @@ addons; the time of a `yield()` and the smallest step of the clock; that a yield
 long the first ones after it are.
 
 Not shown by it: several real addons together, a slow computer, a raid.
+
+## In the game, 2026-12-27
+
+WoW Forever 1.60.1, one client, in the session of [M6.3](../checklists/M6.md). Every check passed.
+
+- **The longest frame:** 8 ms in a second with no work, 409 ms with 0.4 s of work in one go, 15 ms with the same work in slices.
+- Two addons with a second of work: no frame held *Jobs* for more than 4.2 ms (limit 4, unit 0.5), and both had 507 ms.
+- A yield inside a `pcall` raises, as in Lua 5.1 (`attempt to yield across metamethod/C-call boundary`). A job that raised stopped no other, and its stack names its file.
+- A `yield()` with time left costs 0.06 millionths of a second; the clock counts steps of 0.0001 ms. The frame of the module is hidden when nothing waits.
+- **No frame was counted between `ADDON_LOADED` and `PLAYER_ENTERING_WORLD`**, after a login and after a `/reload`: a job begun at `ADDON_LOADED` did its first slice at once (16 of 40
+  units) and the rest in the world. The first frame in the world was long by itself: 1.6 s after a login.
+
+Not shown: several real addons together, a slow computer, a raid.

@@ -3,13 +3,13 @@
 **Goal:** long work that does not freeze the game (*Jobs*), and messages that wait for the right moment to leave (*Comm* and a page of
 the manual) and are refused when they arrive damaged (a page of the manual).
 
-**Exit criterion** (met offline; the game is asked in M6.3): a job of one second of work never holds a frame longer than its limit plus one unit of work; a queued message
+**Exit criterion** (met offline; checked in the game in M6.3, without a lockdown, which was not seen): a job of one second of work never holds a frame longer than its limit plus one unit of work; a queued message
 survives a lockdown and a logout, with the queue of the manual; a message with a piece missing, doubled or changed is refused with a reason, or the manual says
 why the module is not needed.
 
 *State (2026-12-27): M4.1 and M4.2 done together: the module Jobs is built, with its manual and its checks for the game, which are
 run at the end. M4.3 and M4.4 done together: no module Outbox, a page of the manual with a tested queue instead, and Comm corrected.
-M4.5 to M4.7 done together: no module Codec, a page of the manual with tested code instead, and its checks for the game. Left: the session of M6.3 and the release.*
+M4.5 to M4.7 done together: no module Codec, a page of the manual with tested code instead, and its checks for the game. Those checks passed on 2026-12-27 in the session of M6.3. Left: the release.*
 
 ### M4.1 — Jobs: specification
 - Branch: `step/m4-1-jobs-spec`
@@ -71,7 +71,7 @@ M4.5 to M4.7 done together: no module Codec, a page of the manual with tested co
 - Depends on: M4.2, M4.4 and M4.6
 - Done when:
   - [x] The test addon measures the longest frame with and without *Jobs*, checks the order of *Comm*, and runs the code of the page on the client's functions ([M4](../checklists/M4.md)). The whole session is played offline
-    in `Tests/test_ingame.lua`. In the game it runs in the session of [M6.3](M6-stable.md).
+    in `Tests/test_ingame.lua`. In the game it ran in the session of [M6.3](M6-stable.md), on 2026-12-27.
   - [x] The manual has *Jobs*, *Comm* as it is now, [the send queue](../wiki/Send-Queue.md) and [the texts of others](../wiki/Texts-From-Others.md); every example runs in the tests.
 
 ### M4.R — Release

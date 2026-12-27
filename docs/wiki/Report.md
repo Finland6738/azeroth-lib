@@ -282,6 +282,6 @@ Seen on WoW Forever with one client (2026-12-27), where every check of the modul
 Not checked:
 
 - a client with realms;
-- `Errors`, `keep` and the word before a name, which are newer than that check;
+- `keep` and the word before a name, which the checks do not use;
 - the error of a saved variables file that cannot be read, and whether any other error holds an absolute path;
 - a line of chat of the game that holds a link to a player.

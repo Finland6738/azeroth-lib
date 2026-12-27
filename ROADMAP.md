@@ -10,27 +10,29 @@ This page is the short version and the rules every step follows. **The developme
 - **Version `v0.1.0`** (2026-12-27): *Bus*, *Comm* and *Timers* complete; *Safe*, *Client* and *Report* included, with names fixed
   only from `v0.2.0`.
 - **Checked in the game** on 2026-12-27 (M1.7 and M2.5, WoW Forever, one client and one character): every check of the modules
-  passed. The results are in the checklists of [M1](docs/checklists/M1.md) and [M2](docs/checklists/M2.md). Not checked: another
+  passed. The results are in the checklists of [M1](docs/checklists/M1.md) and [M2](docs/checklists/M2.md). Not checked then: another
   client receiving the messages, group and raid, instances, encounters, PvP, chat lockdown, clients with realms, retail and Classic.
 - **Built after it** (M2.6): what the released addons and Prestige will need of *Safe*, *Client* and *Report*, with a correction to `Client.Realm`,
   and one addition each to *Bus* and *Timers* ([ADR 0009](docs/adr/0009-what-the-addons-need-before-the-names-are-kept.md)).
 - **Built** (M3.2): the module *Store*, three functions for saved data with a schema number
-  ([ADR 0010](docs/adr/0010-saved-data-that-survives-the-versions-of-its-addon.md)). It was not checked in the game. Its manual and
+  ([ADR 0010](docs/adr/0010-saved-data-that-survives-the-versions-of-its-addon.md)). Its manual and
   its checks for the game are written (M3.3): one command goes on by itself over each `/reload`, and later modules add their part to it.
 - **Built** (M4.1 and M4.2): the module *Jobs*, long work in slices with one limit for all the addons
-  ([ADR 0011](docs/adr/0011-long-work-in-slices-with-one-limit-for-all-the-addons.md)). It was not checked in the game; its checks are in the same command.
+  ([ADR 0011](docs/adr/0011-long-work-in-slices-with-one-limit-for-all-the-addons.md)). Its checks are in the same command.
 - **Decided** (M4.3 and M4.4): no module *Outbox*, a page of the manual instead; *Comm* gives ChatThrottleLib a few pieces at a time, so an urgent message no longer
-  waits for minutes ([ADR 0012](docs/adr/0012-no-outbox-and-few-pieces-at-a-time.md)). It was not checked in the game; its checks are in the same command.
+  waits for minutes ([ADR 0012](docs/adr/0012-no-outbox-and-few-pieces-at-a-time.md)). Its checks are in the same command.
 - **Decided** (M4.5 to M4.7): no module *Codec*, a page of the manual instead, with code that refuses a damaged text and one made to do harm. The client and the libraries in common use have
   the parts, and one released addon needs it ([ADR 0013](docs/adr/0013-no-codec-and-a-page-on-texts-of-other-players.md)). Its checks are in the same command. **M4 is built.**
 - **Decided** (M5.1): no module for languages, letters and hashes. Two pages of the manual, *Languages* and *Letters and accents*, with code to copy: the client and the libraries in
   common use do most of it. Hashes are not needed: one released addon uses them, and has them ([ADR 0014](docs/adr/0014-no-module-for-languages-letters-and-hashes.md)). Its checks are in the same command. **M5 is closed.**
 - **Reviewed** (M6.1): the eight modules side by side. Some names of *Client*, *Report* and *Store* changed before they are promised, nothing an addon can notice in *Bus*, *Comm* and *Timers*; every page
-  of the manual says in the same form what is promised ([side by side](docs/STRUCTURE.md#side-by-side)). Not checked in the game; the checks are in the same commands.
+  of the manual says in the same form what is promised ([side by side](docs/STRUCTURE.md#side-by-side)). The checks are in the same commands.
 - **Built** (M6.2): a small addon that uses every module, [AzerothLib Example](docs/wiki/Example-Addon.md), in `Examples/`, with its tests and a
-  page of the manual. It was not tried in the game.
+  page of the manual.
 - **Everything planned before the gate is built.** The last small gaps are closed: `Client.Names`, and `onError` in *Comm* ([ADR 0009](docs/adr/0009-what-the-addons-need-before-the-names-are-kept.md#added-at-the-gate-m63)).
-- **Next: the owner's session in the game** (M6.3), with [one page](docs/checklists/M6.md) and one command, `/aztest go`; then the release with the owner's yes. What it cannot prove is
+- **The owner's session in the game** (M6.3, 2026-12-27, WoW Forever, one client and one character): 51 checks passed, 0 failed; one dungeon entered; no error of the library. It showed one
+  defect of *Client* at a loading screen, **corrected since and not yet seen in the game**. The modules above were checked in it.
+- **Next: one short play with the corrected copy** ([one page](docs/checklists/M6.md#what-is-left-one-short-play)); then the release with the owner's yes. What stays unproved is
   [on that page](docs/checklists/M6.md#what-stays-not-proved).
 - **One check in the game, at the end** (the owner's decision, 2026-12-27): what is built after `v0.1.0` is checked in one session, when the
   whole library is written ([M6.3](docs/roadmap/M6-stable.md)). There is no release before it.

@@ -1,6 +1,7 @@
 # 0013. No Codec: a page of the manual on the texts of other players
 
-- Status: Accepted (steps M4.5 to M4.7; what `C_EncodingUtil` does in the game was not tried yet)
+- Status: Accepted (steps M4.5 to M4.7; [`C_EncodingUtil` tried on WoW Forever](#in-the-game-2026-12-27) on 2026-12-27, which gives a reason to
+  [ask again](#1-no-module) about `sound`)
 - Date: 2026-12-27
 
 ## Context
@@ -190,3 +191,18 @@ Not changed: formats `0` and `01` are read as a table of format 1 would be. An a
 
 While these were answered, a test showed that `%w` depends on the system and may keep those spaces: the page names the letters one by one. And Warcraft Wiki marks `CompressString` as one that may return
 nothing: `write` and `read` do not raise then either.
+
+## In the game, 2026-12-27
+
+WoW Forever 1.60.1, one client, nothing sent. The code of the page, word for word, passed: 5 tables of 5 came back, Gzip ends with the CRC-32, none of 421 damaged texts was read, and a text too
+deep or lying about its length did not reach the client.
+
+- A list of CBOR begins with `83`, a table with names with `a1`, an empty table is `80`: no tag, as the page expects.
+- 120 invented members: 5,750 bytes of CBOR, 1,313 of Deflate, a text of 1,763. Writing 0.2 ms, reading 0.35 ms, the look of `sound` 0.72 ms.
+- 6,113 bytes became a text of 6 MB in 17 ms.
+- Damaged Base64 raises nothing and gives a short or empty text; a Deflate or CBOR text cut short raises, and so does a Zlib text with a wrong sum; bytes behind the end of Deflate or CBOR are ignored.
+- **A list that says a million entries and has none raises, but only after 7 ms and with about 23 MB more in use:** the client makes room before it looks.
+- 60 tables inside tables are read, 101 raise (the limit is 100); a table said twice (tags 28 and 29) and a function raise; NaN and infinite numbers go there and back; a list with a hole, and one with a name, came back the same.
+
+**For [When to ask again](#1-no-module):** the client does not refuse a lying length by itself before it has used the memory, so `sound` stays, and every addon that reads CBOR of others
+needs it. By the words there this is a reason to ask again if it should be a module. Nothing changes today: no released addon reads such a text with the page's code.

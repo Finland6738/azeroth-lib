@@ -26,7 +26,7 @@ jobs:Run(rebuild, "list")
 - **Call `yield()` after every unit**, and keep the units small. With room left it costs almost nothing: it reads the clock.
 - **The module cannot cut a unit.** One that takes 30 ms holds the frame for 30 ms, for every addon.
 
-> **Not in a release, and not checked in the game yet**: see [What is not known](#what-is-not-known). Its names are fixed only from `v0.4.0`.
+> **Not in a release yet.** Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). Its names are fixed only from `v0.4.0`.
 > The rules, and their reasons, are in
 > [ADR 0011](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0011-long-work-in-slices-with-one-limit-for-all-the-addons.md).
 
@@ -245,5 +245,11 @@ addon, not shared.
 
 ## What is not known
 
-The module passes its offline tests, with a clock that the tests move. **Nothing of it was tried in the game**: how long the frames really are, what happens during a loading screen, a slow
-computer, several addons together in a raid. The numbers of the limit may change after that.
+Seen on WoW Forever with one client (2026-12-27), where every check of the module passed:
+
+- 0.4 s of work in one go made a frame of 409 ms; the same work in slices, 15 ms, against 8 ms with no work;
+- two addons with a second of work each had the same time, and no frame held *Jobs* for more than 4.2 ms;
+- **no frame was counted during a loading screen**: a job begun at `ADDON_LOADED` does its first slice at once and goes on in the world;
+- `yield` inside a `pcall` raises, as said [above](#pcall-and-yield).
+
+Not checked: a slow computer, several real addons together, a raid, the limit in a fight, retail and Classic.

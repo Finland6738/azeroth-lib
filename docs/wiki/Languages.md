@@ -3,7 +3,7 @@
 There is no module for this. For most addons AceLocale-3.0 is enough; for a language that the player chooses there is a library already. This page helps you to choose, and has
 about 60 lines for one case that neither covers: **many languages, chosen by the player, with only English and the one in use kept in memory**.
 
-> The code of this page is run by the tests of the library with a fake client, and was not tried in the game yet. Why it is a page and not a module is in
+> The code of this page is run by the tests of the library with a fake client. It was not run in the game as it is; its plurals were, with the locale written `ru_RU` (WoW Forever, 2026-12-27). Why it is a page and not a module is in
 > [ADR 0014](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0014-no-module-for-languages-letters-and-hashes.md).
 
 ## Which one do you need?

@@ -1,7 +1,7 @@
 # 0010. Saved data that survives the versions of its addon
 
-- Status: Accepted (specified in step M3.1, built in M3.2, its checks written in M3.3, which [settled and corrected some points](#settled-while-building-m32); nothing of it
-  checked in the game).
+- Status: Accepted (specified in step M3.1, built in M3.2, its checks written in M3.3, which [settled and corrected some points](#settled-while-building-m32);
+  [checked on WoW Forever](#in-the-game-2026-12-27) with one client on 2026-12-27).
   Amended by the [review M6.1](../STRUCTURE.md#side-by-side) (2026-12-27): the text of an entry of `problems` is `message`, not `text`
 - Date: 2026-12-27
 
@@ -540,3 +540,18 @@ file: the offline tests show that difference.
 - Two things were found in addons that are not changed here: Unspoken's steps work on the live data, and Accord does not say at the login
   that its data is read-only. Both matter only at the next change of schema, so they can wait for the adoption; if one of them raises its
   number before, that correction comes first.
+
+## In the game, 2026-12-27
+
+WoW Forever 1.60.1, one client, in the session of [M6.3](../checklists/M6.md). **Questions 1 to 5 passed**, for the account and for the character: the data is there at
+`ADDON_LOADED` (while the files of the addon run it is not there yet), goes up one schema, and newer data, data behind a step that raised and data read through AceDB were as
+they had been after a `/reload` and after a logout. The other questions:
+
+| # | The game said |
+|---|---|
+| 6 | a value written at `PLAYER_LOGOUT` is saved, and one written at `ADDONS_UNLOADING` too |
+| 7 | 1/3, 2^53 and a text with a new line, quotes, a bar, a backslash and an accent come back the same; one table met twice comes back as two; a table inside itself comes back empty inside; a function, NaN, infinite numbers and a secret number come back as nothing. **A file with all of these can be read** |
+| 8, 9 | not run: they need a hand outside the game, and are optional |
+| 10 | 182,000 values: 104 ms to copy, 867 ms to migrate |
+
+So a secret value does not spoil the file: it is lost, and only it. No rule of the module changes. A copy or a migration of that size stops the game for a moment, once.

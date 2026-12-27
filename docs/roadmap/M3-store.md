@@ -6,8 +6,7 @@
 failed migration leaves the old data as it was.
 
 *State (2026-12-27): the module (M3.2), its manual and its checks for the game (M3.3) are written, with their offline tests. [ADR 0010](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md)
-says why it is a module, and what it does: three functions. Nothing of it was checked in the game.
-The check in the game (M3.4) is part of the one at the end, [M6.3](M6-stable.md).*
+says why it is a module, and what it does: three functions. The check in the game (M3.4) was part of the one at the end, [M6.3](M6-stable.md), and passed on 2026-12-27.*
 
 **Why:** AceDB-3.0 gives profiles and defaults, and stays the right choice for them. It has no schema number and no
 migrations: addons add them by hand, and an older version started by mistake can damage newer data. All six addons compared have
@@ -67,10 +66,11 @@ The model and the effort of each step are a proposal for who starts it.
 - Suggested: Sonnet, medium effort. The work is to copy results in the right places; a check that fails goes back to Opus, high.
 - Files: `docs/checklists/M3.md`, the table of facts of ADR 0010, `docs/wiki/Store.md`, `ROADMAP.md`.
 - Done when:
-  - [ ] Questions 1 to 5 passed: a saved file goes up one schema, and the older version opens it without changing it, after a `/reload` and
-    after a full logout.
-  - [ ] Questions 6 to 10 have an answer, or the reason why not, and the manual says what follows from them.
-  - [ ] What one client cannot show is listed.
+  - [x] Questions 1 to 5 passed: a saved file goes up one schema, and the older version opens it without changing it, after a `/reload` and
+    after a full logout. *Proof: every `module:` and `client:` line of Store passed, for the account and the character (2026-12-27).*
+  - [x] Questions 6 to 10 have an answer, or the reason why not, and the manual says what follows from them. *Proof: 6, 7 and 10 are in the report; 8 and 9 need a hand
+    outside the game and are optional ([what the game said](../adr/0010-saved-data-that-survives-the-versions-of-its-addon.md#in-the-game-2026-12-27), [Store](../wiki/Store.md#what-is-not-known)).*
+  - [x] What one client cannot show is listed. *In [the checklist](../checklists/M3.md#what-this-cannot-show) and in [the manual](../wiki/Store.md#what-is-not-known); not a line of the report.*
 
 The addons move to it later, one at a time, because the data of the players is at stake ([adoption](adoption.md)).
 

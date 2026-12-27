@@ -10,7 +10,7 @@ an answer is missing; its error report names no account, path, character or real
 [ADR 0007](../adr/0007-who-the-player-is-and-what-is-restricted.md) and [ADR 0008](../adr/0008-a-report-that-can-be-posted-in-public.md) say,
 with offline tests; they are part of `v0.1.0`, with names not yet fixed. Their checks in the game (M2.5) passed on WoW Forever with
 one client. What the addons will need (M2.6) is built as [ADR 0009](../adr/0009-what-the-addons-need-before-the-names-are-kept.md) says, with offline
-tests. What M2.6 changed is checked in the game at the end, with everything else ([M6.3](M6-stable.md)); no client with realms was checked.*
+tests. What M2.6 changed was checked in the game at the end, with everything else, on 2026-12-27 ([M6.3](M6-stable.md)); no client with realms was checked.*
 
 **Why:** the clients of the game do not have the same functions, and the newest ones return *secret values* that raise an
 error when compared. All six addons compared wrap this again, and the same fact about the client was fixed in one and
@@ -76,7 +76,7 @@ not in another.
 - Checked with this: the three modules on Forever, after a login and after a `/reload`, out of combat, in a fight and after it,
   and what *Client* says of the player's own message.
 - Not checked, and why: a client with realms (the owner's computer has Forever only), what *Client* says of **another**
-  player's message (no second player), and a dungeon, a boss or a battleground unless one happens. None of this holds
+  player's message (no second player), and a boss or a battleground (a dungeon was entered later, in [M6.3](M6-stable.md)). None of this holds
   `v0.2.0` back; the facts about realms stay *not yet* in the ADRs.
 - Done when:
   - [x] The checks, added to the test addon, ran on Forever, after a login and after a `/reload`.
@@ -102,7 +102,7 @@ not in another.
   - [x] For each of the three addons, its real calls written with the modules run in a test here, or the difference is written
     (`Tests/test_adoption.lua`; [the differences](../adr/0009-what-the-addons-need-before-the-names-are-kept.md#what-would-still-differ-for-the-released-addons)).
   - [x] A copy of `v0.1.0` in use goes on when the new one is loaded over it (`Tests/test_upgrade.lua`, with the files of the tag).
-  - [x] The changed parts are in the checks for the game ([two lines](../checklists/M2.md#before-v020-what-m26-changed), not run yet).
+  - [x] The changed parts are in the checks for the game ([two lines](../checklists/M2.md#before-v020-what-m26-changed), passed on 2026-12-27 with [M6](../checklists/M6.md#results-of-2026-12-27)).
 
 ### M2.R — Release
 With the other milestones, after the check of [M6.3](M6-stable.md).

@@ -214,7 +214,7 @@ can still arrive whole, so do not send it again without an id in it.
 **Do not send again at once from `done` after a refusal**: the client would refuse again, up to a hundred times in each frame. Wait some seconds: [[a send queue|Send-Queue]] shows how.
 
 > Until `v0.1.0` *Comm* gave everything to ChatThrottleLib at once: a message behind 30 KB of another priority, also an `"ALERT"` one, could wait for more than two
-> minutes and end as `"stalled"`. The new order was tried with a fake client that has the limit of the wiki, not in the game. The reasons are in
+> minutes and end as `"stalled"`. In the game (WoW Forever, one client, 2026-12-27) a short `"ALERT"` behind 6 KB of `"BULK"` came back after 4 s, the long one after 17 s. The reasons are in
 > [ADR 0012](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0012-no-outbox-and-few-pieces-at-a-time.md).
 
 ## Comm or AceComm-3.0

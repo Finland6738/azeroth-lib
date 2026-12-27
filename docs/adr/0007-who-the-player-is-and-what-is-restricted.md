@@ -38,17 +38,17 @@ in the game, "M2.5" (2026-12-27, WoW Forever 1.60.1, build 71619, one client, on
 | After `PLAYER_ENTERING_WORLD` a realm that is missing does not come any more | FDCP and Accord rely on it | M2.5: none came, after a login and after a `/reload` |
 | The normalized realm leaves out spaces and hyphens and **keeps apostrophes** | wiki, examples of `GetRealmName` and text of `GetAutoCompleteRealms`; the addons assume that apostrophes go too | not yet |
 | On connected realms the 4th result of `GetGuildInfo` is the guild's realm; `nil` when it is the player's own | wiki; comments in FDCP and Accord | not yet |
-| `GetGuildInfo("player")` can give nothing after the login, also in a guild | wiki; Accord | **yes**, by Accord, 2026-11-27, on Forever: no name, while `C_Club` had the guild; M2.5: no name at loading after a login |
-| `IsInGuild` can say no for a moment for a player who is in a guild | Accord counts such reads and waits (`Core/Role.lua`) | M2.5: `false` at loading after a login, `true` at `PLAYER_LOGIN` |
+| `GetGuildInfo("player")` can give nothing after the login, also in a guild | wiki; Accord | **yes**, by Accord, 2026-11-27, on Forever: no name, while `C_Club` had the guild; M2.5: no name at loading after a login; M6.3: it came up to 1.7 s after `PLAYER_ENTERING_WORLD` |
+| `IsInGuild` can say no for a moment for a player who is in a guild | Accord counts such reads and waits (`Core/Role.lua`) | M2.5: `false` at loading after a login, `true` at `PLAYER_LOGIN`; M6.3: `false` for a moment also while the world was left for a dungeon (point 13) |
 | `C_Club.GetClubInfo(C_Club.GetGuildClubId()).name` is the guild's name | Accord, 2026-11-27: it read the members there | yes: M2.5, the same as `GetGuildInfo` gave |
 | What `GetGuildInfo` gives as realm on Forever; whether two guilds may have the same name there | **no source found** | M2.5: `nil` as realm; two guilds of one name: still no source |
 | Sender of `CHAT_MSG_ADDON` with realms: `Name-Realm` | FDCP and Accord accept `Name` too; the wiki does not say | not yet |
-| Sender on Forever: `Name-Surname` or `Name Surname`, and inside an instance a realm may follow | Accord, SPEC-02 §1.1, M7 question 5 still open | M2.5, outside instances: `Name Surname`; inside one: not yet |
-| The answers about `"player"` are not secret: identities are hidden for units outside the group | docs, `SecretWhenUnitIdentityRestricted` | M2.5: not secret outside instances |
+| Sender on Forever: `Name-Surname` or `Name Surname`, and inside an instance a realm may follow | Accord, SPEC-02 §1.1, M7 question 5 still open | M2.5, outside instances, and M6.3, in a dungeon on the guild channel: `Name Surname`, no realm |
+| The answers about `"player"` are not secret: identities are hidden for units outside the group | docs, `SecretWhenUnitIdentityRestricted` | M2.5: not secret outside instances; M6.3: nor in a party dungeon |
 | `InCombatLockdown` can still say no while `PLAYER_REGEN_DISABLED` is delivered | wiki, "begins after"; comment in Prestige | yes: M2.5 |
-| Restrictions of addons: `Enum.AddOnRestrictionType` = `Combat`, `Encounter`, `ChallengeMode`, `PvPMatch`, `Map`, `Chat`; asked with `C_RestrictedActions.GetAddOnRestrictionState`: 0 off, 1 about to begin, 2 on | docs | yes: M2.5, the six types; the states 0, 1 and 2 seen for `Combat` |
+| Restrictions of addons: `Enum.AddOnRestrictionType` = `Combat`, `Encounter`, `ChallengeMode`, `PvPMatch`, `Map`, `Chat`; asked with `C_RestrictedActions.GetAddOnRestrictionState`: 0 off, 1 about to begin, 2 on | docs | yes: M2.5, the six types; the states 0, 1 and 2 seen for `Combat`; M6.3: `Map` 2 in a party dungeon |
 | `ADDON_RESTRICTION_STATE_CHANGED(type, state)` comes before a restriction begins and after it ends; while it is delivered `IsAddOnRestrictionActive` always says no | docs | M2.5, for `Combat`: state 1 while delivered and `IsAddOnRestrictionActive` no; state 0 at the end |
-| `C_ChatInfo.InChatMessagingLockdown()` says whether the chat is closed to addons | docs | M2.5: it answers `false` outside instances; a lockdown was never seen |
+| `C_ChatInfo.InChatMessagingLockdown()` says whether the chat is closed to addons | docs | M2.5: it answers `false` outside instances; M6.3: also in a party dungeon, in fights too. A lockdown was never seen |
 | `Chat` begins and ends together with that lockdown | **no source found**; the texts say the same thing in other words. The addons ask the first five types only | not yet |
 | `C_ChatInfo.AreOutgoingAddonChatMessagesRestricted()` says yes on Forever while a message to the guild goes through | Accord, changelog, 2026-11-27 | **yes**, by that addon; and M2.5 |
 
@@ -327,3 +327,11 @@ Every check of *Client* passed on WoW Forever, with one client and one character
   at both. `Listen` told `"combat"` and `"addon.Combat"` with the events. `"chat"` and `"addon.Chat"` never differed: neither was ever restricted,
   so question 6 below stays open.
 - Not tried: a client with realms, a group, an instance, a boss, a battleground, a second character.
+
+## In the game, 2026-12-27, the session of M6.3
+
+WoW Forever, one client, one character in a guild, one party dungeon. Every check of *Client* passed, inside the dungeon too.
+
+- **The one defect:** a "no guild" for a moment while the world was left ([point 13](#a-no-guild-that-is-not-believed)). Its correction is not seen in the game yet.
+- **In the dungeon:** the player's key stayed; the sender of one's own guild message had the same form as outside; `Restricted("combat")` followed every
+  fight; `"addon.Map"` was on. `"chat"` and `"addon.Chat"` never differed, as neither was ever restricted: question 6 stays open, and so do a boss, a raid and a battleground.

@@ -5,7 +5,8 @@
 **Exit criterion:** every module was checked in the game on every client the manual names as supported, and used by at
 least one released addon.
 
-*State (2026-12-27): M6.1 is done, M6.2 is built, and M6.3 is ready for the owner: the next thing is their session in the game ([one page](../checklists/M6.md)). They do not wait for the kit: the two have their own versions.*
+*State (2026-12-27): M6.1 and M6.2 are done, and the session of M6.3 passed: 51 of 51, with one defect found and corrected. Left: one short play with the corrected copy
+([one page](../checklists/M6.md)), and the release. The addons do not wait for the kit: the two have their own versions.*
 
 ### M6.1 — Review of the public functions
 - Branch: `step/m6-1-review`
@@ -23,7 +24,7 @@ least one released addon.
   [Example addon](../wiki/Example-Addon.md). `tools/build_test_addon.py` builds it next to the test addon; `Tests/test_example.lua` plays days of it on the
   mock client. It is not in the package.
 - Done when:
-  - [ ] It loads in the game and is linked from the manual. *Linked; loading in the game is checked with M6.3.*
+  - [x] It loads in the game and is linked from the manual. *Proof: its reports of five exits on 2026-12-27, each with `Errors: none`.*
 
 ### M6.3 — The gate: is the library ready for the addons?
 - Branch: `step/m6-3-gate`
@@ -37,9 +38,10 @@ least one released addon.
   - [x] Every module planned is built, or a written decision says it is not needed: eight modules; no *Outbox*, no *Codec*, no languages and letters ([ADR 0012](../adr/0012-no-outbox-and-few-pieces-at-a-time.md),
     [0013](../adr/0013-no-codec-and-a-page-on-texts-of-other-players.md), [0014](../adr/0014-no-module-for-languages-letters-and-hashes.md)).
   - [x] All the tests pass, with each older released copy of a module loaded before the new one, and after it.
-  - [ ] Every check of the test addon passed in the game on WoW Forever with the version to be used, all modules in one session.
-  - [ ] The example addon (M6.2) stayed on during normal play, a dungeon included if one happens, with no error in its report.
-  - [ ] No known defect of a module is open, or it is written with what it can cause. *None is known before the session.*
+  - [x] Every check of the test addon passed in the game on WoW Forever with the version to be used, all modules in one session. *Proof: `51 passed, 0 failed, 0 not run`,
+    on 2026-12-27. The correction of *Client* came after; it has the box below.*
+  - [ ] The example addon (M6.2) stayed on during normal play, a dungeon included if one happens, with no error in its report. *A dungeon and no error; 24 of the 30 minutes.*
+  - [ ] No known defect of a module is open, or it is written with what it can cause. *One was found, the guild at a loading screen: corrected, and the correction is not seen in the game yet.*
   - [x] What is **not** proved is [listed in plain words](../checklists/M6.md#what-stays-not-proved): another player receiving messages, group and raid, clients with realms, retail and
     Classic, unless they were checked by then.
   - [ ] The version is released, with the owner's yes to the tag.

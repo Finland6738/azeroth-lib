@@ -6,7 +6,7 @@ by the player, texts with accents, hashes.
 **Exit criterion:** each of the three is a released module, or a documented *not needed*.
 
 *State (2026-12-27): closed with no module ([ADR 0014](../adr/0014-no-module-for-languages-letters-and-hashes.md)): a page for languages, a page for letters, nothing for hashes. The lines
-for the game are written and not run yet ([M6.3](M6-stable.md)). The next step is M6.1.*
+for the game passed on 2026-12-27 ([M6.3](M6-stable.md)).*
 
 ### M5.1 — Which ones are needed?
 - Branch: `step/m5-1-feasibility`
