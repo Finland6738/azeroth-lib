@@ -4,7 +4,7 @@
 
 - The documents say that the library is made for WoW Forever only: other versions of the game are not planned for now. No module changed.
 - The page of *Client* says what the game showed at a loading screen.
-- The page on adoption says that Threatwarden is the first addon, which module it takes, and what its plan taught about the library.
+- The page on adoption says that Threatwarden is the first addon, which module it takes, what it measured with it, and what that taught about the library.
 
 ## 0.5.0 — 2026-12-27
 

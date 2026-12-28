@@ -42,15 +42,33 @@ defect of the module. Which addon is first for the kit is decided with the kit.
 
 ## Threatwarden, the first
 
-*Planned on 2026-12-27, no code yet:* [its decision](https://github.com/Finland6738/azeroth-threatwarden/blob/main/docs/adr/0039-only-jobs-of-azeroth-lib-is-taken-now.md) and
+*Written and on its main branch since 2026-12-28, in no release and **not tried in the game yet**:* [its decision](https://github.com/Finland6738/azeroth-threatwarden/blob/main/docs/adr/0039-only-jobs-of-azeroth-lib-is-taken-now.md) and
 [its steps](https://github.com/Finland6738/azeroth-threatwarden/blob/main/docs/roadmap/M26-azeroth-lib.md), which are done and followed in that repository.
 
-It takes one module of eight. After loading it has 1 to 3 KB free under a limit of 5,210 KB that it does not raise, and most of its own code
-already does what the modules do. *Jobs* enters after a step that frees memory: in a trial the largest timeline was ready in 15 frames
-instead of 35. So the other modules get no proof in a released addon from here.
+It takes one module of eight. It had 1 to 3 KB free under a limit of 5,210 KB that it does not raise, and most of its own code already does
+what the modules do. *Jobs* entered after a step that freed 35 KB, runs every long build, and the addon's own queue is gone. So the other
+modules get no proof in a released addon from here.
+
+Frames needed for recordings at the limits, measured by that repository outside the game, with the same results as its `v1.1.0`:
+
+| Work | Before | With *Jobs* |
+|---|---|---|
+| Timeline | 32 to 36 | 15 to 16 |
+| Report | 44 to 61 | 13 to 23 |
+| Comparison of 20 fights | 621 | 202 |
+| Export of the readings | 26 | 13 |
+| Summary of a recording | 21 to 32 | 6 to 8 |
+
+Fewer frames, each with more work: the heaviest are at 830,000 to 870,000 Lua instructions, under its limit of 1,000,000. Whether a player feels that is for the
+session in the game ([its checklist](https://github.com/Finland6738/azeroth-threatwarden/blob/main/docs/checklists/M26.md)), which also gives the first times in milliseconds.
 
 **What this taught about the library:**
 
+- ***Jobs* needed no change**, but the addon wrote about 200 lines above it: a clock looked at every 100 small units, a job that holds itself, a
+  reason to stop asked in each new frame, a frame left free for what shows the result, a sort that gives way. If Accord or Unspoken need
+  the same, it belongs in the library or in its manual.
+- ***Jobs* sees only its own work.** What a client timer does in the same frame is added to it, so the addon gives also its other heavy work
+  to *Jobs*.
 - **The weight of a module matters.** Loaded alone, in KB, on Lua 5.1 outside the game: *Safe* 17, *Bus* 20, *Timers* 28, *Store* 31, *Jobs* 35,
   *Client* 43, *Comm* 48, *Report* 76.
 - ***Bus* keeps a table for each listener**, about 130 bytes, also when the listener has no owner. With 240 listeners the module cost 45 KB in
