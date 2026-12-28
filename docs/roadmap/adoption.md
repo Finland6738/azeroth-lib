@@ -30,7 +30,7 @@ table says what each addon may take; its own plan decides.
 
 | Turn | Addon | Library | Kit | Notes |
 |---|---|---|---|---|
-| 1 | **Accord** | *Bus*, *Comm*, *Timers*, M2, M3, *Jobs* | tools, then look and widgets | the largest; the packets of its guild engine stay its own. Its queue stays above *Comm*, or follows [the page](../wiki/Send-Queue.md). Its texts stay as they are; [the page on them](../wiki/Texts-From-Others.md) is for its next protocol. Its languages and hashes stay; [the page on letters](../wiki/Letters-And-Accents.md) gives its searches Greek and Vietnamese, but the key of the quiz answers stays its own |
+| 1 | **Accord** | **only *Comm* and *Jobs***, by its plan ([below](#accord-the-second)) | tools, then look and widgets | the largest; the packets of its guild engine stay its own. Its queue stays above *Comm*, or follows [the page](../wiki/Send-Queue.md). Its texts stay as they are; [the page on them](../wiki/Texts-From-Others.md) is for its next protocol. Its languages and hashes stay; [the page on letters](../wiki/Letters-And-Accents.md) gives its searches Greek and Vietnamese, but the key of the quiz answers stays its own |
 | 1 | **Threatwarden** | **only *Jobs***, by its plan ([below](#threatwarden-the-first)) | tools, then look and widgets, compact style | no network. Its languages stay; real plurals with `C_Intl` if wanted ([Languages](../wiki/Languages.md#counts-and-numbers)) |
 | 1 | **Unspoken** | *Timers*, M2, M3, *Jobs* | tools, look, widgets **last** | first a step that adds LibStub and puts libraries in its package; keeps its own event bus and its languages; [the page on letters](../wiki/Letters-And-Accents.md) for the filter of its menu |
 | 2 | **Finland Dragon Credit Points** | *Bus*, *Comm*, *Timers* (on its main branch), M2, M3, M4 | tools, then look and widgets | uses AceDB: M3 says how the two live together |
@@ -78,6 +78,27 @@ take ([its checklist](https://github.com/Finland6738/azeroth-threatwarden/blob/m
   all; a trial that keeps such a listener as the function alone gave back 31. It is worth doing before `v1.0.0`.
 - ***Timers* asks the client for a new timer at each repetition.** An addon with ticks many times a second, which must create nothing, cannot
   use it for them.
+
+## Accord, the second
+
+*Its plan is [its decision](https://github.com/Finland6738/azeroth-accord/blob/main/docs/adr/0061-comm-then-jobs-of-azeroth-lib.md) and
+[its steps](https://github.com/Finland6738/azeroth-accord/blob/main/docs/roadmap/M38-azeroth-lib.md) (2026-12-28), followed in that repository.*
+
+It takes **two modules of eight, one for each release**:
+
+1. ***Comm*, on its main branch since 2026-12-28**, in no release and **not tried in the game yet**. Accord is its pilot. The bytes on the wire are the same as before, so its
+   versions still understand each other, and three rare defects go: two long messages that mixed and were both lost, half a message kept for the
+   whole session, an urgent message that waited behind a long one. *Comm* needed no change.
+2. ***Jobs*, later**: after two additions here, the release with *Comm*, and some time of Threatwarden's `v1.2.0` with the players.
+
+The other six stay out: Accord has code that does the same or more, and *Client* would change the keys of its saved data.
+
+**What it asks of the library**, measured by that repository outside the game:
+
+- ***Jobs*, wanted by the owner (2026-12-28), not written yet:** a limit in ms for one addon, under the common one, that can change while playing; and no work in the
+  frames where no waiting job may run. With 200 jobs waiting in a fight *Jobs* costs 8,580 instructions a frame, Accord's own code 28.
+- ***Bus*, not decided:** with 630 listeners it holds 114 KB, Accord's own 64.
+- ***Timers*, not decided:** 40 repetitions of one second ask the client for 2,400 timers a minute, where one repeating timer each is enough.
 
 ## What stays in the addons
 

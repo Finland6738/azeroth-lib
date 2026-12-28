@@ -33,7 +33,7 @@ This page is the short version and the rules every step follows. **The developme
 - **The owner's session in the game** (M6.3, 2026-12-27, WoW Forever, one client and one character): 51 checks passed, 0 failed; one dungeon entered; no error of the library. It showed one
   defect of *Client* at a loading screen, corrected, and the correction was seen in the game the same day. The modules above were checked in it.
 - **Version `v0.5.0`** (2026-12-27): the milestones M2 to M5 in one release, all eight modules. The names and functions of every module are kept from it.
-- **The addons have begun**: Threatwarden takes *Jobs* only, released with its `v1.2.0`, then Accord and Unspoken ([adoption](docs/roadmap/adoption.md)). What stays unproved is
+- **The addons have begun**: Threatwarden takes *Jobs* only, released with its `v1.2.0`; Accord takes *Comm*, not released yet, and later *Jobs*; then Unspoken ([adoption](docs/roadmap/adoption.md)). What stays unproved is
   [on that page](docs/checklists/M6.md#what-stays-not-proved).
 - **One check in the game, at the end** (the owner's decision, 2026-12-27): what is built after `v0.1.0` is checked in one session, when the
   whole library is written ([M6.3](docs/roadmap/M6-stable.md)). There was no release before it.
