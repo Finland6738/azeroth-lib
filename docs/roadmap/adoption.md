@@ -42,7 +42,7 @@ defect of the module. Which addon is first for the kit is decided with the kit.
 
 ## Threatwarden, the first
 
-*Written and on its main branch since 2026-12-28, in no release and **not tried in the game yet**:* [its decision](https://github.com/Finland6738/azeroth-threatwarden/blob/main/docs/adr/0039-only-jobs-of-azeroth-lib-is-taken-now.md) and
+*Released on GitHub on 2026-12-28 with [its `v1.2.0`](https://github.com/Finland6738/azeroth-threatwarden/releases/tag/v1.2.0), which pins `v0.5.0` of the library:* [its decision](https://github.com/Finland6738/azeroth-threatwarden/blob/main/docs/adr/0039-only-jobs-of-azeroth-lib-is-taken-now.md) and
 [its steps](https://github.com/Finland6738/azeroth-threatwarden/blob/main/docs/roadmap/M26-azeroth-lib.md), which are done and followed in that repository.
 
 It takes one module of eight. It had 1 to 3 KB free under a limit of 5,210 KB that it does not raise, and most of its own code already does
@@ -59,8 +59,11 @@ Frames needed for recordings at the limits, measured by that repository outside 
 | Export of the readings | 26 | 13 |
 | Summary of a recording | 21 to 32 | 6 to 8 |
 
-Fewer frames, each with more work: the heaviest are at 830,000 to 870,000 Lua instructions, under its limit of 1,000,000. Whether a player feels that is for the
-session in the game ([its checklist](https://github.com/Finland6738/azeroth-threatwarden/blob/main/docs/checklists/M26.md)), which also gives the first times in milliseconds.
+**In the game:** the owner used a build with *Jobs* on 2026-12-28 and found nothing wrong. Its checklist was not filled in point by point and no
+time was written down, so the table above has no measure from the game.
+
+Fewer frames, each with more work: the heaviest are at 830,000 to 870,000 Lua instructions, under its limit of 1,000,000. The times in milliseconds are still to
+take ([its checklist](https://github.com/Finland6738/azeroth-threatwarden/blob/main/docs/checklists/M26.md)).
 
 **What this taught about the library:**
 
