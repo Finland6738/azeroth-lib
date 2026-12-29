@@ -1,6 +1,6 @@
 # 0015. *Jobs*: a limit for one addon, and no work in the frames in which nothing may run
 
-- Status: Accepted (the owner asked for both on 2026-12-28; step M6.6). **Not tried in the game yet**: [what to look at](../checklists/M6-jobs.md).
+- Status: Accepted (the owner asked for both on 2026-12-28; step M6.6). **Passed in the game on 2026-12-29** ([results](../checklists/M6-jobs.md#results-of-2026-12-29)).
   It adds to [ADR 0011](0011-long-work-in-slices-with-one-limit-for-all-the-addons.md), whose rules stay.
   Added to by [0016](0016-groups-of-jobs-that-stop-and-go-on.md) (2026-12-29): groups, for the case left here, one job at work among many that wait in the same addon
 - Date: 2026-12-29
@@ -112,7 +112,7 @@ Accord's measure of 8,580 was made with its own code round the module, so it is 
 - A `hold` that changes its answer is still seen after half a second at most, and not at once.
 - A new reason for a job not to run must say when it ends, in `ready`; one that is forgotten there would leave jobs waiting. The tests play a hundred scenes of chance on the file of `v0.5.0` and on this one, and each unit of
   work must run in the same frame.
-- **Not checked in the game:** all of it.
+- **In the game** (2026-12-29) every line of its check passed. Not checked there: several real addons together, a raid.
 
 ## To check in the game
 

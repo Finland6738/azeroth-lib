@@ -19,7 +19,7 @@ rewritten: a new one replaces it, and the old one says so.
 | [0012](0012-no-outbox-and-few-pieces-at-a-time.md) | No *Outbox*: a page of the manual, and *Comm* gives ChatThrottleLib a few pieces at a time | accepted (checked on WoW Forever with one client) |
 | [0013](0013-no-codec-and-a-page-on-texts-of-other-players.md) | No *Codec*: a page of the manual on the texts of other players | accepted (tried on WoW Forever; a reason to ask again about the look at the lengths) |
 | [0014](0014-no-module-for-languages-letters-and-hashes.md) | No module for languages, letters and hashes: two pages of the manual | accepted (tried on WoW Forever) |
-| [0015](0015-a-limit-for-one-addon-and-frames-without-work.md) | *Jobs*: a limit for one addon, and no work in the frames in which nothing may run (adds to 0011) | accepted (not tried in the game yet; added to by 0016) |
-| [0016](0016-groups-of-jobs-that-stop-and-go-on.md) | *Jobs*: groups that an addon stops and lets go on (adds to 0011 and 0015) | accepted (not tried in the game yet) |
+| [0015](0015-a-limit-for-one-addon-and-frames-without-work.md) | *Jobs*: a limit for one addon, and no work in the frames in which nothing may run (adds to 0011) | accepted (checked on WoW Forever with one client; added to by 0016) |
+| [0016](0016-groups-of-jobs-that-stop-and-go-on.md) | *Jobs*: groups that an addon stops and lets go on (adds to 0011 and 0015) | accepted (tried in the game in part) |
 
 The review M6.1 compared the names and answers of all the modules. What it changed and what it left, with the reasons, is in [How the modules are built](../STRUCTURE.md#side-by-side).

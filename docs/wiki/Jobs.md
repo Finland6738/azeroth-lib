@@ -323,4 +323,10 @@ Seen on WoW Forever with one client (2026-12-27), where every check of the modul
 - **no frame was counted during a loading screen**: a job begun at `ADDON_LOADED` does its first slice at once and goes on in the world;
 - `yield` inside a `pcall` raises, as said [above](#pcall-and-yield).
 
-Not checked, because it is newer: `maxMs`, what the module does while no job may run, and groups. Not checked either: a slow computer, several real addons together, a raid, the limit in a fight.
+Seen in the same way on 2026-12-29, with `v0.6.0`:
+
+- an addon with `maxMs = 1` took 1.0 ms of a frame on average and 1.3 at most, and another one had the rest; with 2 it took 2.1;
+- in a fight, 200 waiting jobs cost a frame 0.014 ms on average, and all of them worked in the first frame after it; a job with `combat` kept to the limit of the fight;
+- the jobs of a paused group did not work, and the module did nothing.
+
+Not checked yet: that a group goes on again. Not checked either: a slow computer, several real addons together, a raid.

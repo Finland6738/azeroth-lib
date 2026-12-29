@@ -1,6 +1,6 @@
 # 0016. *Jobs*: groups that an addon stops and lets go on
 
-- Status: Accepted (the owner asked for a solution inside the library and said yes to this step on 2026-12-29; step M6.7). **Not tried in the game yet**: [what to look at](../checklists/M6-jobs.md).
+- Status: Accepted (the owner asked for a solution inside the library and said yes to this step on 2026-12-29; step M6.7). **Tried in the game in part**: a group stops; that it goes on is not shown yet ([results](../checklists/M6-jobs.md#results-of-2026-12-29)).
   It adds to [ADR 0011](0011-long-work-in-slices-with-one-limit-for-all-the-addons.md) and [ADR 0015](0015-a-limit-for-one-addon-and-frames-without-work.md), whose rules stay
 - Date: 2026-12-29
 
@@ -117,7 +117,7 @@ Measured in a trial with all of Accord round them (2026-12-29):
 - Jobs that wait for something the addon hears of cost nothing while they wait.
 - There are two ways to stop jobs, and the manual says which is for what: `hold` for an answer that can change at any moment or differs for each job, a group for a change that an event tells.
 - A job is in one of two places. Whoever changes the module must take it from the right one: `pausedWith` answers which.
-- **Not checked in the game:** all of it.
+- **In the game** (2026-12-29) a paused group did no work and the frame of the module was hidden. Not shown there yet: that it goes on.
 
 ## To check in the game
 

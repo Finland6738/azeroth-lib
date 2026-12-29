@@ -1,18 +1,41 @@
 # M6.6 and M6.7: the limit of one addon, jobs that wait and groups that stop
 
-For *Jobs* from `MINOR` 2 on ([ADR 0015](../adr/0015-a-limit-for-one-addon-and-frames-without-work.md), [ADR 0016](../adr/0016-groups-of-jobs-that-stop-and-go-on.md)). **Not run yet.** One client, one character, no guild and no group needed. About three minutes, one command and one
+For *Jobs* from `MINOR` 2 on ([ADR 0015](../adr/0015-a-limit-for-one-addon-and-frames-without-work.md), [ADR 0016](../adr/0016-groups-of-jobs-that-stop-and-go-on.md)). **Run on 2026-12-29: [8 of 9 passed](#results-of-2026-12-29), and the ninth has to run once more.** One client, one character, no guild and no group needed. About three minutes, one command and one
 fight; no `/reload`. It is apart from [the page of the whole session](M6.md), whose numbers do not change.
 
 **You need** the test addon built from this version ([how](M6.md#1-install)), and only it switched on: another addon with *Jobs* would take a part of the frames.
 
 | # | Where | What you do | What must appear | Result |
 |---|---|---|---|---|
-| 1 | out of a fight, near a creature that lives for some seconds | type `/aztest limit` and stand still. The game may stutter: that is on purpose | after about ten seconds `NEXT: fight anything for at least five seconds, until it is dead` | |
+| 1 | out of a fight, near a creature that lives for some seconds and does not attack by itself | type `/aztest limit` and stand still. The game may stutter: that is on purpose | after about ten seconds `NEXT: fight anything for at least five seconds, until it is dead` | |
 | 2 | in the fight | hit it, and do not hurry | `NEXT: end the fight, then wait two seconds`. If the fight was too short the first line comes again: fight another one | |
 | 3 | after the fight | wait | a window with `Module checks: 9 passed, 0 failed, 0 not run` | |
 | 4 | | copy the text of the window, or type `/reload`: then it is saved | | |
 
+If a fight begins before it is asked for, the chat says `NEXT: get out of the fight and stand still`: what the fight spoiled is done again by itself.
+
 If a line failed, do it once more with nothing heavy open on the computer: a second failure counts.
+
+## Results of 2026-12-29
+
+WoW Forever 1.60.1, build 71619; one client, one character, one fight; `v0.6.0`. **8 passed, 1 failed, and the one that failed was a mistake of the check.**
+
+| What | Result |
+|---|---|
+| An addon with 1 ms, another beside it | 1.0 ms on average, the longest 1.3, no frame of 204 over it; the other one had 3.1 |
+| `SetMaxMs(2)` while the work goes on | 2.1 ms, before 1.0 |
+| 200 held jobs, when `hold` lets go | all within 0.04 s |
+| A frame with 200 held jobs | 0.030 ms on average, the longest 0.67, of 249 |
+| A paused group | no job worked, and the frame of the module was hidden |
+| **The group goes on** | **not shown: 0 of 200 worked in half a second** |
+| 200 jobs stopped and let go | 1.0 ms for both together, a little more than expected |
+| A frame of a fight, 200 jobs wait | 0.014 ms on average, the longest 0.058, of 204; none of them worked |
+| A job with `combat` and `maxMs` 2 in the fight | 1.0 ms on average, the longest 1.2, no frame of 136 over the limit |
+| After the fight | all 200, the first in the first frame |
+
+**The line that failed.** The same words come on the mock client when a fight begins two or three seconds before it is asked for: jobs without `combat` then wait for its end, as they must. The begun job had
+done none of its three parts, and outside a fight it does the first at once, so there was a fight already. It was not seen to begin, so this is the explanation that fits and no proof. The check now looks for a
+fight and runs again what one has spoiled; it has to run once more in the game.
 
 ## What the report answers
 

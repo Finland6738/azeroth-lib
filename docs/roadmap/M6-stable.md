@@ -67,7 +67,7 @@ with realms stays, tested offline only; it would be checked if another version i
   - [x] An addon can set a limit in ms under the common one and change it while playing; the rest of the frame is for the others, and none waits for ever.
   - [x] A frame of a fight with 200 jobs waiting costs less than 100 instructions: 97, against 5,077. Work starts again in the first frame in which it may.
   - [x] Objects and jobs made by `MINOR` 1, from the file of `v0.5.0`, go on under the new copy; the old copy loaded after it does nothing.
-  - [ ] It passed in the game: `/aztest limit`, [one command and one fight](../checklists/M6-jobs.md).
+  - [x] It passed in the game: `/aztest limit`, [one command and one fight](../checklists/M6-jobs.md#results-of-2026-12-29), 2026-12-29.
   - [x] It is in a released tag, which Accord pins. *[`v0.6.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.6.0), 2026-12-29, with the owner's yes.*
 
 ### M6.7 — *Jobs*: groups that stop and go on
@@ -79,7 +79,7 @@ with realms stays, tested offline only; it would be checked if another version i
   - [x] An addon stops the jobs of a group and lets them go on, and 200 of them cost a frame nothing meanwhile.
   - [x] They come back to their place, and none is lost or runs twice: a hundred scenes of chance against a model of the rules, and sixty in which `hold` and `onMeasure` stop and let go.
   - [x] An addon without groups works as before, unit by unit and frame by frame; objects and jobs of `v0.5.0` go on.
-  - [ ] It passed in the game, in the same command and fight as M6.6: `/aztest limit`, [the page](../checklists/M6-jobs.md).
+  - [ ] It passed in the game, in the same command and fight as M6.6: `/aztest limit`, [the page](../checklists/M6-jobs.md#results-of-2026-12-29). *Stopping passed on 2026-12-29; going on was not shown, because a fight had begun: once more.*
   - [x] It is in a released tag, which Accord pins. *[`v0.6.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.6.0), 2026-12-29, with M6.6.*
 
 ### M6.R — Release `v1.0.0`

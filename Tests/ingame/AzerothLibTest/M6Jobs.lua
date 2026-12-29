@@ -11,6 +11,7 @@ local UNIT = 0.25               -- ms of one unit of work
 local SPARE = 1                 -- ms a frame may take more, for what is not a unit
 local MANY = 200                -- jobs that wait
 local QUIET, WORK = 1.5, 1      -- seconds of a fight in which jobs only wait, then with one that works
+local CALM = 1                  -- seconds without a fight before a step that must have none
 local FIGHT = "fight anything for at least five seconds, until it is dead"
 
 m2.allow("Jobs M6Jobs AzerothLibTest limit")
@@ -79,6 +80,33 @@ local function watch()
 		if frame:GetScript("OnUpdate") == timed then frame:SetScript("OnUpdate", real) end
 		return n == 0 and "no frame was seen" or ("%.4f ms on average, the longest %.3f, of %d frames"):format(sum / n, top, n)
 	end
+end
+
+local function fighting() return m2.yes(InCombatLockdown) end
+
+-- Runs a step that a fight would spoil: outside a fight, jobs without `combat` do not work in one. When a fight touched it, what it
+-- found is thrown away and it runs again. A creature may attack before the player is asked to fight: seen in the game, 2026-12-29.
+local function outside(step, state, go)
+	local tried, fought = { lines = {} }, false
+	local watcher = CreateFrame("Frame")
+	watcher:SetScript("OnUpdate", function() fought = fought or fighting() end)
+	local function again()
+		session.tell("get out of the fight and stand still. The checks go on by themselves")
+		local function look()
+			if fighting() then return ns.later(0.1, look) end
+			ns.later(CALM, function()
+				if fighting() then return look() end
+				outside(step, state, go)
+			end)
+		end
+		look()
+	end
+	step(tried, function()
+		watcher:Hide()
+		if fought or fighting() then return again() end
+		session.keep(state, tried)
+		go()
+	end)
 end
 
 local steps = {}
@@ -156,7 +184,6 @@ end
 
 function steps.fight(state, go)
 	local fight = {}      -- a new one when a fight was too short
-	local function fighting() return m2.yes(InCombatLockdown) end
 	local watcher = CreateFrame("Frame")
 	watcher:SetScript("OnUpdate", function()
 		if fight.began and not fight.freed and not fighting() then fight.freed = GetTime() end
@@ -236,7 +263,8 @@ session.add({
 			at = at + 1
 			if not order[at] then return done() end
 			ns.later(0.1, function()
-				local ok, err = pcall(steps[order[at]], state, go)
+				local step, ok, err = steps[order[at]], nil, nil
+				if step == steps.fight then ok, err = pcall(step, state, go) else ok, err = pcall(outside, step, state, go) end
 				if ok then return end
 				session.check(state, "module: the step " .. order[at] .. " of these checks", false, "no error", m2.outline(err))
 				go()

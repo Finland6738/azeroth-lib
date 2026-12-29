@@ -1909,6 +1909,39 @@ it("limit: one command and one fight, every line has an answer, and nothing is l
 	end
 end)
 
+it("limit: a fight that begins early spoils no check", function()
+	for tenth = 0, 100, 4 do      -- in every step, and at the end of each
+		local pc = computer({ setup = function(E)
+			local C, looks = E.Client, 0
+			E.debugprofilestop = function() looks = looks + 1 return C.time * 1000 + looks / 50 end
+		end })
+		pc.start("login")
+		command(pc.C, "limit")
+		local C = pc.C.Client
+		C.advance(tenth / 10)
+		C.lockdown = true
+		C.fire("PLAYER_REGEN_DISABLED")
+		C.advance(12)
+		C.lockdown = false
+		C.fire("PLAYER_REGEN_ENABLED")
+		C.advance(30)
+		if not said(pc.C):find("the checks are finished", 1, true) then      -- the fight came before it was wanted
+			has(said(pc.C), "get out of the fight")
+			has(pc.next(), "fight anything")
+			C.lockdown = true
+			C.fire("PLAYER_REGEN_DISABLED")
+			C.advance(5)
+			C.lockdown = false
+			C.fire("PLAYER_REGEN_ENABLED")
+			C.advance(4)
+		end
+		has(said(pc.C), "the checks are finished")
+		local report = pc.ns.session.report()
+		eq(failures(report), "", "a fight after " .. tenth / 10 .. " s")
+		has(report, "== Module checks: 9 passed, 0 failed, 0 not run ==")
+	end
+end)
+
 it("limit: a defect put in the module on purpose is caught by its check", function()
 	for _, defect in ipairs({
 		{ "min(lib.limit - lib.spent, left(self))", "lib.limit - lib.spent", "with maxMs 1 holds no frame" },

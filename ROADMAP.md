@@ -35,7 +35,7 @@ This page is the short version and the rules every step follows. **The developme
 - **Version `v0.5.0`** (2026-12-27): the milestones M2 to M5 in one release, all eight modules. The names and functions of every module are kept from it.
 - **The addons have begun**: Threatwarden takes *Jobs* only, released with its `v1.2.0`; Accord has *Comm* and *Jobs* on its main branch, not released and not tried in the game yet; then Unspoken ([adoption](docs/roadmap/adoption.md)). What stays unproved is
   [on that page](docs/checklists/M6.md#what-stays-not-proved).
-- **Version `v0.6.0`** (2026-12-29), whose additions were **not tried in the game yet**. M6.6: what Accord asked of *Jobs*, a limit for one addon and no work in the frames in which no job may run
+- **Version `v0.6.0`** (2026-12-29), whose additions passed 8 of 9 checks in the game the same day; the ninth, a group that goes on again, has to run once more. M6.6: what Accord asked of *Jobs*, a limit for one addon and no work in the frames in which no job may run
   ([ADR 0015](docs/adr/0015-a-limit-for-one-addon-and-frames-without-work.md)). With M6.7, the same day: groups of jobs that an addon stops and lets go on, at no cost while they wait
   ([ADR 0016](docs/adr/0016-groups-of-jobs-that-stop-and-go-on.md)).
 - **One check in the game, at the end** (the owner's decision, 2026-12-27): what is built after `v0.1.0` is checked in one session, when the

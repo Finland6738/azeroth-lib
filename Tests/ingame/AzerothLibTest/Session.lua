@@ -77,6 +77,10 @@ function session.check(state, title, ok, expected, got)
 end
 function session.fact(state, title, value) put(state, "fact", title, value) end
 function session.skip(state, title, why) put(state, "not run", title, why) end
+-- The lines of a state that was only tried go into the one that counts.
+function session.keep(state, tried)
+	for _, line in ipairs(tried.lines) do put(state, line.status, line.title, line.value) end
+end
 
 -- fn() as a check: when it raises, the line `title` fails and the others go on.
 function session.try(state, title, fn)
