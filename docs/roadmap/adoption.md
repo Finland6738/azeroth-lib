@@ -95,12 +95,12 @@ The other six stay out: Accord has code that does the same or more, and *Client*
 
 **What it asks of the library**, measured by that repository outside the game:
 
-- ***Jobs*, wanted by the owner (2026-12-28), written on 2026-12-29 ([M6.6](M6-stable.md)), in no release and not tried in the game yet:** a limit in ms for one addon, under the common one, that can change while
+- ***Jobs*, wanted by the owner (2026-12-28), written on 2026-12-29 ([M6.6](M6-stable.md)), in `v0.6.0` and not tried in the game yet:** a limit in ms for one addon, under the common one, that can change while
   playing; and no work in the frames where no waiting job may run. With 200 jobs waiting in a fight *Jobs* cost 8,580 instructions a frame in Accord's measure, Accord's own code 28; measured here, 5,077 before and 97 now.
   The module weighs about 6 KB more, which matters to Threatwarden when it takes the next release.
-- ***Jobs*, written on 2026-12-29 ([M6.7](M6-stable.md)), in no release and not tried in the game yet:** groups of jobs that wait at no cost. In an instance most of Accord's jobs wait until the player leaves. Held one by one they cost 32,746
-  instructions a frame in Accord's measure, with 200 of them and a short job at work; in a trial with a first form of the groups, 3,842. Accord would name a group for the jobs that wait outside, and stop it at
-  the events of the door. The module weighs about 4 KB more again; the tests of Threatwarden's `v1.2.0` on long work pass with it, tried in a copy.
+- ***Jobs*, written on 2026-12-29 ([M6.7](M6-stable.md)), in `v0.6.0` and not tried in the game yet:** groups of jobs that wait at no cost. In an instance most of Accord's jobs wait until the player leaves. Held one by one they cost 32,746
+  instructions a frame in Accord's measure, with 200 of them and a short job at work; with the group that it now stops at the door, 3,222, and 4,379 with its own code of before.
+  Its change is written and waits for the tag ([PR 990](https://github.com/Finland6738/azeroth-accord/pull/990)). The module weighs about 4 KB more again; the tests of Threatwarden's `v1.2.0` on long work pass with it, tried in a copy.
 - ***Bus*, not decided:** with 630 listeners it holds 114 KB, Accord's own 64.
 - ***Timers*, not decided:** 40 repetitions of one second ask the client for 2,400 timers a minute, where one repeating timer each is enough.
 

@@ -68,7 +68,7 @@ with realms stays, tested offline only; it would be checked if another version i
   - [x] A frame of a fight with 200 jobs waiting costs less than 100 instructions: 97, against 5,077. Work starts again in the first frame in which it may.
   - [x] Objects and jobs made by `MINOR` 1, from the file of `v0.5.0`, go on under the new copy; the old copy loaded after it does nothing.
   - [ ] It passed in the game: `/aztest limit`, [one command and one fight](../checklists/M6-jobs.md).
-  - [ ] It is in a released tag, which Accord pins. *The owner decides when.*
+  - [x] It is in a released tag, which Accord pins. *[`v0.6.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.6.0), 2026-12-29, with the owner's yes.*
 
 ### M6.7 — *Jobs*: groups that stop and go on
 - Branch: `step/m6-7-jobs-groups`
@@ -80,6 +80,6 @@ with realms stays, tested offline only; it would be checked if another version i
   - [x] They come back to their place, and none is lost or runs twice: a hundred scenes of chance against a model of the rules, and sixty in which `hold` and `onMeasure` stop and let go.
   - [x] An addon without groups works as before, unit by unit and frame by frame; objects and jobs of `v0.5.0` go on.
   - [ ] It passed in the game, in the same command and fight as M6.6: `/aztest limit`, [the page](../checklists/M6-jobs.md).
-  - [ ] It is in a released tag, which Accord pins: `v0.6.0`, *with M6.6; the owner decides when.*
+  - [x] It is in a released tag, which Accord pins. *[`v0.6.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.6.0), 2026-12-29, with M6.6.*
 
 ### M6.R — Release `v1.0.0`

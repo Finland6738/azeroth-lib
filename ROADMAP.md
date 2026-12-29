@@ -35,7 +35,7 @@ This page is the short version and the rules every step follows. **The developme
 - **Version `v0.5.0`** (2026-12-27): the milestones M2 to M5 in one release, all eight modules. The names and functions of every module are kept from it.
 - **The addons have begun**: Threatwarden takes *Jobs* only, released with its `v1.2.0`; Accord takes *Comm*, not released yet, and later *Jobs*; then Unspoken ([adoption](docs/roadmap/adoption.md)). What stays unproved is
   [on that page](docs/checklists/M6.md#what-stays-not-proved).
-- **Built** (M6.6, 2026-12-29), in no release and **not tried in the game yet**: what Accord asked of *Jobs*, a limit for one addon and no work in the frames in which no job may run
+- **Version `v0.6.0`** (2026-12-29), whose additions were **not tried in the game yet**. M6.6: what Accord asked of *Jobs*, a limit for one addon and no work in the frames in which no job may run
   ([ADR 0015](docs/adr/0015-a-limit-for-one-addon-and-frames-without-work.md)). With M6.7, the same day: groups of jobs that an addon stops and lets go on, at no cost while they wait
   ([ADR 0016](docs/adr/0016-groups-of-jobs-that-stop-and-go-on.md)).
 - **One check in the game, at the end** (the owner's decision, 2026-12-27): what is built after `v0.1.0` is checked in one session, when the
@@ -61,7 +61,7 @@ This page is the short version and the rules every step follows. **The developme
 The kit and the work in the owner's addons are in [docs/roadmap/](docs/roadmap/README.md#the-kit-and-the-owners-addons).
 
 **Versions:** the milestone N is `v0.N.0`; fixes raise only the last number. M2 to M5 were checked together at the end and came out as one release,
-`v0.5.0`: what older documents promise "from `v0.2.0`", "from `v0.3.0`" or "from `v0.4.0`" is promised from it. The tag of the repository and
+`v0.5.0`; `v0.6.0` has the additions to *Jobs* that Accord needed before the end of M6 (`v1.0.0`). What older documents promise "from `v0.2.0`", "from `v0.3.0`" or "from `v0.4.0`" is promised from `v0.5.0`. The tag of the repository and
 the `MINOR` of a module are separate numbers ([Versions](docs/wiki/Versions-and-Compatibility.md)).
 
 ## Rules for every step

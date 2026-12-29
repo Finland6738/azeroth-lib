@@ -307,7 +307,7 @@ From `v0.5.0`, in the sense of [[Versions and Compatibility|Versions-and-Compati
 | Fixed words | `"yield"`, the `kind` of a mistake with `yield` |
 | Not promised | every other field of the jobs, of a handle and of the library; the numbers of the limit; the words of `DebugLines` and of the messages; how many errors are kept, and how long a text |
 
-`maxMs`, `SetMaxMs`, `group` and `SetPaused` are newer than `v0.5.0`: they need `MINOR` 2 of the module, so embed a release that has it.
+`maxMs`, `SetMaxMs`, `group` and `SetPaused` are promised from `v0.6.0`: they need `MINOR` 2 of the module, so embed that version or a newer one.
 
 ## Another library
 

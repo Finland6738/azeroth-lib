@@ -2,11 +2,19 @@
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-29
+
+Three additions to *Jobs*, asked for by an addon that is about to use it: a limit for one addon, no work in the frames in which no job may run, and groups of jobs that an addon stops and lets go on. The other
+seven modules are the same files as in `v0.5.0`.
+
+**What is new here was not tried in the game yet**, only with the offline tests. Take `v0.5.0` if you need none of it. **Coming from `v0.5.0`:** no name changed, and there is nothing to do.
+*Jobs* holds about 10 KB more memory.
+
 - The documents say that the library is made for WoW Forever only: other versions of the game are not planned for now. No module changed.
 - The page of *Client* says what the game showed at a loading screen.
 - The page on adoption says that Threatwarden is the first addon, in which release it uses the library, which module it takes, what it measured with it, and what that taught about the library.
 - The page on adoption says that Accord takes *Comm* and later *Jobs*, and what it asks of the library.
-- AzerothLib-Jobs-1.0 (`MINOR` 2), **not tried in the game yet** ([ADR 0015](docs/adr/0015-a-limit-for-one-addon-and-frames-without-work.md)). No name and no function of `v0.5.0` changed, and an addon that does nothing keeps the same limits.
+- AzerothLib-Jobs-1.0 (`MINOR` 2, 1 in `v0.5.0`), **not tried in the game yet** ([ADR 0015](docs/adr/0015-a-limit-for-one-addon-and-frames-without-work.md)). No name and no function of `v0.5.0` changed, and an addon that does nothing keeps the same limits.
   - New: the option `maxMs` of `New` and `jobs:SetMaxMs(ms)`, the ms of each frame that one addon takes at most. It only lowers the common limit, can be changed while playing, and belongs to the name of the addon.
     `DebugLines` says it in its first line when there is one.
   - Better: in the frames in which no waiting job may run, such as those of a fight, the module no longer looks at the jobs. With 200 jobs waiting a frame of a fight costs about 100 instructions of Lua and not 5,000, measured outside the game.
@@ -14,7 +22,7 @@
   - The module holds about 6 KB more.
 - The test addon has `/aztest limit`, for these two: one command and one fight ([the page](docs/checklists/M6-jobs.md)).
 - Tests: the modules of today are also loaded before, after and over the files of `v0.5.0`.
-- AzerothLib-Jobs-1.0 (`MINOR` 2 still), **not tried in the game yet** ([ADR 0016](docs/adr/0016-groups-of-jobs-that-stop-and-go-on.md)). An addon that uses no group works as before.
+- AzerothLib-Jobs-1.0, groups, **not tried in the game yet** ([ADR 0016](docs/adr/0016-groups-of-jobs-that-stop-and-go-on.md)). An addon that uses no group works as before.
   - New: the option `group` of `Run` and `jobs:SetPaused(group, paused)`: an addon stops the jobs of a group and lets them go on, from an event. While they are stopped they cost no frame anything, and when they go on they are
     back in their place: priority, then age. With 200 jobs that may not work and a short one in each frame, a frame costs 734 instructions of Lua and not 17,231 as with `hold`, measured outside the game.
   - Fixed: a `hold` that cancels all the jobs of its addon and takes the whole frame left the frame of the module shown for ever.
