@@ -13,7 +13,7 @@ request. The short overview and the rules of every step are in [ROADMAP.md](../.
 | **M3** | [M3-store.md](M3-store.md) | *Store*: saved variables with schema and migrations | 4 + R | in `v0.5.0` | done |
 | **M4** | [M4-jobs-and-messages.md](M4-jobs-and-messages.md) | *Jobs*, *Comm*, two pages of the manual: long work, waiting messages, damaged messages | 7 + R | in `v0.5.0` | done: *Jobs*, and *Comm* corrected; no *Outbox* and no *Codec*, a page for each |
 | **M5** | [M5-texts.md](M5-texts.md) | Language, text and hash: two pages of the manual, no module | 3 | `v0.5.0` | done |
-| **M6** | [M6-stable.md](M6-stable.md) | Review, example addon, the gate for the addons, distribution | 5 + R | `v1.0.0` | M6.1 and M6.2 done; M6.3 passed in the game ([results](../checklists/M6.md)); `v0.5.0` released; next: the addons, then M6.4 |
+| **M6** | [M6-stable.md](M6-stable.md) | Review, example addon, the gate for the addons, distribution | 6 + R | `v1.0.0` | M6.1 and M6.2 done; M6.3 passed in the game ([results](../checklists/M6.md)); `v0.5.0` released; M6.6, two additions to *Jobs* for Accord, built and not tried in the game; next: the addons, then M6.4 |
 
 ## The kit and the owner's addons
 

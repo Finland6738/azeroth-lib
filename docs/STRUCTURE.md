@@ -113,7 +113,7 @@ each page of the [manual](wiki/Home.md). *Bus*, *Comm* and *Timers* were release
 | `nil` without a reason | *Timers*, *Jobs*; most of *Safe*; `Restricted`, `IsPlayer` and `SavedKey` of *Client*; `Comm:Stats` | it means one thing in each: the client cannot do it, it cannot be read, it is not known, there is no such key, the prefix is not registered |
 | `nil, false` | `Safe.Copy` | the second result says whether all was copied, also when nothing was |
 | `onError` has a third argument, the stack | *Jobs* | the stack is in the coroutine of the job, which only the module has |
-| A wrong `maxFailures`, or a wrong option of *Report*, counts as missing; a wrong `hold` or option of *Store* raises | *Timers*, *Report*; *Jobs*, *Store* | without the first two the addon still does its work; without the others it would do something else |
+| A wrong `maxFailures`, or a wrong option of *Report*, counts as missing; a wrong `hold`, `maxMs` or option of *Store* raises | *Timers*, *Report*; *Jobs*, *Store* | without the first two the addon still does its work; without the others it would do something else |
 | A `cleanError` that raises leaves the text as it was | *Bus*, *Timers*, *Jobs* | released. A report cleans it again |
 | `accept` that raises reaches who called `Emit` | *Bus* | released |
 | A key is a text; elsewhere any value | `key` of *Comm* | released; it is joined to the name of the lane |

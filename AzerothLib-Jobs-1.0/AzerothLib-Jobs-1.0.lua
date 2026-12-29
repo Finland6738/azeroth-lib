@@ -11,27 +11,31 @@
 --   handle:Waiting()                     -> true until it has ended
 --   jobs:Cancel(key), jobs:Waiting(key)  the same for the jobs with a key: the one that has begun and the one behind it
 --   jobs:Count()                         how many have not ended
+--   jobs:SetMaxMs(ms)                    changes the option maxMs of New, from the next slice on; nil takes it away
 --   jobs:DebugLines(), jobs.errors, jobs.errorCount
 --
 --   options (all optional):
 --     priority     a number, 0 when not given: the higher goes first, among the jobs of this object
 --     combat       true: works in combat too, with a smaller limit. The others wait for its end
 --   opts (all optional):
---     hold         fn(key, options) -> true: this job does not work now. Asked again after half a second
+--     hold         fn(key, options) -> true: this job does not work now. Asked again after half a second at most
+--     maxMs        ms of each frame this addon takes at most, a number above 0. It only lowers the limit that all share
 --     onError      fn(err, key, stack)
 --     cleanError   fn(err) -> the text kept in jobs.errors
 --     quietErrors  true: errors never go to the game's error handler, only to jobs.errors and onError
 --     onMeasure    fn(ms, key, fn), after each slice; not called where the client has no debugprofilestop
 --
--- Rules (docs/adr/0011):
+-- Rules (docs/adr/0011, and 0015 for maxMs and for the frames in which nothing may run):
 --   * one limit for each frame, shared by all the addons: LIMIT ms, COMBAT ms in a fight. A frame is held for the limit and
 --     one unit of work at most, so the units must be small;
 --   * the addon that has used the least time goes first, so none waits for ever. Objects with one name are one addon;
+--   * maxMs belongs to the name too: the last one set counts for all its objects. What it leaves of a frame is for the others;
+--   * a frame in which no waiting job may run looks at none of them: it asks the client for the time and for combat, no more;
 --   * one key, one job that waits: a newer one gives it its fn. One that has begun is not replaced, the newer waits behind;
 --   * a job that raises stops no other; each distinct error text goes once to the game's error handler;
 --   * Lua 5.1 cannot give way from inside a pcall, a metamethod or an iterator in C: that is an error with kind = "yield";
 --   * no clock in the client: one unit for each frame.
-local MAJOR, MINOR = "AzerothLib-Jobs-1.0", 1
+local MAJOR, MINOR = "AzerothLib-Jobs-1.0", 2
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -58,21 +62,34 @@ lib.busy = lib.busy or {}       -- the addons that have jobs
 lib.used = lib.used or {}       -- name of an addon -> ms it has used, to share the frames
 lib.top = lib.top or 0          -- the highest of them
 lib.floor = lib.floor or 0      -- what the addon that worked last had used: who comes back starts from here
-lib.time = lib.time or 0        -- seconds of the frames that had something to do
+lib.own = lib.own or {}         -- name of an addon with maxMs -> { max = ms, spent = ms, frame, at }: what it used, and in which frame
+lib.frames = lib.frames or 0    -- how many frames were begun; one in which all the addons rest is not
+lib.time = lib.time or 0        -- seconds until this frame, those of the rests included
 lib.spent = lib.spent or 0      -- ms of work in this frame
 lib.limit = lib.limit or 0      -- the limit of this frame
--- lib.at: GetTime of this frame. lib.drawn: its OnUpdate has run. lib.fighting. lib.clock: nil when it cannot be trusted.
--- lib.stood: its reading when the frame began. lib.from: its latest reading. lib.same: how often in this frame it did not
--- rise. lib.working: jobs are chosen or run. lib.current: the job that runs, which
--- goes on until the clock is at lib.til
+-- lib.at: GetTime of this frame. lib.timed: it rose since the frame before. lib.seen: GetTime of a rest. lib.drawn: the OnUpdate has run. lib.fighting.
+-- lib.clock: nil when it cannot be trusted. lib.stood: its reading when the frame began. lib.from: its latest reading.
+-- lib.same: how often in this frame it did not rise. lib.working: jobs are chosen or run. lib.current: the job that runs,
+-- which goes on until the clock is at lib.til
 -- A job, which is its handle: { owner, fn, key, options, priority, combat, waiting, co, yield, after, asked, told, slices }
+-- An addon rests when none of its jobs may run before lib.time is past `wake`, or a fight begins or ends (`fought`), or its list
+-- changes. The length of the list, `count`, shows also what a function of MINOR 1 did that an addon has kept in a local.
 local Jobs, Handle = lib.prototype, lib.handlePrototype
+
+-- The limit of an addon, nil or math.huge for none. It raises in the line that called the function that called it.
+local function setLimit(name, ms, what)
+	if ms ~= nil and not (type(ms) == "number" and ms > 0) then error(MAJOR .. ": " .. what .. " must be a number above 0", 3) end
+	local own = ms and ms < huge and (lib.own[name] or { spent = 0 }) or nil
+	if own then own.max = ms end
+	lib.own[name] = own
+end
 
 function lib:New(name, opts)
 	if type(name) ~= "string" or name == "" then error(MAJOR .. ": New: the name of the addon must be a text", 2) end
 	if opts ~= nil and type(opts) ~= "table" then error(MAJOR .. ": New: the options must be a table", 2) end
 	opts = opts or {}
 	if opts.hold ~= nil and type(opts.hold) ~= "function" then error(MAJOR .. ": New: hold must be a function", 2) end
+	if opts.maxMs ~= nil then setLimit(name, opts.maxMs, "New: maxMs") end
 	return setmetatable({
 		name = name,
 		list = {},                   -- the jobs that have not ended, the first to run first
@@ -80,6 +97,9 @@ function lib:New(name, opts)
 		errors = {}, errorCount = 0,
 		reported = {}, reportedCount = 0,
 		place = nil,                 -- in `list`, the last job looked at when `hold` took all the time of a frame
+		wake = nil,                  -- while the addon rests, until when; nil: the jobs must be looked at
+		fought = nil, count = nil,   -- with it: whether there was a fight, and how many jobs were looked at
+		look = nil,                  -- lib.time at which the jobs that `hold` holds are asked for again, all together
 		hold = opts.hold, onError = opts.onError, cleanError = opts.cleanError, quietErrors = opts.quietErrors,
 		onMeasure = opts.onMeasure,
 	}, lib.meta)
@@ -170,7 +190,10 @@ local function enter(job)
 	local at = #list + 1
 	while at > 1 and list[at - 1].priority < job.priority do at = at - 1 end
 	if #lib.busy == 0 then lib.floor = lib.top end      -- nobody was waiting: the same as in lib._Update
-	if #list == 0 then tinsert(lib.busy, self) end
+	if #list == 0 then      -- an addon without jobs rests
+		tinsert(lib.busy, self)
+		self.wake, self.fought, self.count = huge, lib.fighting, 0
+	end
 	tinsert(list, at, job)
 	if job.key ~= nil then self.queued[job.key] = job end
 	job.waiting = true
@@ -186,6 +209,7 @@ end
 local function leave(job)
 	local self, key = job.owner, job.key
 	job.waiting = false
+	self.wake = nil
 	take(self.list, job)
 	if key ~= nil then
 		if self.queued[key] == job then self.queued[key] = nil end
@@ -223,6 +247,10 @@ end
 
 function Jobs:Count() return #self.list end
 
+function Jobs:SetMaxMs(ms)
+	setLimit(self.name, ms, "SetMaxMs: the ms")
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- The frame and its limit
 ---------------------------------------------------------------------------------------------------------------------
@@ -233,16 +261,20 @@ local function ask(fn)
 	if ok and not isSecret(answer) then return answer end
 end
 
+local function inFight() return ask(InCombatLockdown) and true or false end
+
 -- A clock that says the same as in the frame before stands still: with it a job would never give way.
 -- elapsed: of the OnUpdate, for a client without GetTime. What passed before a frame is no part of the wait of its jobs.
 local function newFrame(time, elapsed)
 	local passed = type(time) == "number" and type(lib.at) == "number" and time - lib.at or 0
-	if not (passed > 0 and passed < huge) then passed = type(elapsed) == "number" and elapsed > 0 and elapsed or 0.01 end
+	lib.timed = passed > 0 and passed < huge
+	if not lib.timed then passed = type(elapsed) == "number" and elapsed > 0 and elapsed or 0.01 end
 	lib.time = lib.time + passed
 	local ms = ask(debugprofilestop)
 	lib.clock = type(ms) == "number" and ms == ms and ms ~= lib.stood and debugprofilestop or nil
 	lib.stood = ms
-	lib.fighting = ask(InCombatLockdown) and true or false
+	lib.fighting = inFight()
+	lib.frames = lib.frames + 1
 	lib.at, lib.spent, lib.limit, lib.same = time, 0, lib.fighting and COMBAT or LIMIT, 0
 end
 
@@ -253,6 +285,15 @@ local function rises(ms)
 	return false
 end
 
+-- What an addon with a limit of its own has used in this frame. `at` too: MINOR 1 does not count the frames it begins.
+local function spentBy(own) return own.frame == lib.frames and own.at == lib.at and own.spent or 0 end
+
+-- The ms this addon may still use in this frame, by its own limit alone.
+local function left(self)
+	local own = lib.own[self.name]
+	return own and own.max - spentBy(own) or huge
+end
+
 local function used(self) return max(lib.used[self.name] or 0, lib.floor) end
 
 -- What passed since `before` is taken from this frame and written to the addon. A time that is not known is a whole limit.
@@ -260,18 +301,30 @@ local function pay(self, before)
 	local now = lib.clock and lib.clock()
 	local ms = now and rises(now) and now - before or lib.limit
 	if not (ms < huge) then ms = lib.limit end
-	lib.used[self.name] = used(self) + max(ms, LEAST)
+	ms = max(ms, LEAST)
+	lib.used[self.name] = used(self) + ms
 	lib.top = max(lib.top, lib.used[self.name])
-	lib.spent = lib.spent + max(ms, LEAST)
+	lib.spent = lib.spent + ms
+	local own = lib.own[self.name]
+	if own then own.spent, own.frame, own.at = spentBy(own) + ms, lib.frames, lib.at end
 	return now
 end
 
 local function isHeld(hold, key, options) return hold(key, options) and true or false end
 
+-- A job of this addon waits until then: the addon rests no longer.
+local function restUntil(self, time)
+	if self.wake and time < self.wake then self.wake = time end
+end
+
+-- One that waits for the end of the fight, or for the job before it with its key, has no time of its own: that change ends the rest.
 local function ready(job)
 	local self, key = job.owner, job.key
-	if job.after and lib.time <= job.after then return false end
 	if lib.fighting and not job.combat then return false end
+	if job.after and lib.time <= job.after then
+		restUntil(self, job.after)
+		return false
+	end
 	if key ~= nil and not job.co and self.begun[key] then return false end
 	if self.hold then
 		local before = lib.from
@@ -279,12 +332,35 @@ local function ready(job)
 		if lib.clock then pay(self, before) end
 		if not ok then record(self, held, key)      -- and it works: held for ever would be lost
 		elseif held then
-			job.after = lib.time + LOOK
+			-- together with those held already: jobs that came one by one would each want a look at the whole list
+			if not self.look or lib.time >= self.look then self.look = lib.time + LOOK end
+			job.after = self.look
+			restUntil(self, job.after)
 			return false
 		end
 	end
 	job.after = nil
 	return job.waiting
+end
+
+-- True when all the addons rest in this frame; then what GetTime said, if it was asked. The seconds are not added here: the next
+-- frame that works adds them all, from lib.at. So with a GetTime that is missing or stands nobody rests, and each frame looks.
+local function allRest()
+	local busy, wake, fought = lib.busy, huge, nil
+	if not lib.timed then return false end
+	for at = 1, #busy do
+		local addon = busy[at]
+		local till = addon.wake
+		if not till or till <= lib.time or addon.count ~= #addon.list or at > 1 and addon.fought ~= fought then return false end
+		if till < wake then wake = till end
+		fought = addon.fought
+	end
+	if inFight() ~= fought then return false end
+	if wake == huge then return true end      -- no job waits for a time
+	local time = ask(GetTime)
+	if type(time) ~= "number" or time < lib.at or time == lib.seen then return false, time end
+	lib.seen = time      -- the same in two frames: it stands
+	return lib.time + time - lib.at <= wake, time
 end
 
 local function toTheEnd(self)
@@ -293,25 +369,31 @@ local function toTheEnd(self)
 end
 
 -- The job to run now, or nil: of the addon that has used the least time, the first that can work. `hold` may change the
--- lists meanwhile, and when it takes all the time the next frame goes on from there, addon.place. asked: known to be ready.
+-- lists meanwhile, and when it takes all the time, of the frame or of its addon, the next frame goes on from there, addon.place.
+-- asked: known to be ready. An addon whose whole list was looked at for nothing rests.
 local function choose(asked)
 	local busy, best, least = lib.busy, nil, nil
 	for at = 1, #busy do
 		local addon = busy[at]
 		if not addon then break end
-		if not best or used(addon) < least then
-			local list, from = addon.list, addon.place or 0
+		if (not best or used(addon) < least) and left(addon) > 0
+			and not (addon.wake and lib.time <= addon.wake and addon.fought == lib.fighting and addon.count == #addon.list) then
+			local list, from, spent = addon.list, addon.place or 0, lib.own[addon.name] and lib.spent
 			addon.place = nil
+			addon.wake, addon.fought, addon.count = from == 0 and huge or nil, lib.fighting, #list
 			for place = from + 1, #list do
 				local job = list[place]
 				if not job then break end
 				if job == asked or ready(job) then
 					best, least = job, used(addon)
 					addon.place = from > 0 and place - 1 or nil      -- another addon may still go before it
+					addon.wake = nil
 					break
 				end
-				if lib.spent >= lib.limit then
-					addon.place = place
+				local full = lib.spent >= lib.limit
+				if full or spent and lib.spent > spent and left(addon) <= 0 then
+					addon.place, addon.wake = place, nil
+					if not full then break end
 					toTheEnd(addon)      -- the others are looked at first the next time
 					return best and best.waiting and best or nil
 				end
@@ -348,7 +430,7 @@ local function slice(job)
 		if key ~= nil then self.queued[key], self.begun[key] = nil, job end
 	end
 	local from = lib.from
-	lib.til, lib.current, self.place = from + lib.limit - lib.spent, job, nil
+	lib.til, lib.current, self.place = from + min(lib.limit - lib.spent, left(self)), job, nil
 	local ok, err = resume(job.co, job.yield)
 	lib.current, lib.til = nil, -huge
 	job.slices = job.slices + 1
@@ -370,14 +452,22 @@ end
 local function step(only)
 	lib.from = lib.clock and lib.clock() or 0
 	local job
-	if not only or ready(only) then job = choose(only) end
+	if not only or ready(only) then job = choose(only)
+	elseif only.owner.wake and only.owner.fought == lib.fighting then
+		only.owner.count = only.owner.count + 1      -- it was looked at: the others need no look because of it
+	end
 	if job and (not only or job == only) then slice(job) return true end
 	if lib.clock then lib.spent = lib.spent + max(lib.clock() - lib.from, 0) end
 	return false
 end
 
 function lib._Update(elapsed)
-	local time = ask(GetTime)
+	local rest, time = allRest()
+	if rest then
+		lib.drawn, lib.floor = true, lib.top
+		return
+	end
+	if time == nil then time = ask(GetTime) end
 	if time == nil or time ~= lib.at or lib.drawn then newFrame(time, elapsed) end
 	lib.drawn, lib.working = true, true
 	while lib.spent < lib.limit and step() do end
@@ -399,14 +489,13 @@ function Jobs:Run(fn, key, options)
 	if not lib.frame then return nil end
 	job = setmetatable({ owner = self, fn = fn, key = key, options = options, priority = priority,
 		combat = options and options.combat, slices = 0 }, lib.handleMeta)
-	enter(job)
-	if lib.working then return job end
-	local time = ask(GetTime)
+	local time = not lib.working and ask(GetTime) or nil
 	if time ~= nil and time ~= lib.at then
 		newFrame(time)
 		lib.drawn = false
 	end
-	if lib.spent < lib.limit then
+	enter(job)
+	if not lib.working and lib.spent < lib.limit and left(self) > 0 then
 		lib.working = true
 		step(job)
 		lib.working = false
@@ -427,7 +516,8 @@ end
 -- Looking inside
 ---------------------------------------------------------------------------------------------------------------------
 function Jobs:DebugLines()
-	local lines = { ("Jobs: %d waiting, %d error(s)"):format(#self.list, self.errorCount) }
+	local own = lib.own[self.name]
+	local lines = { ("Jobs: %d waiting, %d error(s)%s"):format(#self.list, self.errorCount, own and (", at most %g ms a frame"):format(own.max) or "") }
 	for _, job in ipairs(self.list) do
 		lines[#lines + 1] = ("%s: %s%s"):format(job.key == nil and "-" or tostring(job.key),
 			job.co and ("begun, %d slice(s)"):format(job.slices) or "not begun",

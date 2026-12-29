@@ -35,6 +35,8 @@ This page is the short version and the rules every step follows. **The developme
 - **Version `v0.5.0`** (2026-12-27): the milestones M2 to M5 in one release, all eight modules. The names and functions of every module are kept from it.
 - **The addons have begun**: Threatwarden takes *Jobs* only, released with its `v1.2.0`; Accord takes *Comm*, not released yet, and later *Jobs*; then Unspoken ([adoption](docs/roadmap/adoption.md)). What stays unproved is
   [on that page](docs/checklists/M6.md#what-stays-not-proved).
+- **Built** (M6.6, 2026-12-29), in no release and **not tried in the game yet**: what Accord asked of *Jobs*, a limit for one addon and no work in the frames in which no job may run
+  ([ADR 0015](docs/adr/0015-a-limit-for-one-addon-and-frames-without-work.md)).
 - **One check in the game, at the end** (the owner's decision, 2026-12-27): what is built after `v0.1.0` is checked in one session, when the
   whole library is written ([M6.3](docs/roadmap/M6-stable.md)). There was no release before it.
 - **WoW Forever only** (the owner's decision, 2026-12-27): the library is made for WoW Forever; other versions of the game are not planned for now, so no step waits for them.

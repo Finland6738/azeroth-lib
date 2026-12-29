@@ -1,17 +1,18 @@
--- The modules of today loaded over those of v0.1.0, as in the game when two addons embed different versions, while an
--- addon written for v0.1.0 is using them. The old files are read from the tag (Tests/run_tests.py).
+-- The modules of today loaded over those of a release, as in the game when two addons embed different versions, while an
+-- addon written for the release is using them. The old files are read from the tag (Tests/run_tests.py).
 local function path(name) return ("AzerothLib-%s-1.0/AzerothLib-%s-1.0.lua"):format(name, name) end
 
--- The module of v0.1.0, and a function that loads the one of today over it.
-local function old(name)
-	load("v0.1.0/" .. path(name))
+-- The module of a release, v0.1.0 when it is not said, and a function that loads the one of today over it.
+local function old(name, tag)
+	tag = tag or "v0.1.0"
+	load(tag .. "/" .. path(name))
 	local MAJOR = "AzerothLib-" .. name .. "-1.0"
 	local module, minor = LibStub(MAJOR)
 	return module, function()
 		load(path(name))
 		local new, newer = LibStub(MAJOR)
 		eq(new, module, "the same table")
-		eq(newer > minor, true, name .. " has a higher MINOR than in v0.1.0")
+		eq(newer > minor, true, name .. " has a higher MINOR than in " .. tag)
 	end
 end
 
@@ -37,11 +38,15 @@ local function pending()
 	return n
 end
 
-it("every module that changed since v0.1.0 has a higher MINOR", function()
-	for _, name in ipairs({ "Bus", "Comm", "Timers", "Safe", "Client", "Report" }) do
-		local before, now = readFile("v0.1.0/" .. path(name)), readFile(path(name))
-		local function minor(source) return tonumber(source:match('local MAJOR, MINOR = "[^"]+", (%d+)')) end
-		if before ~= now then eq(minor(now) > minor(before), true, name) end
+it("every module that changed since a release has a higher MINOR", function()
+	local released = { ["v0.1.0"] = { "Bus", "Comm", "Timers", "Safe", "Client", "Report" },
+		["v0.5.0"] = { "Bus", "Comm", "Timers", "Safe", "Client", "Report", "Store", "Jobs" } }
+	for tag, names in pairs(released) do
+		for _, name in ipairs(names) do
+			local before, now = readFile(tag .. "/" .. path(name)):gsub("\r", ""), readFile(path(name)):gsub("\r", "")
+			local function minor(source) return tonumber(source:match('local MAJOR, MINOR = "[^"]+", (%d+)')) end
+			if before ~= now then eq(minor(now) > minor(before), true, name .. ", " .. tag) end
+		end
 	end
 end)
 
@@ -371,4 +376,193 @@ it("Comm: `onError` given to the copy of v0.1.0 is ignored, and given to that of
 	eq(table.concat(heard, ", "), "AzNew boom, AzNew boom, AzNew boom, AzNew boom")      -- the last two: what was sent, and its echo
 	eq(table.concat(Client.errors, " "), "boom boom boom boom boom boom boom", "the game hears each of them, those of the old copy too")
 	Client.errors = {}
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Jobs: MINOR 1, of v0.5.0, is in a released addon (docs/adr/0015)
+---------------------------------------------------------------------------------------------------------------------
+local JOBS = path("Jobs")
+
+-- One frame of the module: `before` plays its events. Returns the ms it was held.
+local function frame(before)
+	Client.ms, Client.time = Client.ms + 0.5, Client.time + 1 / 64
+	local from, driver = Client.ms, LibStub("AzerothLib-Jobs-1.0").frame
+	if before then before() end
+	if driver.shown then driver.scripts.OnUpdate(driver, 1 / 64) end
+	return Client.ms - from
+end
+
+local function oldJobs()
+	Client.ms = 5000
+	env().debugprofilestop = function() return Client.ms end
+	local Jobs, renew = old("Jobs", "v0.5.0")
+	eq(select(2, LibStub("AzerothLib-Jobs-1.0")), 1, "the MINOR of v0.5.0")
+	Client.ms = Client.ms + 0.5
+	return Jobs, renew
+end
+
+local function endless(jobs, ms, options)
+	local did = 0
+	jobs:Run(function(yield) while true do Client.ms = Client.ms + ms did = did + ms yield() end end, nil, options)
+	return function()
+		local since = did
+		did = 0
+		return since
+	end
+end
+
+for _, fight in ipairs({ false, true }) do
+	it("Jobs: jobs that wait, have begun, are held or wait some seconds go on under the new copy" .. (fight and ", in a fight" or ""), function()
+		local Jobs, renew = oldJobs()
+		local on, log = true, {}
+		local function say(text) return function() log[#log + 1] = text end end
+		local jobs = Jobs:New("Old", { hold = function(key) return on and key == "held" end })
+		local begun = jobs:Run(function(yield) for _ = 1, 6 do Client.ms = Client.ms + 3 yield() end log[#log + 1] = "begun" end, "k")
+		jobs:Run(function(yield) yield(1) log[#log + 1] = "seconds" end, nil, { combat = true, priority = 5 })
+		jobs:Run(say("behind"), "k")
+		jobs:Run(say("held"), "held")
+		local gone = jobs:Run(say("never"), "gone")
+		frame()
+		Client.lockdown = fight
+		frame()
+		renew()
+		eq(#Client.frames, 2, "one frame of the library, one of ChatThrottleLib")
+		eq(gone:Cancel(), true)
+		eq(jobs:Waiting("k"), true)
+		local held = 0
+		for _ = 1, 70 do held = math.max(held, frame()) end
+		eq(held <= 4 + 3, true, held)
+		if fight then
+			eq(table.concat(log, " "), "seconds")
+			Client.lockdown = false
+			frame() frame() frame() frame()
+		end
+		on = false
+		for _ = 1, 40 do frame() end
+		eq(begun:Waiting(), false)
+		eq(table.concat(log, " "), fight and "seconds begun behind held" or "begun behind seconds held")
+		eq(jobs:Count(), 0)
+		eq(#jobs.errors, 0)
+	end)
+end
+
+it("Jobs: an object made by the old copy rests in a fight, and takes a limit of its own", function()
+	local Jobs, renew = oldJobs()
+	local jobs = Jobs:New("Old")
+	local did = endless(jobs, 0.25)
+	frame()
+	renew()
+	did()
+	frame()
+	eq(did(), 4)
+	jobs:SetMaxMs(1)
+	frame()
+	eq(did(), 1)
+	Jobs:New("Old", { maxMs = 2 })      -- the same addon
+	frame()
+	eq(did(), 2)
+	Client.lockdown = true
+	for i = 1, 200 do jobs:Run(function() end, i) end
+	frame() frame()
+	local n = 0
+	debug.sethook(function() n = n + 1 end, "", 1)
+	frame()
+	debug.sethook()
+	eq(n < 130, true, n)      -- with those of this test
+	Client.lockdown = false
+	did()
+	frame()
+	eq(did() > 0, true)
+end)
+
+it("Jobs: the new copy loads inside a job and inside a hold of the old one", function()
+	local Jobs, renew = oldJobs()
+	local jobs, n, loaded = nil, 0, false
+	jobs = Jobs:New("Old", { hold = function(key) if key == "h" and not loaded then loaded = true renew() end return key == "h" and n < 30 end })
+	jobs:Run(function(yield)
+		for i = 1, 30 do
+			n = n + 1
+			Client.ms = Client.ms + 1
+			if i == 6 then jobs:Run(function() n = n + 100 end, "h") end
+			yield()
+		end
+	end)
+	local held = 0
+	for _ = 1, 60 do held = math.max(held, frame()) end
+	eq(loaded, true)
+	eq(n, 130)
+	eq(held <= 5, true, held)
+
+	local second = newClient()
+	setfenv(1, setmetatable({}, { __index = second }))
+	second.Client.ms = 5000
+	second.debugprofilestop = function() return second.Client.ms end
+	second.load("v0.5.0/" .. JOBS)
+	second.Client.ms = 5001
+	local other, m = second.LibStub("AzerothLib-Jobs-1.0"):New("Old"), 0
+	other:Run(function(yield)
+		for i = 1, 30 do
+			m = m + 1
+			second.Client.ms = second.Client.ms + 1
+			if i == 2 then second.load(JOBS) other:SetMaxMs(2) end
+			yield()
+		end
+	end)
+	eq(m, 4, "the slice that ran ends as it began")
+	second.Client.ms, second.Client.time = second.Client.ms + 0.5, second.Client.time + 1
+	local driver = second.LibStub("AzerothLib-Jobs-1.0").frame
+	driver.scripts.OnUpdate(driver, 1)
+	eq(m, 6, "and the next one has the new limit")
+end)
+
+it("Jobs: the old copy loaded after the new one does nothing, while jobs wait and work", function()
+	Client.ms = 5000
+	env().debugprofilestop = function() return Client.ms end
+	load(JOBS)
+	local Jobs, minor = LibStub("AzerothLib-Jobs-1.0")
+	Client.ms = Client.ms + 0.5
+	local jobs = Jobs:New("New", { maxMs = 2 })
+	local did = endless(jobs, 0.25)
+	local before, update = {}, Jobs.frame.scripts.OnUpdate
+	for _, t in ipairs({ Jobs, Jobs.prototype, Jobs.handlePrototype }) do
+		for key, value in pairs(t) do if type(value) == "function" then before[#before + 1] = { t, key, value } end end
+	end
+	load("v0.5.0/" .. JOBS)
+	eq(select(2, LibStub("AzerothLib-Jobs-1.0")), minor)
+	for _, one in ipairs(before) do eq(one[1][one[2]], one[3], one[2]) end
+	eq(Jobs.frame.scripts.OnUpdate, update)
+	eq(#Client.frames, 2)
+	did()
+	frame()
+	eq(did(), 2)
+end)
+
+it("Jobs: a `Run` of the old copy kept in a local loses no job while its addon rests, and stops nobody", function()
+	local Jobs, renew = oldJobs()
+	local jobs, log = Jobs:New("Old"), {}
+	local run = jobs.Run
+	renew()
+	Client.lockdown = true
+	frame()
+	for i = 1, 20 do jobs:Run(function() log[#log + 1] = "after" end, i) end
+	for _ = 1, 10 do frame() end
+	frame(function()
+		Jobs:New("Other"):Run(function() Client.ms = Client.ms + 9 end, nil, { combat = true })      -- the frame is full
+		run(jobs, function() log[#log + 1] = "fight" end, nil, { combat = true })
+	end)
+	eq(#log, 0)
+	frame()
+	eq(table.concat(log, " "), "fight")
+	Client.lockdown = false
+	frame()
+	eq(#log, 21)
+	-- begins each frame by the old copy, which knows of no limit of an addon
+	local slow = Jobs:New("Slow", { maxMs = 1 })
+	local did, all = endless(slow, 0.25), 0
+	did()
+	for _ = 1, 50 do
+		frame(function() run(jobs, function() end) end)
+		all = all + did()
+	end
+	eq(all >= 40 and all <= 60, true, all)
 end)

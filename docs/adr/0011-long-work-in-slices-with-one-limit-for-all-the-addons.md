@@ -1,7 +1,8 @@
 # 0011. Long work in slices, with one limit for all the addons
 
 - Status: Accepted (steps M4.1 and M4.2, specified and built together; [checked on WoW Forever](#in-the-game-2026-12-27) with one client on 2026-12-27).
-  Amended by the [review M6.1](../STRUCTURE.md#side-by-side) (2026-12-27): `New` raises when the name is no text or is empty, and when the options are no table
+  Amended by the [review M6.1](../STRUCTURE.md#side-by-side) (2026-12-27): `New` raises when the name is no text or is empty, and when the options are no table.
+  Added to by [0015](0015-a-limit-for-one-addon-and-frames-without-work.md) (2026-12-29): a lower limit for one addon, and no work in the frames in which no job may run
 - Date: 2026-12-27
 
 ## Context

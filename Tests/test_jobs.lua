@@ -1043,3 +1043,563 @@ it("the time spent to choose counts, also when nothing can work", function()
 	for _ = 1, 1000 do jobs:Run(function() end) end
 	eq(looks <= 50, true, looks .. " looks at a clock that takes 0.05 ms")
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- maxMs: a limit of one addon (docs/adr/0015)
+---------------------------------------------------------------------------------------------------------------------
+local function lib() return LibStub("AzerothLib-Jobs-1.0") end
+
+-- A job without end of units of `ms`. Returns a function that says how many ms it did since it was last asked.
+local function worker(jobs, ms, options)
+	local did = 0
+	jobs:Run(function(yield) while true do work(ms) did = did + ms yield() end end, nil, options)
+	return function()
+		local since = did
+		did = 0
+		return since
+	end
+end
+
+it("maxMs: an addon with 2 ms never holds a frame longer than that and one unit, and wastes none of it", function()
+	for _, unit in ipairs({ 0.0625, 0.25, 0.75, 3 }) do
+		local jobs = newJobs("Slow " .. unit, { maxMs = 2 })
+		local first = frame(function() jobs:Run(units(200 / unit, unit)) end)
+		local n, longest = drain()
+		eq(math.max(first, longest) <= 2 + unit, true, "a frame of " .. math.max(first, longest))
+		eq(n <= 200 / 2 + 2, true, n .. " frames")
+	end
+end)
+
+it("maxMs: it can be changed while the work goes on, and taken away", function()
+	local jobs = newJobs("Slow", { maxMs = 2 })
+	local did = worker(jobs, 0.25)
+	did()
+	for _, step in ipairs({ { 2, 2 }, { 1, 1 }, { 3.5, 3.5 }, { 0.5, 0.5 }, { nil, LIMIT }, { 1, 1 }, { math.huge, LIMIT } }) do
+		if step[1] ~= 2 then jobs:SetMaxMs(step[1]) end
+		for _ = 1, 3 do
+			frame()
+			near(did(), step[2], tostring(step[1]))
+		end
+	end
+end)
+
+it("maxMs: one changed inside a job counts from the next slice", function()
+	local jobs, did = newJobs("Slow"), {}
+	jobs:Run(function(yield)
+		for i = 1, 40 do
+			if i == 2 then jobs:SetMaxMs(1) end
+			work(0.5)
+			did[#did + 1] = Client.time
+			yield()
+		end
+	end)
+	local first = Client.time
+	local n = 0
+	for _, at in ipairs(did) do if at == first then n = n + 1 end end
+	eq(n, LIMIT / 0.5, "the slice that ran keeps its time")
+	local before = #did
+	frame()
+	eq(#did - before, 2)
+end)
+
+it("maxMs: it belongs to the name of the addon, and the last one set counts for all its objects", function()
+	local a = newJobs("X", { maxMs = 2 })
+	local b, other = newJobs("X"), newJobs("Y")
+	local didA, didB = worker(a, 0.25), worker(b, 0.25)
+	local function both(wanted, note)
+		didA() didB()
+		for _ = 1, 10 do
+			frame()
+			near(didA() + didB(), wanted, note)
+		end
+	end
+	both(2, "an object made without it has that of its name")
+	newJobs("X", { maxMs = 1 })
+	both(1, "made later")
+	b:SetMaxMs(3)
+	both(3, "by another object")
+	a:SetMaxMs(nil)
+	both(LIMIT, "taken away")
+	a:SetMaxMs(1)
+	local did = worker(other, 0.25)
+	did() didA() didB()
+	for _ = 1, 20 do frame() end
+	local mine, theirs = didA() + didB(), did()
+	eq(mine >= 18 and mine <= 20, true, mine .. ": the other addon has none")
+	near(mine + theirs, 20 * LIMIT)
+end)
+
+it("maxMs: in a fight the smaller of the two counts, and above the common limit it changes nothing", function()
+	for _, case in ipairs({ { 2, 2, 1 }, { 0.5, 0.5, 0.5 }, { 16, LIMIT, 1 } }) do
+		local jobs = newJobs("Slow " .. case[1], { maxMs = case[1] })
+		local handle
+		local did = 0
+		handle = jobs:Run(function(yield) while true do work(0.25) did = did + 0.25 yield() end end, nil, { combat = true })
+		for _, lockdown in ipairs({ false, true, false }) do
+			Client.lockdown = lockdown
+			for _ = 1, 3 do
+				did = 0
+				frame()
+				near(did, lockdown and case[3] or case[2], case[1] .. (lockdown and " in a fight" or ""))
+			end
+		end
+		handle:Cancel()
+	end
+end)
+
+it("maxMs: wrong values raise in the line of the caller and change nothing", function()
+	local jobs = newJobs("Slow", { maxMs = 2 })
+	for _, ms in ipairs({ 0, -1, 0 / 0, "2", false, {} }) do
+		for what, call in pairs({ ["New: maxMs"] = function() local made = lib():New("Slow", { maxMs = ms }) return made end,
+			["SetMaxMs: the ms"] = function() jobs:SetMaxMs(ms) end }) do
+			local ok, err = pcall(call)
+			eq(ok, false, what .. " " .. tostring(ms))
+			eq(err:find("^%[?.*test_jobs.lua") ~= nil and err:find(what, 1, true) ~= nil, true, err)
+		end
+	end
+	local did = worker(jobs, 0.25)
+	did()
+	frame()
+	near(did(), 2)
+end)
+
+it("maxMs: Run works at once only in what is left of it, and another addon still works at once in that frame", function()
+	local jobs, other, log = newJobs("Slow", { maxMs = 2 }), newJobs("Other"), {}
+	local held = frame(function()
+		for i = 1, 5 do jobs:Run(function() work(1) log[#log + 1] = i end) end
+		eq(said(log), "1 2", "two of one ms, and the others wait")
+		other:Run(function() work(1) log[#log + 1] = "other" end)
+		eq(said(log), "1 2 other")
+	end)
+	eq(held, 3, "the OnUpdate of the same frame adds nothing")
+	frame()
+	eq(said(log), "1 2 other 3 4")
+	frame()
+	eq(said(log), "1 2 other 3 4 5")
+	eq(driver().shown, false)
+end)
+
+it("maxMs: what an addon may not use of a frame is for the others, in the same frame", function()
+	local slow, other = newJobs("Slow", { maxMs = 1 }), newJobs("Other")
+	fill()
+	local a, b = worker(slow, 0.25, { priority = 9 }), worker(other, 0.25)
+	for _ = 1, 100 do near(frame(), LIMIT, "no frame is wasted") end
+	a, b = a(), b()
+	near(a + b, 100 * LIMIT)
+	eq(a >= 95, true, "its part, in nearly each frame: " .. a)
+	eq(b >= 295, true, b)
+end)
+
+it("maxMs: nobody waits for ever, however small it is and whatever the others do", function()
+	local tiny, hog, heavy = newJobs("Tiny", { maxMs = 0.001 }), newJobs("Hog"), newJobs("Heavy", { maxMs = 0.5 })
+	fill()
+	local a, b, c = worker(tiny, 0.25), worker(hog, 0.25, { priority = 100 }), worker(heavy, 6)
+	for _ = 1, 400 do frame() end
+	a, b, c = a(), b(), c()
+	eq(a >= 40, true, "Tiny " .. a)
+	eq(b >= 400, true, "Hog " .. b)
+	eq(c >= 400, true, "Heavy " .. c)
+end)
+
+it("maxMs: the time of hold is taken from it, the others work in the same frame, and no job is lost", function()
+	local ran, asked = 0, 0
+	local jobs = newJobs("Slow", { maxMs = 1, hold = function(key) asked = asked + 1 work(0.25) return key ~= "free" end })
+	fill()
+	for i = 1, 60 do jobs:Run(function() end, i) end
+	jobs:Run(function() ran = ran + 1 end, "free")
+	local did = worker(newJobs("Other"), 0.25)
+	for i = 1, 40 do
+		local before = asked
+		local held = frame()
+		eq(held <= LIMIT + 0.25, true, held)
+		eq((asked - before) * 0.25 <= 1, true, "frame " .. i .. ": hold was asked " .. asked - before .. " times")
+	end
+	eq(ran, 1, "the job behind sixty that are held")
+	eq(did() >= 115, true)
+end)
+
+it("maxMs: the time of onMeasure is taken from it", function()
+	local measured = newJobs("Measured", { maxMs = 1, onMeasure = function() work(1) end })
+	fill()
+	for _ = 1, 4 do measured:Run(function() work(0.25) end) end
+	for i = 3, 0, -1 do
+		frame()
+		eq(measured:Count(), i, "one in each frame")
+	end
+end)
+
+it("maxMs: without a clock, or without GetTime, the work ends all the same", function()
+	for _, gone in ipairs({ "debugprofilestop", "GetTime" }) do
+		local jobs, n = newJobs("Slow " .. gone, { maxMs = 1 }), 0
+		frame()
+		env()[gone] = nil
+		frame()
+		local longest = 0
+		for _ = 1, 3 do jobs:Run(function(yield) for _ = 1, 10 do n = n + 1 work(0.5) yield() end end) end
+		for _ = 1, 100 do longest = math.max(longest, frame()) end
+		eq(driver().shown, false, gone)
+		eq(n, 30, gone)
+		eq(longest <= 1.5, true, gone .. ": " .. longest)
+		env().GetTime = env().GetTime or function() return Client.time end
+	end
+end)
+
+it("maxMs: setting it again gives no more time in the same frame, and hold is not asked when none is left", function()
+	local asked, log = 0, {}
+	local jobs = newJobs("Slow", { maxMs = 2, hold = function() asked = asked + 1 return false end })
+	frame(function()
+		jobs:Run(function() work(2) end)
+		jobs:SetMaxMs(1.5)
+		jobs:SetMaxMs(2)
+		asked = 0
+		for i = 1, 50 do jobs:Run(say(log, i)) end
+		eq(asked, 0)
+	end)
+	eq(#log, 0)
+	drain()
+	eq(#log, 50)
+end)
+
+it("maxMs: DebugLines says it", function()
+	local jobs = newJobs("Slow", { maxMs = 2.5 })
+	eq(jobs:DebugLines()[1], "Jobs: 0 waiting, 0 error(s), at most 2.5 ms a frame")
+	jobs:SetMaxMs()
+	eq(jobs:DebugLines()[1], "Jobs: 0 waiting, 0 error(s)")
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Rest: the frames in which no job may run (docs/adr/0015)
+---------------------------------------------------------------------------------------------------------------------
+-- The instructions of Lua in one frame of the module
+local function cost()
+	Client.ms = Client.ms + 0.5
+	Client.time = Client.time + 1 / 64
+	if not driver().shown then return 0 end
+	local n, update, frame_ = 0, driver().scripts.OnUpdate, driver()
+	debug.sethook(function() n = n + 1 end, "", 1)
+	update(frame_, 1 / 64)
+	debug.sethook()
+	return n
+end
+
+-- Of so many frames: how many cost more than `most`, and the sum of all
+local function costs(frames, most)
+	local over, sum = 0, 0
+	for _ = 1, frames do
+		local n = cost()
+		sum = sum + n
+		if n > most then over = over + 1 end
+	end
+	return over, sum
+end
+local REST = 170      -- instructions of a frame in which all rest, when somebody waits for a time
+
+it("rest: a frame of a fight costs less than 100 instructions, with one job that waits or two hundred", function()
+	local jobs = newJobs("Many")
+	for _, already in ipairs({ true, false }) do      -- asked in the fight, or before it
+		Client.lockdown = already
+		frame()
+		if not already then fill() end
+		for i = 1, 200 do jobs:Run(function() end, i) end
+		Client.lockdown = true
+		cost() cost()
+		local over, sum = costs(300, 100)
+		eq(over, 0, sum / 300 .. " a frame")
+		for i = 1, 199 do jobs:Cancel(i) end
+		cost()
+		eq((costs(50, 100)), 0)
+		Client.lockdown = false
+		frame()
+		eq(jobs:Count(), 0)
+	end
+end)
+
+it("rest: a job asked in a fight that must wait too is looked at alone, not the others again", function()
+	local jobs = newJobs("Many")
+	Client.lockdown = true
+	for i = 1, 200 do jobs:Run(function() end, i) end
+	cost() cost()
+	for i = 201, 220 do
+		Client.time = Client.time + 1 / 64
+		jobs:Run(function() end, i)
+		eq((costs(1, 100)), 0)
+	end
+end)
+
+it("rest: a job seen in a fight as short as one frame is not forgotten after it", function()
+	local jobs, other, log = newJobs("A"), newJobs("Other"), {}
+	local function wait(yield) yield(60) end
+	fill()
+	other:Run(wait)      -- the module comes to this addon first
+	jobs:Run(wait)
+	for _ = 1, 5 do frame() end
+	Client.lockdown = true
+	frame(function()
+		jobs:Run(say(log, "x"))
+		other:Run(function() work(9) end, nil, { combat = true })      -- no time left to look at the others
+	end)
+	Client.lockdown = false
+	frame()
+	eq(said(log), "x")
+end)
+
+it("rest: jobs that are held cost a look twice a second, also when they came one by one", function()
+	local asked = 0
+	local jobs = newJobs("Many", { hold = function() asked = asked + 1 work(0.001) return true end })
+	for i = 1, 200 do
+		jobs:Run(function() end, i)
+		if i % 3 == 0 then cost() end
+	end
+	cost()
+	asked = 0
+	local over = costs(64, REST)
+	eq(over >= 1 and over <= 3, true, over .. " frames with a look")
+	eq(asked >= 200 and asked <= 600, true, asked)
+end)
+
+it("rest: jobs that wait for a yield(seconds) cost nothing until then", function()
+	local jobs, back = newJobs("Many"), {}
+	for i = 1, 100 do jobs:Run(function(yield) yield(i <= 50 and 1 or 2) back[#back + 1] = Client.time end) end
+	local from = Client.time
+	eq(costs(140, REST) <= 6, true)
+	drain()
+	eq(#back, 100)
+	eq(back[1] - from >= 1 and back[1] - from <= 1 + 2 / 64, true, back[1] - from)
+	eq(back[100] - from >= 2 and back[100] - from <= 2 + 2 / 64, true, back[100] - from)
+end)
+
+it("rest: one addon that works does not make the module look at the jobs of another that rests", function()
+	local jobs, other = newJobs("Many"), newJobs("Other")
+	Client.lockdown = true
+	frame()
+	for i = 1, 200 do jobs:Run(function() end, i) end
+	other:Run(function(yield) while true do yield(0) end end, nil, { combat = true })
+	cost()
+	eq((costs(50, 1200)), 0)
+end)
+
+it("rest: the first frame after the fight works, and so does the first of a fight for a combat job", function()
+	local jobs, log = newJobs("A"), {}
+	Client.lockdown = true
+	frame()
+	jobs:Run(say(log, "after"))
+	jobs:Run(function(yield) yield(3) log[#log + 1] = "waited" end, nil, { combat = true })
+	for _ = 1, 100 do frame() end
+	eq(said(log), "")
+	Client.lockdown = false
+	frame()
+	eq(said(log), "after")
+	Client.lockdown = true
+	for _ = 1, 100 do frame() end
+	eq(said(log), "after waited", "its seconds were counted in the fight")
+end)
+
+it("rest: a new job works at once, or in the next frame when there was no room", function()
+	local jobs, other, log = newJobs("A"), newJobs("B"), {}
+	Client.lockdown = true
+	frame()
+	for i = 1, 5 do jobs:Run(say(log, "never"), i) end
+	for _ = 1, 10 do frame() end
+	frame(function() jobs:Run(say(log, "now"), nil, { combat = true }) eq(said(log), "now") end)
+	for _ = 1, 10 do frame() end
+	frame(function()
+		other:Run(function() work(9) end, nil, { combat = true })
+		jobs:Run(say(log, "next"), nil, { combat = true })
+		eq(said(log), "now")
+	end)
+	eq(said(log), "now")
+	frame()
+	eq(said(log), "now next")
+	-- asked inside a job of another addon
+	for _ = 1, 10 do frame() end
+	frame(function() other:Run(function() jobs:Run(say(log, "inside"), nil, { combat = true }) end, nil, { combat = true }) end)
+	eq(said(log), "now next inside")
+end)
+
+it("rest: a hold that lets go is seen within half a second, and the jobs go in their order, also when they came one by one", function()
+	local on, log = true, {}
+	local jobs = newJobs("A", { hold = function() return on end })
+	for i = 1, 30 do
+		jobs:Run(say(log, i), i, { priority = -i })
+		frame()
+	end
+	for wait = 1, 20 do frame() if wait == 20 then on = false end end
+	local n = 0
+	while #log == 0 do n = n + 1 frame() end
+	eq(n <= 33, true, n .. " frames")
+	drain()
+	for i = 1, 30 do eq(log[i], i, "the order") end
+end)
+
+it("rest: an addon that was not looked at when the fight ended is not taken for one that rests", function()
+	local first, second, third, log = newJobs("First"), newJobs("Second"), newJobs("Third", { hold = function() return true end }), {}
+	Client.lockdown = true
+	frame()
+	first:Run(function() work(9) end)
+	second:Run(say(log, "x"))
+	for _ = 1, 10 do frame() end
+	Client.lockdown = false
+	frame()
+	eq(#log, 0, "the first took all of the frame")
+	frame(function() third:Run(function() end) end)      -- it rests, in peace; the second did in the fight
+	eq(said(log), "x")
+end)
+
+it("rest: a list looked at in several frames, because of a slow hold, hides no job that waits for less", function()
+	local jobs, back = newJobs("A", { hold = function(key) if key == "free" then return false end work(0.25) return true end }), nil
+	local from = Client.time
+	frame(function() jobs:Run(function(yield) yield(0.8) back = Client.time end, "free") end)
+	for i = 1, 60 do jobs:Run(function() end, i) end
+	for _ = 1, 80 do frame() end
+	eq(back ~= nil and back - from <= 0.8 + 3 / 64, true, back and back - from)
+end)
+
+it("rest: the seconds of a fight count without GetTime too, and one that stops loses nothing", function()
+	local jobs, log = newJobs("A"), {}
+	local real = env().GetTime
+	frame()
+	fill()
+	frame()
+	env().GetTime = nil
+	jobs:Run(function(yield) yield(1) log[#log + 1] = "waited" end)
+	frame()      -- it begins
+	Client.lockdown = true
+	for _ = 1, 100 do frame() end
+	Client.lockdown = false
+	frame()
+	eq(said(log), "waited", "at the end of the fight, which was longer")
+	env().GetTime = real
+	for _ = 1, 3 do frame() end
+	jobs:Run(function(yield) yield(1) log[#log + 1] = "again" end)
+	for _ = 1, 5 do frame() end
+	local stopped = Client.time
+	env().GetTime = function() return stopped end
+	for _ = 1, 70 do frame() end
+	eq(said(log), "waited again")
+end)
+
+it("rest: the job behind one with its key begins when that one is cancelled", function()
+	local jobs, log = newJobs("A"), {}
+	local first = jobs:Run(function(yield) yield(60) end, "k")
+	jobs:Run(say(log, "second"), "k")
+	for _ = 1, 10 do frame() end
+	eq(said(log), "")
+	first:Cancel()
+	frame()
+	eq(said(log), "second")
+end)
+
+it("rest: a hold that asks for jobs and cancels them while it is asked loses none", function()
+	local jobs, log, n = nil, {}, 0
+	local victims = {}
+	jobs = newJobs("A", { hold = function(key)
+		if type(key) == "number" and key % 5 == 0 and victims[key] then
+			victims[key]:Cancel()
+			victims[key] = nil
+			n = n + 1
+			jobs:Run(say(log, "x"), "new " .. n)
+		end
+		return type(key) == "number"
+	end })
+	fill()
+	for i = 1, 40 do
+		local handle = jobs:Run(say(log, "never"), i)
+		if i > 1 then victims[i - 1] = handle end      -- the one after it: the same number of jobs, and other places
+	end
+	for _ = 1, 60 do frame() end
+	eq(#log, n)
+	eq(n >= 5, true, n)
+	eq(jobs:Count(), 40 - n)
+end)
+
+it("rest: without GetTime, with one that stands or a clock that is missing, a fight and a wait end as before", function()
+	for name, break_ in pairs({ missing = function(E) E.GetTime = nil end, stands = function(E) E.GetTime = function() return 7 end end,
+		raises = function(E) E.GetTime = function() error("no") end end, ["no clock"] = function(E) E.debugprofilestop = nil end,
+		["never a fight"] = function(E) E.InCombatLockdown = nil end }) do
+		local jobs, log = newJobs(name), {}
+		local E = env()
+		local time, clock_, lockdown = E.GetTime, E.debugprofilestop, E.InCombatLockdown
+		frame()
+		break_(E)
+		Client.lockdown = true
+		local function pass(n)
+			for _ = 1, n do
+				Client.ms, Client.time = Client.ms + 0.5, Client.time + 1 / 64
+				driver().scripts.OnUpdate(driver(), 1 / 64)
+			end
+		end
+		pass(2)
+		jobs:Run(function(yield) yield(1) log[#log + 1] = "waited" end, nil, { combat = true })
+		jobs:Run(say(log, "after"))
+		pass(40)
+		eq(said(log), name == "never a fight" and "after" or "", name)
+		pass(40)
+		eq(said(log), name == "never a fight" and "after waited" or "waited", name)
+		Client.lockdown = false
+		pass(3)
+		eq(#log, 2, name)
+		eq(driver().shown, false, name)
+		E.GetTime, E.debugprofilestop, E.InCombatLockdown = time, clock_, lockdown
+	end
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- An addon that sets no limit: the same as in v0.5.0, frame by frame
+---------------------------------------------------------------------------------------------------------------------
+-- A scene made of chance, always the same for one seed, played with one file of the module. Returns what ran, and in which frame.
+local function chance(file, seed)
+	local E, log = newClient(), {}
+	local C = E.Client
+	C.ms = 5000
+	E.debugprofilestop = function() return C.ms end
+	E.load(file)
+	local Jobs = E.LibStub("AzerothLib-Jobs-1.0")
+	C.ms = C.ms + 0.5
+	local state = seed
+	local function dice(n)
+		state = (state * 16807) % 2147483647
+		return state % n + 1
+	end
+	local at, handles, objects = 0, {}, {}
+	for i = 1, 3 do objects[i] = Jobs:New(i == 3 and "Two" or i == 2 and "Two" or "One", { quietErrors = true }) end
+	local id = 0
+	local function ask(depth)
+		id = id + 1
+		local mine, n, ms, wait, kind = id, dice(8), dice(12) / 4, dice(60) / 20, dice(10)
+		local key = dice(3) == 1 and "k" .. dice(4) or nil
+		local handle = objects[dice(3)]:Run(function(yield)
+			for i = 1, n do
+				C.ms = C.ms + ms
+				log[#log + 1] = at .. ":" .. mine .. "." .. i
+				if kind == 1 and i == 2 then error("on purpose", 0) end
+				if kind == 2 and i == 1 and depth < 3 then ask(depth + 1) end
+				if kind <= 4 and i == 2 then yield(kind == 3 and 0 or wait) else yield() end
+			end
+		end, key, { priority = dice(4) == 1 and dice(5) - 3 or nil, combat = dice(3) == 1 })
+		handles[#handles + 1] = handle
+	end
+	for f = 1, 400 do
+		at = f
+		C.time, C.ms = C.time + dice(4) / 128, C.ms + 0.5
+		if dice(60) == 1 then C.lockdown = not C.lockdown end
+		if dice(100) == 1 then C.time = C.time + 20 end      -- a loading screen
+		local burst = dice(40) == 1 and 12 or dice(6) == 1 and 1 or 0
+		if f < 300 then for _ = 1, burst do ask(1) end end
+		if dice(15) == 1 and #handles > 0 then log[#log + 1] = at .. ":cancel " .. tostring(handles[dice(#handles)]:Cancel()) end
+		local driver_ = Jobs.frame
+		if driver_.shown then driver_.scripts.OnUpdate(driver_, 1 / 64) end
+		if dice(20) == 1 then ask(1) end      -- after the OnUpdate of the frame
+	end
+	for i = 1, 3 do log[#log + 1] = table.concat(objects[i]:DebugLines(), "; ") end
+	return log
+end
+
+it("an addon without maxMs: a hundred scenes of chance run each unit in the same frame as v0.5.0", function()
+	local all = 0
+	for seed = 1, 100 do
+		local old, new = chance("v0.5.0/" .. FILE, seed * 7919), chance(FILE, seed * 7919)
+		for i = 1, math.max(#old, #new) do eq(new[i], old[i], "seed " .. seed .. ", line " .. i) end
+		all = all + #old
+	end
+	eq(all > 20000, true, all)
+end)

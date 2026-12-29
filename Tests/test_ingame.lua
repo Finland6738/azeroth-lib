@@ -1844,8 +1844,8 @@ it("jobs: a defect put in the module on purpose is caught by its check", functio
 	local caught = {}
 	for _, defect in ipairs({
 		{ "if ms < lib.til and rises(ms) then return end", "if ms then return end", "holds no frame longer" },
-		{ "lib.spent = lib.spent + max(ms, LEAST)", "lib.spent = 0", "holds no frame longer" },
-		{ "lib.used[self.name] = used(self) + max(ms, LEAST)", "lib.used[self.name] = used(self) + (self.name == \"Two1\" and 0 or ms)", "get the same time" },
+		{ "lib.spent = lib.spent + ms", "lib.spent = 0", "holds no frame longer" },
+		{ "lib.used[self.name] = used(self) + ms", "lib.used[self.name] = used(self) + (self.name == \"Two1\" and 0 or ms)", "get the same time" },
 		{ "job.asked = true", "", "a yield inside a pcall is told" },
 		{ "if #lib.busy == 0 then lib.frame:Hide() end", "", "its frame is hidden" },
 		{ "if self.onError then", "if false then", "stops no other" },
@@ -1860,6 +1860,72 @@ it("jobs: a defect put in the module on purpose is caught by its check", functio
 		caught[#caught + 1] = failures(pc.report):find(defect[3], 1, true) and "caught" or defect[1] .. "\n" .. pc.report
 	end
 	for _, text in ipairs(caught) do eq(text, "caught") end
+end)
+
+-- The part of the limit of one addon, alone, with a fight. `short`: seconds of a first fight that ends too early.
+local function limitAlone(edit, short)
+	local pc = computer({ edit = edit, setup = function(E)
+		local C, looks = E.Client, 0
+		E.debugprofilestop = function() looks = looks + 1 return C.time * 1000 + looks / 50 end
+	end })
+	pc.start("login")
+	command(pc.C, "limit")
+	local C = pc.C.Client
+	C.advance(1)
+	has(pc.next(), "wait, about ten seconds")
+	C.advance(12)
+	has(pc.next(), "fight anything")
+	local function fight(seconds)
+		C.lockdown = true
+		C.fire("PLAYER_REGEN_DISABLED")
+		C.advance(seconds)
+		C.lockdown = false
+		C.fire("PLAYER_REGEN_ENABLED")
+		C.advance(4)
+	end
+	if short then
+		fight(short)
+		has(pc.next(), "too short")
+	end
+	fight(5)
+	has(said(pc.C), "the checks are finished")
+	eq(#C.sent, 0)
+	return pc, pc.ns.session.report()
+end
+
+it("limit: one command and one fight, every line has an answer, and nothing is left behind", function()
+	for _, short in ipairs({ false, 1, 2 }) do
+		local pc, report = limitAlone(nil, short)
+		eq(failures(report), "")
+		has(report, "== Module checks: 7 passed, 0 failed, 0 not run ==")
+		eq(lines(report, "not run"), 0)
+		has(line(report, "fights that were needed"), short and ": 2" or ": 1")
+		has(line(report, "in a fight with 200 jobs waiting"), "ms on average")
+		noneOf(report)
+		local Jobs = pc.C.LibStub("AzerothLib-Jobs-1.0")
+		eq(#Jobs.busy, 0)
+		eq(Jobs.frame:IsShown(), false)
+	end
+end)
+
+it("limit: a defect put in the module on purpose is caught by its check", function()
+	for _, defect in ipairs({
+		{ "min(lib.limit - lib.spent, left(self))", "lib.limit - lib.spent", "with maxMs 1 holds no frame" },
+		{ "if own then own.max = ms end", "if own then own.max = own.max or ms end", "SetMaxMs(2) gives it more" },
+		{ "local LOOK = 0.5", "local LOOK = 5", "jobs that are held work" },
+		{ "if lib.fighting and not job.combat then return false end", "", "no job without combat works" },
+		{ "lib.fighting and COMBAT or LIMIT", "LIMIT", "no frame of the fight longer" },
+		{ "	if inFight() ~= fought then return false end\n", "", "in the first frame after the fight" },
+	}) do
+		local _, report = limitAlone(function(path, source)
+			if not path:find("AzerothLib-Jobs-1.0.lua", 1, true) then return source end
+			source = source:gsub("\r", "")
+			local from, to = source:find(defect[1], 1, true)
+			assert(from and not source:find(defect[1], to, true), "not once in the module: " .. defect[1])
+			return source:sub(1, from - 1) .. defect[2] .. source:sub(to + 1)
+		end)
+		has(failures(report), defect[3])
+	end
 end)
 
 -- The part of the texts of other players alone: it needs no other start, and sends nothing.

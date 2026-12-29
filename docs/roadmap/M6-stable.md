@@ -60,4 +60,14 @@ with realms stays, tested offline only; it would be checked if another version i
 - Done when:
   - [x] The one client in the table of *Versions and Compatibility*, WoW Forever, has a date and a result.
 
+### M6.6 — *Jobs*: a limit for one addon, and frames without work
+- Branch: `step/m6-6-jobs`
+- Scope: the two additions Accord needs before it can use *Jobs* ([adoption](adoption.md#accord-the-second)), wanted by the owner on 2026-12-28. Decision: [ADR 0015](../adr/0015-a-limit-for-one-addon-and-frames-without-work.md).
+- Done when:
+  - [x] An addon can set a limit in ms under the common one and change it while playing; the rest of the frame is for the others, and none waits for ever.
+  - [x] A frame of a fight with 200 jobs waiting costs less than 100 instructions: 97, against 5,077. Work starts again in the first frame in which it may.
+  - [x] Objects and jobs made by `MINOR` 1, from the file of `v0.5.0`, go on under the new copy; the old copy loaded after it does nothing.
+  - [ ] It passed in the game: `/aztest limit`, [one command and one fight](../checklists/M6-jobs.md).
+  - [ ] It is in a released tag, which Accord pins. *The owner decides when.*
+
 ### M6.R — Release `v1.0.0`

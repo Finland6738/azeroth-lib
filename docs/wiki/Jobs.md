@@ -28,7 +28,8 @@ jobs:Run(rebuild, "list")
 
 > Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). Its names are kept from `v0.5.0` on.
 > The rules, and their reasons, are in
-> [ADR 0011](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0011-long-work-in-slices-with-one-limit-for-all-the-addons.md).
+> [ADR 0011](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0011-long-work-in-slices-with-one-limit-for-all-the-addons.md) and, for `maxMs`,
+> [ADR 0015](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0015-a-limit-for-one-addon-and-frames-without-work.md).
 
 ## Do you need it?
 
@@ -47,13 +48,15 @@ when a fight ends, use [[Timers|Timers]].
 | `handle:Waiting()` | | `true` until it has ended |
 | `jobs:Cancel(key)`, `jobs:Waiting(key)` | the same for the jobs with that key | `true` or `false` |
 | `jobs:Count()` | | how many have not ended |
+| `jobs:SetMaxMs(ms)` | changes `maxMs`, [the limit of your addon](#a-lower-limit-for-your-addon), also while its jobs work; `nil` takes it away | |
 | `jobs:DebugLines()` | | lines of text: what waits, how many slices it had, the last errors |
 
 Options of `New`, all optional:
 
 | Option | Meaning |
 |---|---|
-| `hold(key, options)` | returns `true`: this job does not work now. It is asked again after half a second. See [Holding](#holding-jobs) |
+| `hold(key, options)` | returns `true`: this job does not work now. It is asked again after half a second at most. See [Holding](#holding-jobs) |
+| `maxMs` | a number above 0: the ms of each frame that your addon takes at most. See [A lower limit](#a-lower-limit-for-your-addon) |
 | `onError(err, key, stack)` | runs after a job raised |
 | `cleanError(err)` | returns the text to keep in `jobs.errors` |
 | `quietErrors` | `true`: errors do not go to the game's error handler |
@@ -73,13 +76,36 @@ Options of `Run`, all optional; you may add fields of your own for `hold`:
 | Out of combat | 4 ms |
 | In combat | nothing, but for the jobs with `combat = true`: 1 ms |
 
-A frame is held for the limit and one unit at most. You cannot change the limit: if each addon had its own, they would add up again.
+A frame is held for the limit and one unit at most. You cannot raise the limit: if each addon had its own, they would add up again. You can [take less](#a-lower-limit-for-your-addon).
 
 **The addons take turns by time.** The one that has used the least goes first, so none waits for ever, and one with heavy units waits longer. When others work too,
 your job ends later. Addons that do not use the module are not counted.
 
 Without a working `debugprofilestop` there is one unit for each frame: slow, and never frozen. **Do not call `debugprofilestart` in a job**: it starts the clock again
 for everybody, and the frame ends there. Measure with the difference of two `debugprofilestop()`.
+
+### A lower limit for your addon
+
+```lua
+local jobs = LibStub("AzerothLib-Jobs-1.0"):New("MyAddon", { maxMs = 2 })
+
+SLASH_MYADDONMS1 = "/myaddonms"
+SlashCmdList.MYADDONMS = function(text)
+    local ms = tonumber(text)
+    if ms and ms > 0 then jobs:SetMaxMs(ms) end
+end
+```
+
+- Your addon then takes 2 ms of a frame at most, and one unit. The rest of the frame is for the others.
+- **It only lowers.** In a fight the smaller number counts, 1 ms here; with `maxMs = 10` your addon has the limits of the table above.
+- It is of the **name**: one for all the objects with that name, and the last one set counts. `New` without `maxMs` leaves it as it is.
+- A change counts from the next slice. 0, a number below it or anything else that is no number raises in your line, and the old limit stays.
+- However small it is, your jobs go on: one unit when their turn comes.
+
+### While nothing may run
+
+In a fight without `combat` jobs, while `hold` holds them all, or while they wait for a `yield(seconds)`, the module does not look at your jobs: a frame costs the same with one of them or with two hundred.
+They go on in the first frame after the fight or the wait.
 
 ## Order and keys
 
@@ -190,6 +216,9 @@ jobs:Run(function() print("not in an instance") end, "guild")
 jobs:Run(function() print("everywhere") end, "raid", { inInstances = true })
 ```
 
+`hold` is asked for all the held jobs of an object together, twice a second: with two hundred of them that one frame is the dearest. So keep the answer in a variable that an event changes, and do not ask the client
+each time. When it lets go, the jobs run in their order.
+
 `hold` must be quick, must not call `yield` and should not ask for jobs: its time is taken from yours. If it raises, the job works and the error is recorded.
 
 ## With Bus and Timers
@@ -232,11 +261,13 @@ From `v0.5.0`, in the sense of [[Versions and Compatibility|Versions-and-Compati
 
 | | |
 |---|---|
-| Functions | `New`, `Run`, `Cancel`, `Waiting`, `Count`, `DebugLines`, with their arguments and what they return; `yield`; `Cancel` and `Waiting` of a handle |
-| Options | of `New`: `hold`, `onError`, `cleanError`, `quietErrors`, `onMeasure`; of `Run`: `priority`, `combat` |
+| Functions | `New`, `Run`, `Cancel`, `Waiting`, `Count`, `SetMaxMs`, `DebugLines`, with their arguments and what they return; `yield`; `Cancel` and `Waiting` of a handle |
+| Options | of `New`: `hold`, `maxMs`, `onError`, `cleanError`, `quietErrors`, `onMeasure`; of `Run`: `priority`, `combat` |
 | Fields you may read | `jobs.errorCount` and `jobs.errors`, whose entries have `key`, `message` and `kind` |
 | Fixed words | `"yield"`, the `kind` of a mistake with `yield` |
 | Not promised | every other field of the jobs, of a handle and of the library; the numbers of the limit; the words of `DebugLines` and of the messages; how many errors are kept, and how long a text |
+
+`maxMs` and `SetMaxMs` are newer than `v0.5.0`: they need `MINOR` 2 of the module, so embed a release that has it.
 
 ## Another library
 
@@ -252,4 +283,4 @@ Seen on WoW Forever with one client (2026-12-27), where every check of the modul
 - **no frame was counted during a loading screen**: a job begun at `ADDON_LOADED` does its first slice at once and goes on in the world;
 - `yield` inside a `pcall` raises, as said [above](#pcall-and-yield).
 
-Not checked: a slow computer, several real addons together, a raid, the limit in a fight.
+Not checked, because it is newer: `maxMs`, and what the module does while no job may run. Not checked either: a slow computer, several real addons together, a raid, the limit in a fight.

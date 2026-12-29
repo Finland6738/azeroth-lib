@@ -197,15 +197,18 @@ it("Jobs: the examples of the manual", function()
 		eq(LibStub("AzerothLib-Jobs-1.0").frame.shown, inside or false, "example " .. n .. " has ended")
 		return table.concat(shown, "; ")
 	end
-	eq(#examples("docs/wiki/Jobs.md"), 7)
+	E.SlashCmdList = {}
+	eq(#examples("docs/wiki/Jobs.md"), 8)
 	eq(example(1, false, "\nC_Timer.After(5, function() print(list[1], list[2]) end)"), "Ann (60) Bea (12)")
-	eq(example(2), "The Harbour is ready", "the first area was cancelled")
-	eq(example(3, false, "\nC_Timer.After(5, function() print(people.Ann ~= nil, people.Bea) end)"), "true nil")
-	eq(example(4), "1 1; 2 left out; 3 3")
-	eq(example(5), "500500; 500500")
-	eq(example(6), "not in an instance; everywhere")
-	eq(example(6, true), "everywhere", "in an instance the other one waits")
-	eq(example(7), "40 members", "one job for a burst")
+	eq(example(2, false, "\nfor _, text in ipairs({ '1.5', 'x', '0' }) do SlashCmdList.MYADDONMS(text) print((jobs:DebugLines()[1]:match('at most.*'))) end"),
+		"at most 1.5 ms a frame; at most 1.5 ms a frame; at most 1.5 ms a frame")
+	eq(example(3), "The Harbour is ready", "the first area was cancelled")
+	eq(example(4, false, "\nC_Timer.After(5, function() print(people.Ann ~= nil, people.Bea) end)"), "true nil")
+	eq(example(5), "1 1; 2 left out; 3 3")
+	eq(example(6), "500500; 500500")
+	eq(example(7), "not in an instance; everywhere")
+	eq(example(7, true), "everywhere", "in an instance the other one waits")
+	eq(example(8), "40 members", "one job for a burst")
 end)
 
 ---------------------------------------------------------------------------------------------------------------------

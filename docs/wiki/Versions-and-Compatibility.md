@@ -7,6 +7,7 @@
 | Offline tests: Lua 5.1 on a simulated client, with ChatThrottleLib, AceComm-3.0 and AceDB-3.0 of Ace3 r1403 | passing |
 | World of Warcraft: Forever 1.60.1, build 71619, enUS, on 2026-12-27: one client, one character in a guild | the checks of every module of `v0.1.0` passed |
 | On WoW Forever: the modules of `v0.5.0`, all of them, on 2026-12-27: one client, one character, one party dungeon | the checks passed (51 of 51); one defect of *Client* at a loading screen found, corrected, and seen correct in the game the same day |
+| On WoW Forever: what *Jobs* gained after `v0.5.0`, the limit of one addon and the frames without work | not checked yet |
 | On WoW Forever: another client receiving the messages, group and raid, encounters, PvP, chat lockdown | not checked yet |
 | Other versions of the game: retail, Classic | not planned for now, and never tried: the library is made for WoW Forever |
 

@@ -502,11 +502,15 @@ local function each(names, first, minor)      -- first: "v0.1.0/" or ""; from th
 	end
 end
 local today, released, newer = each(ALL, ""), each(RELEASED, "v0.1.0/"), each(ALL, "", 99)
+local second = each(ALL, "v0.5.0/")
 local ORDERS = {
 	{ "alone", function(step) today(step) check() end },
 	{ "after those of v0.1.0", function(step) released(step) today(-step) check() end },
 	{ "before those of v0.1.0", function(step) today(step) released(-step) check() end },
 	{ "those of v0.1.0 loaded while all work", function(step) today(step) check(function() released(step) end) end },
+	{ "after those of v0.5.0", function(step) second(step) today(-step) check() end },
+	{ "those of v0.5.0 loaded while all work", function(step) today(step) check(function() second(step) end) end },
+	{ "loaded over those of v0.5.0 while all work", function(step) second(step) check(function() today(step) end) end },
 	{ "newer copies loaded while all work", function(step) today(step) check(function() newer(step) end) end },
 	{ "loaded over those of v0.1.0 while all work", function(step)
 		released(1)
