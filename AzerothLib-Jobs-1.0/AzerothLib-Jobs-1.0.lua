@@ -11,12 +11,14 @@
 --   handle:Waiting()                     -> true until it has ended
 --   jobs:Cancel(key), jobs:Waiting(key)  the same for the jobs with a key: the one that has begun and the one behind it
 --   jobs:Count()                         how many have not ended
+--   jobs:SetPaused(group, paused)        true: the jobs of that group stop, and cost no frame anything; false: they go on
 --   jobs:SetMaxMs(ms)                    changes the option maxMs of New, from the next slice on; nil takes it away
 --   jobs:DebugLines(), jobs.errors, jobs.errorCount
 --
 --   options (all optional):
 --     priority     a number, 0 when not given: the higher goes first, among the jobs of this object
 --     combat       true: works in combat too, with a smaller limit. The others wait for its end
+--     group        any value but NaN: the group of the job, for jobs:SetPaused
 --   opts (all optional):
 --     hold         fn(key, options) -> true: this job does not work now. Asked again after half a second at most
 --     maxMs        ms of each frame this addon takes at most, a number above 0. It only lowers the limit that all share
@@ -25,13 +27,14 @@
 --     quietErrors  true: errors never go to the game's error handler, only to jobs.errors and onError
 --     onMeasure    fn(ms, key, fn), after each slice; not called where the client has no debugprofilestop
 --
--- Rules (docs/adr/0011, and 0015 for maxMs and for the frames in which nothing may run):
+-- Rules (docs/adr/0011, 0015 for maxMs and for the frames in which nothing may run, 0016 for the groups):
 --   * one limit for each frame, shared by all the addons: LIMIT ms, COMBAT ms in a fight. A frame is held for the limit and
 --     one unit of work at most, so the units must be small;
 --   * the addon that has used the least time goes first, so none waits for ever. Objects with one name are one addon;
 --   * maxMs belongs to the name too: the last one set counts for all its objects. What it leaves of a frame is for the others;
 --   * a frame in which no waiting job may run looks at none of them: it asks the client for the time and for combat, no more;
 --   * one key, one job that waits: a newer one gives it its fn. One that has begun is not replaced, the newer waits behind;
+--   * the jobs of a paused group are in no list that a frame looks at. They come back to their place: priority, then age;
 --   * a job that raises stops no other; each distinct error text goes once to the game's error handler;
 --   * Lua 5.1 cannot give way from inside a pcall, a metamethod or an iterator in C: that is an error with kind = "yield";
 --   * no clock in the client: one unit for each frame.
@@ -39,7 +42,7 @@ local MAJOR, MINOR = "AzerothLib-Jobs-1.0", 2
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
-local type, tostring, ipairs, pcall, error, max, min, huge = type, tostring, ipairs, pcall, error, math.max, math.min, math.huge
+local type, tostring, ipairs, pairs, pcall, error, max, min, huge = type, tostring, ipairs, pairs, pcall, error, math.max, math.min, math.huge
 local setmetatable, getmetatable, tinsert, tremove = setmetatable, getmetatable, table.insert, table.remove
 local create, resume, status, running, giveWay = coroutine.create, coroutine.resume, coroutine.status, coroutine.running, coroutine.yield
 
@@ -71,7 +74,8 @@ lib.limit = lib.limit or 0      -- the limit of this frame
 -- lib.clock: nil when it cannot be trusted. lib.stood: its reading when the frame began. lib.from: its latest reading.
 -- lib.same: how often in this frame it did not rise. lib.working: jobs are chosen or run. lib.current: the job that runs,
 -- which goes on until the clock is at lib.til
--- A job, which is its handle: { owner, fn, key, options, priority, combat, waiting, co, yield, after, asked, told, slices }
+-- A job, which is its handle: { owner, fn, key, options, priority, combat, group, number, waiting, co, slices, yield, after, asked, told }
+-- One that waits has those up to `waiting`: eight, without `combat`. A ninth doubles the memory of its table.
 -- An addon rests when none of its jobs may run before lib.time is past `wake`, or a fight begins or ends (`fought`), or its list
 -- changes. The length of the list, `count`, shows also what a function of MINOR 1 did that an addon has kept in a local.
 local Jobs, Handle = lib.prototype, lib.handlePrototype
@@ -92,7 +96,9 @@ function lib:New(name, opts)
 	if opts.maxMs ~= nil then setLimit(name, opts.maxMs, "New: maxMs") end
 	return setmetatable({
 		name = name,
-		list = {},                   -- the jobs that have not ended, the first to run first
+		list = {},                   -- the jobs that have not ended and are not paused, the first to run first
+		paused = {},                 -- group -> its jobs in the same order, only while it is paused; nil in an object of MINOR 1
+		newest = 0,                  -- the number of its newest job: they count up. nil in an object of MINOR 1 too
 		queued = {}, begun = {},     -- key -> the job that has not begun, and the one that has
 		errors = {}, errorCount = 0,
 		reported = {}, reportedCount = 0,
@@ -185,38 +191,61 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- What waits
 ---------------------------------------------------------------------------------------------------------------------
-local function enter(job)
-	local self, list = job.owner, job.owner.list
-	local at = #list + 1
-	while at > 1 and list[at - 1].priority < job.priority do at = at - 1 end
-	if #lib.busy == 0 then lib.floor = lib.top end      -- nobody was waiting: the same as in lib._Update
-	if #list == 0 then      -- an addon without jobs rests
-		tinsert(lib.busy, self)
-		self.wake, self.fought, self.count = huge, lib.fighting, 0
-	end
-	tinsert(list, at, job)
-	if job.key ~= nil then self.queued[job.key] = job end
-	job.waiting = true
-	lib.frame:Show()
-end
-
 local function take(list, what)
 	for at, entry in ipairs(list) do
 		if entry == what then tremove(list, at) return end
 	end
 end
 
+-- The jobs of the group of this one, while it is paused; else nil.
+local function pausedWith(job)
+	local paused = job.owner.paused
+	return paused and paused[job.group]
+end
+
+-- Puts a job in its place in one of the lists of its addon, `at` or before it, and returns that place.
+local function put(list, job, at)
+	local self, other = job.owner, list[at - 1]
+	if #list == 0 and list == self.list then      -- an addon without jobs rests
+		if #lib.busy == 0 then lib.floor = lib.top end      -- nobody was waiting: the same as in lib._Update
+		tinsert(lib.busy, self)
+		self.wake, self.fought, self.count = huge, lib.fighting, 0
+		lib.frame:Show()
+	end
+	-- one of MINOR 1 has no number: it is older
+	while other and (other.priority < job.priority or other.priority == job.priority and (other.number or 0) > job.number) do
+		at = at - 1
+		other = list[at - 1]
+	end
+	tinsert(list, at, job)
+	return at
+end
+
+local function enter(job)
+	local self, list = job.owner, pausedWith(job) or job.owner.list
+	self.newest = (self.newest or 0) + 1
+	job.number = self.newest
+	put(list, job, #list + 1)
+	if job.key ~= nil then self.queued[job.key] = job end
+	job.waiting = true
+end
+
+-- The list of an addon has lost jobs: another may run now, or there is none.
+local function shrunk(self)
+	self.wake = nil
+	if #self.list == 0 then take(lib.busy, self) end
+	if #lib.busy == 0 then lib.frame:Hide() end
+end
+
 local function leave(job)
 	local self, key = job.owner, job.key
 	job.waiting = false
-	self.wake = nil
-	take(self.list, job)
+	take(pausedWith(job) or self.list, job)
 	if key ~= nil then
 		if self.queued[key] == job then self.queued[key] = nil end
 		if self.begun[key] == job then self.begun[key] = nil end
 	end
-	if #self.list == 0 then take(lib.busy, self) end
-	if #lib.busy == 0 then lib.frame:Hide() end
+	shrunk(self)
 end
 
 function Handle:Cancel()
@@ -245,7 +274,40 @@ function Jobs:Waiting(key)
 	return self.begun[key] ~= nil or self.queued[key] ~= nil
 end
 
-function Jobs:Count() return #self.list end
+function Jobs:Count()
+	local n = #self.list
+	for _, jobs in pairs(self.paused or {}) do n = n + #jobs end
+	return n
+end
+
+function Jobs:SetPaused(group, paused)
+	if group == nil or group ~= group then error(MAJOR .. ": SetPaused: the group must be a value, and not NaN", 2) end
+	self.paused = self.paused or {}
+	local list, jobs = self.list, self.paused[group]
+	if not jobs == not paused then return end
+	if paused then
+		jobs = {}
+		self.paused[group] = jobs
+		local kept = 0
+		for at = 1, #list do
+			local job = list[at]
+			list[at] = nil
+			if pausedWith(job) then
+				jobs[#jobs + 1] = job
+				if lib.current == job then lib.til = -huge end      -- it gives way at its next yield
+			else
+				kept = kept + 1
+				list[kept] = job
+			end
+		end
+		if #jobs > 0 then shrunk(self) end
+	else
+		self.paused[group] = nil
+		local place = #list + 1      -- both lists are in order: from the last to the first, one walk is enough
+		for at = #jobs, 1, -1 do place = put(list, jobs[at], place) end
+	end
+	self.place = nil
+end
 
 function Jobs:SetMaxMs(ms)
 	setLimit(self.name, ms, "SetMaxMs: the ms")
@@ -340,7 +402,7 @@ local function ready(job)
 		end
 	end
 	job.after = nil
-	return job.waiting
+	return job.waiting and not pausedWith(job)
 end
 
 -- True when all the addons rest in this frame; then what GetTime said, if it was asked. The seconds are not added here: the next
@@ -364,6 +426,7 @@ local function allRest()
 end
 
 local function toTheEnd(self)
+	if #self.list == 0 then return end
 	take(lib.busy, self)
 	tinsert(lib.busy, self)
 end
@@ -395,12 +458,12 @@ local function choose(asked)
 					addon.place, addon.wake = place, nil
 					if not full then break end
 					toTheEnd(addon)      -- the others are looked at first the next time
-					return best and best.waiting and best or nil
+					return best
 				end
 			end
 		end
 	end
-	return best and best.waiting and best or nil
+	return best
 end
 
 -- The yield of a job. In the common case only the clock is read.
@@ -425,7 +488,7 @@ end
 local function slice(job)
 	local self, key, clock = job.owner, job.key, lib.clock
 	if not job.co then
-		job.co = create(job.fn)
+		job.co, job.slices = create(job.fn), 0
 		job.yield = function(seconds) lib._Yield(job, seconds) end
 		if key ~= nil then self.queued[key], self.begun[key] = nil, job end
 	end
@@ -445,7 +508,7 @@ local function slice(job)
 		if not ok then record(self, err, key, job.asked and lua and "yield" or nil, job.co) end
 	end
 	if now and (self.onMeasure or not ok) then pay(self, now) end
-	if #self.list > 0 then toTheEnd(self) end      -- objects with the same name take turns
+	toTheEnd(self)      -- objects with the same name take turns
 end
 
 -- The next slice, or false when there is none, or `only` is given and another job goes first.
@@ -456,7 +519,8 @@ local function step(only)
 	elseif only.owner.wake and only.owner.fought == lib.fighting then
 		only.owner.count = only.owner.count + 1      -- it was looked at: the others need no look because of it
 	end
-	if job and (not only or job == only) then slice(job) return true end
+	-- a `hold` asked after it was chosen may have cancelled or paused it
+	if job and job.waiting and not pausedWith(job) and (not only or job == only) then slice(job) return true end
 	if lib.clock then lib.spent = lib.spent + max(lib.clock() - lib.from, 0) end
 	return false
 end
@@ -477,8 +541,9 @@ end
 
 function Jobs:Run(fn, key, options)
 	if type(fn) ~= "function" then error(MAJOR .. ": Run: fn must be a function", 2) end
-	if key ~= key or isHandle(key) then error(MAJOR .. ": Run: NaN and a handle cannot be a key", 2) end
 	if options ~= nil and type(options) ~= "table" then error(MAJOR .. ": Run: the options must be a table", 2) end
+	local group = options and options.group
+	if key ~= key or group ~= group or isHandle(key) then error(MAJOR .. ": Run: NaN and a handle cannot be a key, nor NaN a group", 2) end
 	local priority = options and options.priority or 0
 	if type(priority) ~= "number" or priority ~= priority then error(MAJOR .. ": Run: the priority must be a number", 2) end
 	local job = key ~= nil and self.queued[key]
@@ -488,14 +553,14 @@ function Jobs:Run(fn, key, options)
 	end
 	if not lib.frame then return nil end
 	job = setmetatable({ owner = self, fn = fn, key = key, options = options, priority = priority,
-		combat = options and options.combat, slices = 0 }, lib.handleMeta)
+		combat = options and options.combat, group = group }, lib.handleMeta)
 	local time = not lib.working and ask(GetTime) or nil
 	if time ~= nil and time ~= lib.at then
 		newFrame(time)
 		lib.drawn = false
 	end
 	enter(job)
-	if not lib.working and lib.spent < lib.limit and left(self) > 0 then
+	if not lib.working and not pausedWith(job) and lib.spent < lib.limit and left(self) > 0 then
 		lib.working = true
 		step(job)
 		lib.working = false
@@ -517,11 +582,16 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 function Jobs:DebugLines()
 	local own = lib.own[self.name]
-	local lines = { ("Jobs: %d waiting, %d error(s)%s"):format(#self.list, self.errorCount, own and (", at most %g ms a frame"):format(own.max) or "") }
-	for _, job in ipairs(self.list) do
-		lines[#lines + 1] = ("%s: %s%s"):format(job.key == nil and "-" or tostring(job.key),
-			job.co and ("begun, %d slice(s)"):format(job.slices) or "not begun",
-			job.priority ~= 0 and (", priority %g"):format(job.priority) or "")
+	local lines = { ("Jobs: %d waiting, %d error(s)%s"):format(self:Count(), self.errorCount, own and (", at most %g ms a frame"):format(own.max) or "") }
+	local lists = { self.list }
+	for _, jobs in pairs(self.paused or {}) do lists[#lists + 1] = jobs end
+	for _, jobs in ipairs(lists) do
+		for _, job in ipairs(jobs) do
+			lines[#lines + 1] = ("%s: %s%s%s"):format(job.key == nil and "-" or tostring(job.key),
+				job.co and ("begun, %d slice(s)"):format(job.slices) or "not begun",
+				job.priority ~= 0 and (", priority %g"):format(job.priority) or "",
+				pausedWith(job) and ", paused with " .. tostring(job.group) or "")
+		end
 	end
 	for _, e in ipairs(self.errors) do lines[#lines + 1] = ("  error in %s: %s"):format(tostring(e.key or "-"), shown(e.message)) end
 	return lines

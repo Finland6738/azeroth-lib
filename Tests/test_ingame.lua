@@ -1897,8 +1897,9 @@ it("limit: one command and one fight, every line has an answer, and nothing is l
 	for _, short in ipairs({ false, 1, 2 }) do
 		local pc, report = limitAlone(nil, short)
 		eq(failures(report), "")
-		has(report, "== Module checks: 7 passed, 0 failed, 0 not run ==")
+		has(report, "== Module checks: 9 passed, 0 failed, 0 not run ==")
 		eq(lines(report, "not run"), 0)
+		has(line(report, "to stop and let go a group"), " ms")
 		has(line(report, "fights that were needed"), short and ": 2" or ": 1")
 		has(line(report, "in a fight with 200 jobs waiting"), "ms on average")
 		noneOf(report)
@@ -1916,6 +1917,9 @@ it("limit: a defect put in the module on purpose is caught by its check", functi
 		{ "if lib.fighting and not job.combat then return false end", "", "no job without combat works" },
 		{ "lib.fighting and COMBAT or LIMIT", "LIMIT", "no frame of the fight longer" },
 		{ "	if inFight() ~= fought then return false end\n", "", "in the first frame after the fight" },
+		{ "		if #jobs > 0 then shrunk(self) end\n", "", "the frame of Jobs is hidden" },
+		{ "local paused = job.owner.paused\n", "local paused\n", "the jobs of a paused group do not work" },
+		{ "for at = #jobs, 1, -1 do", "for at = 1, #jobs do", "by priority and then by age" },
 	}) do
 		local _, report = limitAlone(function(path, source)
 			if not path:find("AzerothLib-Jobs-1.0.lua", 1, true) then return source end

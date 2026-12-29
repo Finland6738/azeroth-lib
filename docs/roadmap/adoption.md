@@ -89,7 +89,7 @@ It takes **two modules of eight, one for each release**:
 1. ***Comm*, on its main branch since 2026-12-28**, in no release and **not tried in the game yet**. Accord is its pilot. The bytes on the wire are the same as before, so its
    versions still understand each other, and three rare defects go: two long messages that mixed and were both lost, half a message kept for the
    whole session, an urgent message that waited behind a long one. *Comm* needed no change.
-2. ***Jobs*, later**: after two additions here, the release with *Comm*, and some time of Threatwarden's `v1.2.0` with the players.
+2. ***Jobs*, later**: after three additions here, the release with *Comm*, and some time of Threatwarden's `v1.2.0` with the players.
 
 The other six stay out: Accord has code that does the same or more, and *Client* would change the keys of its saved data.
 
@@ -98,6 +98,9 @@ The other six stay out: Accord has code that does the same or more, and *Client*
 - ***Jobs*, wanted by the owner (2026-12-28), written on 2026-12-29 ([M6.6](M6-stable.md)), in no release and not tried in the game yet:** a limit in ms for one addon, under the common one, that can change while
   playing; and no work in the frames where no waiting job may run. With 200 jobs waiting in a fight *Jobs* cost 8,580 instructions a frame in Accord's measure, Accord's own code 28; measured here, 5,077 before and 97 now.
   The module weighs about 6 KB more, which matters to Threatwarden when it takes the next release.
+- ***Jobs*, written on 2026-12-29 ([M6.7](M6-stable.md)), in no release and not tried in the game yet:** groups of jobs that wait at no cost. In an instance most of Accord's jobs wait until the player leaves. Held one by one they cost 32,746
+  instructions a frame in Accord's measure, with 200 of them and a short job at work; in a trial with a first form of the groups, 3,842. Accord would name a group for the jobs that wait outside, and stop it at
+  the events of the door. The module weighs about 4 KB more again; the tests of Threatwarden's `v1.2.0` on long work pass with it, tried in a copy.
 - ***Bus*, not decided:** with 630 listeners it holds 114 KB, Accord's own 64.
 - ***Timers*, not decided:** 40 repetitions of one second ask the client for 2,400 timers a minute, where one repeating timer each is enough.
 

@@ -1,4 +1,5 @@
--- /aztest limit: what Jobs has since MINOR 2 (docs/adr/0015), the limit of one addon and the frames in which no job may run.
+-- /aztest limit: what Jobs has since MINOR 2 (docs/adr/0015, 0016), the limit of one addon, the frames in which no job may run,
+-- and the groups that stop and go on.
 -- Optional, so not in /aztest session. About ten seconds out of combat, then one fight: docs/checklists/M6-jobs.md.
 local _, ns = ...
 local m2, session = ns.m2, ns.session
@@ -21,6 +22,9 @@ title("rest", "module: what it leaves of a frame is for another addon")
 title("change", "module: SetMaxMs(2) gives it more while its work goes on")
 title("held", "module: jobs that are held work within half a second when hold lets them go")
 title("heldCost", "client: time of a frame of Jobs with 200 jobs held")
+title("paused", "module: the jobs of a paused group do not work, also one that has begun, and the frame of Jobs is hidden")
+title("back", "module: when the group goes on they work, by priority and then by age, and the begun one ends")
+title("pauseCost", "client: time to stop and let go a group of 200 jobs")
 title("waited", "module: no job without combat works in the fight")
 title("fightCost", "client: time of a frame of Jobs in a fight with 200 jobs waiting")
 title("fight", "module: a job with combat holds no frame of the fight longer than 1 ms and one unit, with maxMs 2")
@@ -113,6 +117,43 @@ function steps.held(state, go)
 	end)
 end
 
+function steps.groups(state, go)
+	local jobs, units, order = Jobs:New("Groups"), 0, {}
+	jobs:Run(function(yield)
+		for _ = 1, 3 do
+			units = units + 1
+			yield(0)
+		end
+	end, "begun", { group = "out" })
+	jobs:SetPaused("out", true)
+	local function goAndStop()
+		jobs:SetPaused("out", false)
+		jobs:SetPaused("out", true)
+	end
+	for i = 1, MANY do
+		jobs:Run(function() order[#order + 1] = i end, nil, { group = "out", priority = i % 2 })
+		if i == MANY / 2 then goAndStop() end      -- some have been moved more often than others
+	end
+	local from = clock()
+	goAndStop()
+	session.fact(state, T.pauseCost, ("%.3f ms"):format(clock() - from))
+	ns.later(1, function()
+		local shown = m2.yes(function() return Jobs.frame:IsShown() end)
+		session.check(state, T.paused, units <= 1 and #order == 0 and not shown, "none, and hidden",
+			("%d worked, the begun one did %d of 3, the frame is %s"):format(#order, units, shown and "shown" or "hidden"))
+		jobs:SetPaused("out", false)
+		ns.later(0.5, function()
+			local wrong = 0
+			for at, i in ipairs(order) do      -- the odd ones have the higher priority
+				if i ~= (at <= MANY / 2 and 2 * at - 1 or 2 * at - MANY) then wrong = wrong + 1 end
+			end
+			session.check(state, T.back, #order == MANY and wrong == 0 and units == 3 and jobs:Count() == 0, MANY .. " in their order",
+				("%d, out of their place %d, the begun one did %d of 3"):format(#order, wrong, units))
+			go()
+		end)
+	end)
+end
+
 function steps.fight(state, go)
 	local fight = {}      -- a new one when a fight was too short
 	local function fighting() return m2.yes(InCombatLockdown) end
@@ -181,16 +222,16 @@ function steps.fight(state, go)
 end
 
 session.add({
-	key = "limit", title = "The limit of one addon, and jobs that wait", titles = titles, optional = true,
+	key = "limit", title = "The limit of one addon, jobs that wait and groups that stop", titles = titles, optional = true,
 	limit = false,      -- it waits for a fight: when, only the player knows
-	help = "optional: the limit of one addon and 200 jobs that wait in a fight; docs/checklists/M6-jobs.md says what to do",
+	help = "optional: the limit of one addon, a group of jobs that stops, and 200 jobs that wait in a fight; docs/checklists/M6-jobs.md says what to do",
 	begin = function(state, done)
 		if type(clock) ~= "function" then
 			for _, name in ipairs(titles) do session.skip(state, name, "this client has no debugprofilestop") end
 			return done()
 		end
 		session.tell("wait, about ten seconds. The game may stutter: that is on purpose")
-		local order, at = { "limit", "held", "fight" }, 0
+		local order, at = { "limit", "held", "groups", "fight" }, 0
 		local function go()
 			at = at + 1
 			if not order[at] then return done() end

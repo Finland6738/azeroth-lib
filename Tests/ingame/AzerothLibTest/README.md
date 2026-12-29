@@ -151,7 +151,7 @@ Some questions need a `/reload` or a login in the middle: what comes back from t
 | `/aztest session` | starts these checks, out of combat. **Type it once, then do what the line `NEXT:` in the chat says**: `/reload`, or log out and in. After each start the addon goes on by itself, and at the end shows the report |
 | `/aztest session report` | what is known so far |
 | `/aztest store`, `/aztest jobs`, `/aztest comm`, `/aztest texts`, `/aztest letters` | the same for one part only, by its key: for what must be run again |
-| `/aztest limit` | optional: the limit of one addon of *Jobs*, and 200 jobs that wait. Ten seconds out of combat, then one fight; no `/reload`. [What to do](../../../docs/checklists/M6-jobs.md) |
+| `/aztest limit` | optional: the limit of one addon of *Jobs*, a group of jobs that stops and goes on, and 200 jobs that wait. Ten seconds out of combat, then one fight; no `/reload`. [What to do](../../../docs/checklists/M6-jobs.md) |
 | `/aztest hands` | optional: the game ended by force, and a file that cannot be read. [M3](../../../docs/checklists/M3.md) says what to do |
 | `/aztest reset` | also forgets these checks, and empties their variables |
 

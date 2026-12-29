@@ -70,4 +70,16 @@ with realms stays, tested offline only; it would be checked if another version i
   - [ ] It passed in the game: `/aztest limit`, [one command and one fight](../checklists/M6-jobs.md).
   - [ ] It is in a released tag, which Accord pins. *The owner decides when.*
 
+### M6.7 — *Jobs*: groups that stop and go on
+- Branch: `step/m6-7-jobs-groups`
+- Depends on: M6.6
+- Scope: what Accord found when it measured M6.6 with its own work: jobs that wait for the end of an instance weigh on each frame in which another of its jobs works ([adoption](adoption.md#accord-the-second)). The owner said yes on
+  2026-12-29. Decision: [ADR 0016](../adr/0016-groups-of-jobs-that-stop-and-go-on.md).
+- Done when:
+  - [x] An addon stops the jobs of a group and lets them go on, and 200 of them cost a frame nothing meanwhile.
+  - [x] They come back to their place, and none is lost or runs twice: a hundred scenes of chance against a model of the rules, and sixty in which `hold` and `onMeasure` stop and let go.
+  - [x] An addon without groups works as before, unit by unit and frame by frame; objects and jobs of `v0.5.0` go on.
+  - [ ] It passed in the game, in the same command and fight as M6.6: `/aztest limit`, [the page](../checklists/M6-jobs.md).
+  - [ ] It is in a released tag, which Accord pins: `v0.6.0`, *with M6.6; the owner decides when.*
+
 ### M6.R — Release `v1.0.0`

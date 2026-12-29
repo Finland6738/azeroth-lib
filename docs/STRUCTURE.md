@@ -116,6 +116,7 @@ each page of the [manual](wiki/Home.md). *Bus*, *Comm* and *Timers* were release
 | A wrong `maxFailures`, or a wrong option of *Report*, counts as missing; a wrong `hold`, `maxMs` or option of *Store* raises | *Timers*, *Report*; *Jobs*, *Store* | without the first two the addon still does its work; without the others it would do something else |
 | A `cleanError` that raises leaves the text as it was | *Bus*, *Timers*, *Jobs* | released. A report cleans it again |
 | `accept` that raises reaches who called `Emit` | *Bus* | released |
+| Two ways to stop a job, and two words: a job is *held* by the option `hold`, and *paused* with its group by `SetPaused` | *Jobs* | with the first the module asks, for one job; with the second the addon says, for many, and they cost nothing meanwhile |
 | A key is a text; elsewhere any value | `key` of *Comm* | released; it is joined to the name of the lane |
 | The sections of `DebugLines` are sorted; those of *Jobs* are in the order of the work | *Bus*, *Timers*; *Jobs* | in *Jobs* the order is what one looks for |
 

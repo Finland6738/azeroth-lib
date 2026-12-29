@@ -1326,6 +1326,15 @@ it("rest: a job asked in a fight that must wait too is looked at alone, not the 
 	end
 end)
 
+it("rest: the first job of an addon, asked in a fight, is looked at once and not again", function()
+	local jobs = newJobs("One")
+	fill()
+	Client.lockdown = true
+	frame() frame()
+	jobs:Run(function() end)
+	eq((costs(5, 120)), 0)
+end)
+
 it("rest: a job seen in a fight as short as one frame is not forgotten after it", function()
 	local jobs, other, log = newJobs("A"), newJobs("Other"), {}
 	local function wait(yield) yield(60) end
@@ -1602,4 +1611,680 @@ it("an addon without maxMs: a hundred scenes of chance run each unit in the same
 		all = all + #old
 	end
 	eq(all > 20000, true, all)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Groups: jobs that an addon stops and lets go on (docs/adr/0016)
+---------------------------------------------------------------------------------------------------------------------
+local OUT = { group = "out" }
+local function frames(n) for _ = 1, n do frame() end end
+
+it("groups: paused jobs do nothing, the others work, and they come back to their place: priority, then age", function()
+	local jobs, log = newJobs(), {}
+	fill()
+	jobs:Run(say(log, "a"), nil, OUT)
+	jobs:Run(say(log, "b"))
+	jobs:Run(say(log, "c"), nil, { group = "out", priority = 2 })
+	jobs:Run(say(log, "d"), nil, { priority = 1 })
+	jobs:Run(say(log, "e"), nil, OUT)
+	jobs:SetPaused("out", true)
+	jobs:Run(say(log, "f"), nil, { group = "out", priority = 1 })      -- asked while it is paused
+	jobs:Run(say(log, "g"))
+	jobs:Run(say(log, "h"), nil, OUT)
+	eq(jobs:Count(), 8)
+	jobs:SetPaused("out", false)
+	drain()
+	eq(said(log), "c d f a b e g h", "as if there had been no pause")
+	log = {}
+	jobs:SetPaused("out", true)
+	for _, name in ipairs({ "a", "b", "c", "d" }) do jobs:Run(say(log, name), nil, name < "c" and OUT or nil) end
+	frames(5)
+	eq(said(log), "c d")
+	jobs:SetPaused("out", false)
+	eq(said(log), "c d", "the call runs nothing itself")
+	frame()
+	eq(said(log), "c d a b")
+end)
+
+it("groups: with only paused jobs the frame of the module is hidden, and it is shown again when they go on", function()
+	local jobs, log = newJobs(), {}
+	fill()
+	jobs:Run(say(log, "a"), nil, OUT)
+	jobs:Run(say(log, "b"), nil, { group = "other" })
+	jobs:SetPaused("out", true)
+	eq(driver().shown, true)
+	jobs:SetPaused("other", true)
+	eq(driver().shown, false)
+	eq(#lib().busy, 0)
+	jobs:Run(say(log, "c"), nil, OUT)
+	eq(driver().shown, false, "one more that is paused does not show it")
+	jobs:SetPaused("nobody", true)
+	jobs:SetPaused("nobody", false)
+	eq(driver().shown, false, "a group without jobs neither")
+	jobs:SetPaused("out", false)
+	eq(driver().shown, true)
+	drain()
+	eq(said(log), "a c")
+	jobs:SetPaused("other", false)
+	drain()
+	eq(said(log), "a c b")
+	eq(#lib().busy, 0)
+end)
+
+it("groups: Run into a paused group does not work at once and asks no hold; without a pause a group changes nothing", function()
+	local asked, log = 0, {}
+	local jobs = newJobs("A", { hold = function() asked = asked + 1 return false end })
+	jobs:SetPaused("out", true)      -- before any job of it exists
+	local handle = jobs:Run(say(log, "a"), nil, OUT)
+	eq(handle:Waiting(), true)
+	frames(5)
+	eq(#log + asked, 0)
+	jobs:Run(say(log, "b"), nil, { group = "other" })
+	eq(said(log), "b", "at once")
+	jobs:SetPaused("out", false)
+	jobs:Run(say(log, "c"), nil, OUT)
+	eq(said(log), "b", "the older goes first")
+	frame()
+	eq(said(log), "b a c")
+	jobs:Run(say(log, "d"), nil, OUT)
+	eq(said(log), "b a c d")
+end)
+
+it("groups: a group is of one object, and any value but NaN names it", function()
+	local a, b, log = newJobs("X"), newJobs("X"), {}
+	local t = {}
+	for _, group in ipairs({ "g", 5, true, false, t }) do
+		a:SetPaused(group, true)
+		a:Run(say(log, "a"), nil, { group = group })
+		eq(#log, 0, tostring(group))
+		b:Run(say(log, "b"), nil, { group = group })
+		eq(said(log), "b", tostring(group))
+		a:SetPaused(group, false)
+		frame()
+		eq(said(log), "b a", tostring(group))
+		log = {}
+	end
+	for what, call in pairs({ ["SetPaused: the group"] = function() a:SetPaused(nil, true) end, ["not NaN"] = function() a:SetPaused(0 / 0, true) end,
+		["nor NaN a group"] = function() local made = a:Run(say(log, "never"), nil, { group = 0 / 0 }) return made end }) do
+		local ok, err = pcall(call)
+		eq(ok, false, what)
+		eq(err:find("^%[?.*test_jobs.lua") ~= nil and err:find(what, 1, true) ~= nil, true, err)
+	end
+	eq(a:Count() + #log, 0)
+	a:Run(say(log, "plain"))
+	eq(said(log), "plain", "and what raised changed nothing")
+end)
+
+it("groups: called twice with one value it changes nothing, and `paused` counts as true or false", function()
+	local jobs, log = newJobs(), {}
+	fill()
+	jobs:Run(say(log, "a"), nil, OUT)
+	jobs:SetPaused("out", 1)
+	jobs:SetPaused("out", true)
+	eq(jobs:Count(), 1)
+	frames(3)
+	eq(#log, 0)
+	jobs:SetPaused("out")
+	jobs:SetPaused("out", false)
+	eq(jobs:Count(), 1)
+	drain()
+	eq(said(log), "a")
+end)
+
+it("groups: a job that pauses its own group gives way at its next yield, and goes on from there", function()
+	local jobs, log = newJobs(), {}
+	fill()
+	jobs:Run(function(yield)
+		log[#log + 1] = 1
+		jobs:SetPaused("out", true)
+		log[#log + 1] = 2
+		yield()
+		log[#log + 1] = 3
+		-- off and on again, and off and on without a yield: nothing is lost
+		jobs:SetPaused("out", true)
+		jobs:SetPaused("out", false)
+		yield()
+		log[#log + 1] = 4
+	end, "k", OUT)
+	jobs:Run(say(log, "next"), nil, OUT)
+	jobs:Run(say(log, "free"))
+	frame()
+	eq(said(log), "1 2 free")
+	eq(driver().shown, false)
+	eq(jobs:Waiting("k"), true)
+	jobs:SetPaused("out", false)
+	drain()
+	eq(said(log), "1 2 free 3 4 next")
+end)
+
+it("groups: a job that pauses its own group and ends, or raises, is over", function()
+	local jobs, log = newJobs("A", { quietErrors = true }), {}
+	for i = 1, 2 do
+		jobs:SetPaused("out", false)
+		local handle = jobs:Run(function() jobs:SetPaused("out", true) if i == 2 then error("no", 0) end end, "k", OUT)
+		eq(handle:Waiting(), false)
+		eq(jobs:Count(), 0)
+		eq(jobs:Waiting("k"), false)
+		eq(driver().shown, false)
+	end
+	eq(jobs.errorCount, 1)
+	jobs:SetPaused("out", false)
+	jobs:Run(say(log, "k"), "k", OUT)
+	eq(said(log), "k")
+end)
+
+it("groups: a job stops and lets go another group: its slice goes on, and the next ones follow", function()
+	local slices, log = 0, {}
+	local jobs = newJobs("A", { onMeasure = function() slices = slices + 1 end })
+	fill()
+	jobs:Run(function(yield)
+		jobs:SetPaused("out", true)
+		yield()
+		log[#log + 1] = "first"
+		yield(0)
+		jobs:SetPaused("out", false)
+		log[#log + 1] = "second"
+		yield(0)
+		log[#log + 1] = "third"
+	end, nil, { priority = 1 })
+	jobs:Run(say(log, "a"), nil, OUT)
+	frame()
+	eq(said(log), "first")
+	eq(slices, 1)
+	frame()
+	eq(said(log), "first second a", "in the same frame")
+	frame()
+	eq(said(log), "first second a third")
+end)
+
+it("groups: onError, cleanError and onMeasure may stop and let go", function()
+	local jobs, log = nil, {}
+	jobs = newJobs("A", { quietErrors = true, onError = function() jobs:SetPaused("out", true) end,
+		onMeasure = function(_, key) if key == "go" then jobs:SetPaused("out", false) elseif key == "stop" then jobs:SetPaused("out", true) end end })
+	fill()
+	jobs:Run(function() error("no", 0) end)
+	jobs:Run(say(log, "a"), nil, OUT)
+	frame()
+	eq(#log, 0)
+	eq(driver().shown, false)
+	jobs:Run(say(log, "go"), "go")
+	drain()
+	eq(said(log), "go a")
+	-- the job that was measured is of the group: begun, then over
+	fill()
+	jobs:Run(function(yield) yield(0) log[#log + 1] = "b" end, "stop", OUT)
+	frame()
+	eq(driver().shown, false)
+	eq(jobs:Count(), 1)
+	jobs:SetPaused("out", false)
+	drain()
+	eq(said(log), "go a b")
+	eq(jobs:Count(), 0)
+	eq(#lib().busy, 0)
+end)
+
+it("groups: a hold that stops the group of the job it is asked about, or cancels it: it does not run, and the others do in that frame", function()
+	for _, how in ipairs({ "SetPaused", "Cancel" }) do
+		local jobs, log, stop = nil, {}, true
+		jobs = newJobs(how, { hold = function(key)
+			if key == "k" and stop then
+				if how == "Cancel" then jobs:Cancel("k") else jobs:SetPaused("out", true) end
+			end
+			return false
+		end })
+		jobs:Run(say(log, "k"), "k", OUT)
+		eq(#log, 0)
+		eq(driver().shown, false)
+		jobs:Cancel("k")
+		jobs:SetPaused("out", false)
+		fill()
+		jobs:Run(say(log, "k"), "k", OUT)
+		jobs:Run(say(log, "free"))
+		jobs:Run(say(log, "free"))
+		frame()
+		eq(said(log), "free free")
+		stop = false
+		jobs:SetPaused("out", false)
+		drain()
+		eq(said(log), how == "Cancel" and "free free" or "free free k")
+	end
+end)
+
+it("groups: a hold that stops or cancels the job just chosen, of another object: it does not run, and nothing is lost", function()
+	for _, how in ipairs({ "SetPaused", "Cancel" }) do
+		local log, stop = {}, false
+		local first = newJobs("First " .. how)
+		local second = newJobs("Second " .. how, { hold = function()
+			if not stop then return false end
+			if how == "Cancel" then first:Cancel("k") else first:SetPaused("out", true) end
+			return true
+		end })
+		fill()
+		first:Run(say(log, "chosen"), "k", OUT)
+		second:Run(say(log, "other"))
+		lib().used["First " .. how] = lib().top + 9      -- it is looked at first, and the second has a better right
+		stop = true
+		frame()
+		eq(#log, 0)
+		eq(first:Count(), how == "Cancel" and 0 or 1)
+		stop = false
+		first:SetPaused("out", false)
+		drain()
+		eq(said(log), how == "Cancel" and "other" or "chosen other")
+	end
+end)
+
+it("groups: a hold that stops all the jobs, or cancels them, and takes the whole frame leaves no frame shown", function()
+	for _, how in ipairs({ "SetPaused", "Cancel" }) do
+		local jobs
+		jobs = newJobs(how, { hold = function()
+			if how == "Cancel" then jobs:Cancel("k") else jobs:SetPaused("out", true) end
+			work(9)
+			return false
+		end })
+		fill()
+		jobs:Run(function() end, "k", OUT)
+		frames(3)
+		eq(#lib().busy, 0, how)
+		eq(driver().shown, false, how)
+		jobs:SetPaused("out", false)
+		jobs:Cancel("k")
+	end
+end)
+
+it("groups: Cancel, Waiting, Count and DebugLines know the paused jobs, waiting and begun", function()
+	local jobs, log = newJobs(), {}
+	fill()
+	local begun = jobs:Run(function(yield) yield(0) log[#log + 1] = "never" end, "begun", { group = "out", priority = 1 })
+	frame()
+	fill()
+	local byKey, byHandle = jobs:Run(say(log, "never"), "key", OUT), jobs:Run(say(log, "never"), nil, OUT)
+	jobs:Run(say(log, "kept"), "kept", OUT)
+	jobs:SetPaused("out", true)
+	eq(table.concat(jobs:DebugLines(), "; "), "Jobs: 4 waiting, 0 error(s); begun: begun, 1 slice(s), priority 1, paused with out; key: not begun, paused with out; "
+		.. "-: not begun, paused with out; kept: not begun, paused with out")
+	eq(jobs:Count(), 4)
+	eq(jobs:Waiting("key") and jobs:Waiting("begun") and jobs:Waiting(byHandle) and byHandle:Waiting() and begun:Waiting(), true)
+	eq(jobs:Cancel("key"), true)
+	eq(jobs:Cancel("key"), false)
+	eq(byKey:Waiting(), false)
+	eq(byHandle:Cancel(), true)
+	eq(jobs:Cancel(begun), true)
+	eq(begun:Cancel(), false)
+	eq(jobs:Count(), 1)
+	eq(driver().shown, false)
+	jobs:SetPaused("out", false)
+	drain()
+	eq(said(log), "kept")
+	eq(jobs:Count(), 0)
+end)
+
+it("groups: one key, one job: the group of the one that waits counts, and a newer function does not change it", function()
+	local jobs, log = newJobs(), {}
+	jobs:SetPaused("out", true)
+	local handle = jobs:Run(say(log, "old"), "k", OUT)
+	eq(jobs:Run(say(log, "new"), "k"), handle)
+	eq(jobs:Run(say(log, "newer"), "k", { group = "other" }), handle)
+	frames(3)
+	eq(#log, 0)
+	eq(jobs:Count(), 1)
+	jobs:SetPaused("out", false)
+	drain()
+	eq(said(log), "newer")
+	fill()
+	log = {}
+	jobs:SetPaused("out", true)
+	jobs:Run(say(log, "old"), "k")
+	jobs:Run(say(log, "new"), "k", OUT)
+	drain()
+	eq(said(log), "new", "it waits in no group")
+end)
+
+it("groups: behind a begun job that is paused the newer one with its key waits, also of no group, and costs no look", function()
+	local jobs, log = newJobs(), {}
+	local first = jobs:Run(function(yield) yield(0) log[#log + 1] = "first" end, "k", OUT)
+	jobs:SetPaused("out", true)
+	jobs:Run(say(log, "second"), "k")
+	jobs:Run(say(log, "other"))
+	frames(3)
+	eq(said(log), "other")
+	eq(jobs:Count(), 2)
+	jobs:SetPaused("out", false)
+	drain()
+	eq(said(log), "other first second")
+	-- the first is cancelled while it is paused: the second begins
+	log = {}
+	first = jobs:Run(function(yield) yield(0) log[#log + 1] = "first" end, "k", OUT)
+	jobs:SetPaused("out", true)
+	jobs:Run(say(log, "second"), "k")
+	frames(3)
+	first:Cancel()
+	frame()
+	eq(said(log), "second")
+	-- and the newer one of a paused group waits also after the first has ended
+	log = {}
+	jobs:Run(function(yield) yield(0) log[#log + 1] = "first" end, "k")
+	jobs:Run(say(log, "second"), "k", OUT)
+	frames(3)
+	eq(said(log), "first")
+	eq(driver().shown, false)
+	jobs:SetPaused("out", false)
+	drain()
+	eq(said(log), "first second")
+end)
+
+it("groups: with a fight, a group that goes on in it waits for its end, and one with combat works", function()
+	local jobs, log = newJobs(), {}
+	jobs:SetPaused("out", true)
+	jobs:Run(say(log, "after"), nil, OUT)
+	jobs:Run(say(log, "fight"), nil, { group = "out", combat = true })
+	Client.lockdown = true
+	frames(3)
+	jobs:SetPaused("out", false)
+	frames(3)
+	eq(said(log), "fight")
+	jobs:SetPaused("out", true)
+	Client.lockdown = false
+	frames(3)
+	eq(said(log), "fight", "the end of the fight lets go no paused job")
+	jobs:SetPaused("out", false)
+	frame()
+	eq(said(log), "fight after")
+end)
+
+it("groups: the seconds of a yield go on while its group is paused", function()
+	for _, pause in ipairs({ 1, 3 }) do
+		local jobs, back = newJobs(), nil
+		local from = Client.time
+		jobs:Run(function(yield) yield(2) back = Client.time end, nil, OUT)
+		frame()
+		jobs:SetPaused("out", true)
+		eq(driver().shown, false)
+		frames(pause * 64)
+		eq(back, nil)
+		jobs:SetPaused("out", false)
+		drain()
+		eq(back - from >= 2 and back - from <= math.max(2, pause) + 3 / 64, true, back - from)
+	end
+end)
+
+it("groups: hold is not asked for a paused job, and decides again when its group goes on", function()
+	local asked, on, log = 0, true, {}
+	local jobs = newJobs("A", { hold = function() asked = asked + 1 return on end })
+	jobs:Run(say(log, "a"), nil, OUT)
+	eq(asked, 1)
+	jobs:SetPaused("out", true)
+	frames(100)
+	eq(asked, 1)
+	jobs:SetPaused("out", false)
+	frames(3)
+	eq(asked, 2)
+	eq(#log, 0, "still held")
+	on = false
+	frames(40)
+	eq(said(log), "a")
+end)
+
+it("groups: maxMs counts for a group that goes on, and a paused addon gets no credit for the time it stood still", function()
+	local slow, other = newJobs("Slow", { maxMs = 1 }), newJobs("Other")
+	local free = newJobs("Free")
+	fill()
+	local a, b, c = worker(slow, 0.25, OUT), worker(other, 0.25), worker(free, 0.25, OUT)
+	slow:SetPaused("out", true)
+	free:SetPaused("out", true)
+	a() b() c()
+	frames(200)
+	eq(a() + c(), 0)
+	near(b(), 200 * LIMIT)
+	slow:SetPaused("out", false)
+	free:SetPaused("out", false)
+	for _ = 1, 20 do
+		frame()
+		local mine = a()
+		eq(mine <= 1, true, mine)
+	end
+	eq(b() >= 20, true, "the one that worked meanwhile goes on")
+	eq(c() <= 20 * LIMIT * 0.6, true)
+end)
+
+it("groups: a job of another group asked for as the first is paused is seen, also when the frame had no room", function()
+	local jobs, log = newJobs(), {}
+	Client.lockdown = true
+	frame()
+	jobs:Run(say(log, "never"), nil, { group = "out" })
+	jobs:Run(say(log, "never"))
+	frames(3)      -- it rests, with two jobs
+	frame(function()
+		newJobs("Filler"):Run(function() work(9) end, nil, { combat = true })
+		jobs:SetPaused("out", true)
+		jobs:Run(say(log, "x"), nil, { combat = true })      -- two again
+	end)
+	frame()
+	eq(said(log), "x")
+end)
+
+it("groups: stopped or let go while a slow hold is asked over many frames, no frame is lost and the order stays", function()
+	local log = {}
+	local jobs = newJobs("A", { hold = function(key) if type(key) == "number" then work(0.5) return true end return false end })
+	fill()
+	for i = 1, 40 do jobs:Run(function() end, i, i > 4 and OUT or nil) end
+	jobs:Run(say(log, "low"), "low", { priority = -1 })
+	frames(3)
+	eq(#log, 0)
+	jobs:SetPaused("out", true)
+	frame()
+	eq(said(log), "low", "with four that are held the next look comes to it at once")
+	local second = newJobs("B", { hold = function(key) if key then work(0.5) return true end return false end })
+	log = {}
+	fill()
+	for i = 1, 40 do second:Run(function() end, i) end
+	second:SetPaused("late", true)
+	second:Run(say(log, "high"), nil, { priority = 1, group = "late" })
+	frames(3)
+	second:SetPaused("late", false)
+	frame()
+	eq(said(log), "high", "at once, and not after the rest of the forty")
+end)
+
+it("groups: without a clock, without GetTime, and without frames", function()
+	for _, gone in ipairs({ "debugprofilestop", "GetTime" }) do
+		local jobs, log = newJobs("Without " .. gone), {}
+		local real = env()[gone]
+		frame()
+		env()[gone] = nil
+		frame()
+		jobs:SetPaused("out", true)
+		jobs:Run(function(yield) yield(0.1) log[#log + 1] = "a" end, nil, OUT)
+		jobs:Run(say(log, "b"))
+		frames(20)
+		eq(said(log), "b", gone)
+		eq(driver().shown, false, gone)
+		jobs:SetPaused("out", false)
+		frames(20)
+		eq(said(log), "b a", gone)
+		eq(driver().shown, false, gone)
+		env()[gone] = real
+	end
+	local other = newClient()
+	other.CreateFrame = nil
+	other.load(FILE)
+	local jobs = other.LibStub("AzerothLib-Jobs-1.0"):New("None")
+	jobs:SetPaused("out", true)
+	eq(jobs:Run(function() error("never") end, nil, OUT), nil)
+	jobs:SetPaused("out", false)
+	eq(jobs:Count(), 0)
+end)
+
+it("groups: paused jobs cost a frame nothing, and to stop and let go two hundred is one walk over the list", function()
+	local function instructions(fn)
+		local n = 0
+		debug.sethook(function() n = n + 1 end, "", 1)
+		fn()
+		debug.sethook()
+		return n
+	end
+	local seen = {}
+	for i, paused in ipairs({ 0, 200 }) do
+		local jobs = newJobs("Many " .. paused)
+		jobs:SetPaused("out", true)
+		for _ = 1, paused do jobs:Run(function() end, nil, OUT) end
+		frames(3)
+		eq(cost(), 0, "the frame is hidden")
+		jobs:Run(function(yield) while true do yield(0) end end)
+		frames(3)
+		seen[i] = cost()
+		jobs:Cancel("x")
+		for _, job in ipairs({ unpack(jobs.list) }) do job:Cancel() end
+	end
+	eq(seen[1], seen[2], "one that works, among none and among two hundred")
+	local jobs = newJobs("Both")
+	Client.lockdown = true
+	frame()
+	for i = 1, 400 do jobs:Run(function() end, nil, i % 2 == 0 and OUT or nil) end
+	local stop = instructions(function() jobs:SetPaused("out", true) end)
+	local go = instructions(function() jobs:SetPaused("out", false) end)
+	eq(stop < 400 * 30 and go < 400 * 40, true, stop .. " and " .. go)
+	for i, job in ipairs(jobs.list) do eq(job.number, i, "each in its place") end
+end)
+
+it("groups: a job that waits takes no more memory for its group", function()
+	local jobs = newJobs("A")
+	local function kb(options)
+		local function ask() for i = 1, 1024 do jobs:Run(work, i, options) end end
+		local function cancel() for i = 1, 1024 do jobs:Cancel(i) end end
+		Client.lockdown = true
+		ask() cancel() ask() cancel()      -- the lists have their size
+		collectgarbage() collectgarbage()
+		local before = collectgarbage("count")
+		ask()
+		collectgarbage() collectgarbage()
+		local took = collectgarbage("count") - before
+		cancel()
+		return took
+	end
+	frame()
+	local with, without = kb({ priority = 1, group = "out" }), kb({ priority = 1 })
+	eq(with <= without * 1.1, true, with .. " KB against " .. without)
+	jobs:SetPaused("out", true)
+	with = kb({ priority = 1, group = "out" })
+	eq(with <= without * 1.1, true, with .. " KB while it is paused, against " .. without)
+end)
+
+-- A scene made of chance with three groups: jobs, keys, priorities, fights, waits, cancels and pauses, from events and from inside
+-- jobs. Its own small model says which jobs may run: at each slice no job that may run goes before the one that does.
+-- inHold: `hold` and `onMeasure` stop and let go too. Then only what is lost or run twice is looked at.
+local function groupScene(seed, inHold)
+	local E = newClient()
+	local C = E.Client
+	C.ms = 5000
+	E.debugprofilestop = function() return C.ms end
+	E.load(FILE)
+	local Jobs = E.LibStub("AzerothLib-Jobs-1.0")
+	C.ms = C.ms + 0.5
+	local state = seed
+	local function dice(n)
+		state = (state * 16807) % 2147483647
+		return state % n + 1
+	end
+	local live, paused, byHandle, count, slices, jobs = {}, {}, {}, 0, 0, nil
+	local running, wrong = nil, nil
+	local function toggle()
+		local group, on = "g" .. dice(3), dice(2) == 1
+		paused[group] = on or nil
+		jobs:SetPaused(group, on)
+	end
+	local function mayRun(m)
+		if m.group and paused[m.group] or C.lockdown and not m.combat or m.after and C.time <= m.after then return false end
+		if m.key and not m.begun then
+			for other in pairs(live) do if other.key == m.key and other.begun then return false end end
+		end
+		return true
+	end
+	local function look(m)
+		if not live[m] then wrong = "one that is over" end
+		if running == m or inHold then return end
+		running, slices = m, slices + 1
+		if not mayRun(m) then wrong = "one that may not" end
+		for other in pairs(live) do
+			if other ~= m and (other.priority > m.priority or other.priority == m.priority and other.number < m.number) and mayRun(other) then
+				wrong = ("%d before %d"):format(m.number, other.number)
+			end
+		end
+	end
+	jobs = Jobs:New("One", { onMeasure = function() running = nil if inHold and dice(20) == 1 then toggle() end end,
+		hold = inHold and function() if dice(20) == 1 then toggle() end C.ms = C.ms + dice(3) / 8 return dice(4) == 1 end or nil })
+	local function ask(depth)
+		count = count + 1
+		local m = { number = count, priority = dice(4) == 1 and dice(5) - 3 or 0, group = dice(4) > 1 and "g" .. dice(3) or nil,
+			key = dice(3) == 1 and "k" .. dice(4) or nil, combat = dice(3) == 1, units = dice(6), did = 0 }
+		live[m] = true
+		local ms, wait, what = dice(12) / 4, dice(60) / 20, dice(10)
+		local handle = jobs:Run(function(yield)
+			for i = 1, m.units do
+				m.after = nil
+				look(m)
+				m.begun = true
+				C.ms = C.ms + ms
+				m.did = m.did + 1
+				if what == 1 and i == 1 and depth < 3 then ask(depth + 1) end
+				if what == 2 then toggle() end
+				if what == 3 and i == 1 then m.after = C.time + wait yield(wait) else yield() end
+			end
+			live[m] = nil
+		end, m.key, { priority = m.priority, group = m.group, combat = m.combat })
+		local before = byHandle[handle]
+		if before then      -- the place, the priority and the group stay
+			live[before] = nil
+			m.number, m.priority, m.group, m.combat = before.number, before.priority, before.group, before.combat
+		end
+		byHandle[handle], m.handle = m, handle
+	end
+	local function step(events)
+		C.time, C.ms = C.time + dice(4) / 128, C.ms + 0.5
+		events()
+		if Jobs.frame.shown then Jobs.frame.scripts.OnUpdate(Jobs.frame, 1 / 64) end
+	end
+	local all = {}
+	for f = 1, 300 do
+		step(function()
+			if dice(60) == 1 then C.lockdown = not C.lockdown end
+			if dice(8) == 1 then toggle() end
+			for _ = 1, dice(30) == 1 and 12 or dice(4) == 1 and 1 or 0 do ask(1) end
+			if dice(12) == 1 then
+				for handle, m in pairs(byHandle) do if live[m] and m.number % 7 == f % 7 then all[#all + 1] = { m, handle } end end
+				table.sort(all, function(a, b) return a[1].number < b[1].number end)
+				if all[1] then live[all[1][1]] = nil eq(all[1][2]:Cancel(), true) all[1][1].units = all[1][1].did end
+				all = {}
+			end
+		end)
+		eq(wrong, nil, "seed " .. seed .. ", frame " .. f)
+		local n = 0
+		for _ in pairs(live) do n = n + 1 end
+		eq(jobs:Count(), n, "seed " .. seed .. ", frame " .. f)
+	end
+	C.lockdown = false
+	for _ = 1, 3000 do
+		step(function() for i = 1, 3 do paused["g" .. i] = nil jobs:SetPaused("g" .. i, false) end end)
+		if jobs:Count() == 0 then break end
+	end
+	eq(wrong, nil, "seed " .. seed .. ", at the end")
+	eq(jobs:Count(), 0, "seed " .. seed)
+	eq(#Jobs.busy, 0, "seed " .. seed)
+	eq(Jobs.frame.shown, false, "seed " .. seed)
+	for _, m in pairs(byHandle) do eq(m.did, m.units, "seed " .. seed .. ", job " .. m.number) end
+	eq(#C.errors, 0)
+	return count, slices
+end
+
+it("groups: a hundred scenes of chance, no job goes before one that may run and goes first, none is lost and none runs twice", function()
+	local jobs, slices = 0, 0
+	for seed = 1, 100 do
+		local n, s = groupScene(seed * 7919)
+		jobs, slices = jobs + n, slices + s
+	end
+	eq(jobs > 10000 and slices > 20000, true, jobs .. " jobs, " .. slices .. " slices")
+end)
+
+it("groups: the same when hold and onMeasure stop and let go: none is lost and none runs twice", function()
+	for seed = 1, 60 do groupScene(seed * 104729, true) end
 end)

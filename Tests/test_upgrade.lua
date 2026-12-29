@@ -566,3 +566,65 @@ it("Jobs: a `Run` of the old copy kept in a local loses no job while its addon r
 	end
 	eq(all >= 40 and all <= 60, true, all)
 end)
+
+it("Jobs: an object made by the old copy, with jobs that wait and have begun, stops and lets go the groups of its new ones", function()
+	local Jobs, renew = oldJobs()
+	local jobs, log = Jobs:New("Old"), {}
+	local function say(text) return function() log[#log + 1] = text end end
+	local begun = jobs:Run(function(yield) yield(0) log[#log + 1] = "begun" yield(0) log[#log + 1] = "ended" end, "k")
+	Client.lockdown = true
+	frame()
+	for _, name in ipairs({ "a", "b" }) do jobs:Run(say(name), name) end
+	jobs:Run(say("never"), "gone")
+	renew()
+	-- nothing of it knows of groups until the first call
+	eq(jobs:Count(), 4)
+	eq(#jobs:DebugLines(), 5)
+	eq(jobs:Cancel("gone"), true)
+	for _, name in ipairs({ "c", "d", "e" }) do jobs:Run(say(name), name, { group = name < "e" and "out" or nil }) end
+	jobs:SetPaused("out", false)
+	jobs:SetPaused("out", true)
+	eq(jobs:Count(), 6)
+	eq(#jobs.list, 4)
+	jobs:SetPaused("out", false)
+	Client.lockdown = false
+	frame() frame()
+	eq(begun:Waiting(), false)
+	eq(table.concat(log, " "), "begun a b c d e ended", "the old ones are older")
+	jobs:SetPaused("out", true)
+	jobs:Run(say("f"), nil, { group = "out" })
+	frame()
+	eq(Jobs.frame.shown, false)
+	eq(#log, 7)
+	jobs:SetPaused("out", false)
+	frame()
+	eq(log[8], "f")
+	eq(#jobs.errors, 0)
+end)
+
+it("Jobs: a `Run` of the old copy kept in a local loses no job while a group is paused, and the old copy loaded after it changes nothing", function()
+	local Jobs, renew = oldJobs()
+	local jobs, log = Jobs:New("Old"), {}
+	local function say(text) return function() log[#log + 1] = text end end
+	local run = jobs.Run
+	renew()
+	Client.lockdown = true
+	frame()
+	for _, name in ipairs({ "a", "b", "c" }) do jobs:Run(say(name), nil, { group = "out" }) end
+	jobs:SetPaused("out", true)
+	eq(Jobs.frame.shown, false)
+	run(jobs, say("old"))
+	load("v0.5.0/" .. JOBS)
+	eq(jobs:Count(), 4)
+	eq(Jobs.frame.shown, true)
+	Client.lockdown = false
+	frame()
+	eq(table.concat(log, " "), "old")
+	run(jobs, say("again"), "k", { combat = true })
+	jobs:SetPaused("out", false)
+	frame()
+	eq(#log, 5)
+	eq(table.concat(log, " ", 3), "a b c")
+	eq(jobs:Count(), 0)
+	eq(Jobs.frame.shown, false)
+end)

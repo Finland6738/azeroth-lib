@@ -29,7 +29,8 @@ jobs:Run(rebuild, "list")
 > Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). Its names are kept from `v0.5.0` on.
 > The rules, and their reasons, are in
 > [ADR 0011](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0011-long-work-in-slices-with-one-limit-for-all-the-addons.md) and, for `maxMs`,
-> [ADR 0015](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0015-a-limit-for-one-addon-and-frames-without-work.md).
+> [ADR 0015](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0015-a-limit-for-one-addon-and-frames-without-work.md), for groups
+> [ADR 0016](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0016-groups-of-jobs-that-stop-and-go-on.md).
 
 ## Do you need it?
 
@@ -48,6 +49,7 @@ when a fight ends, use [[Timers|Timers]].
 | `handle:Waiting()` | | `true` until it has ended |
 | `jobs:Cancel(key)`, `jobs:Waiting(key)` | the same for the jobs with that key | `true` or `false` |
 | `jobs:Count()` | | how many have not ended |
+| `jobs:SetPaused(group, paused)` | `true` stops the jobs of [that group](#stopping-a-group), `false` lets them go on | |
 | `jobs:SetMaxMs(ms)` | changes `maxMs`, [the limit of your addon](#a-lower-limit-for-your-addon), also while its jobs work; `nil` takes it away | |
 | `jobs:DebugLines()` | | lines of text: what waits, how many slices it had, the last errors |
 
@@ -68,6 +70,7 @@ Options of `Run`, all optional; you may add fields of your own for `hold`:
 |---|---|
 | `priority` | a number, 0 when not given. The higher goes first, among the jobs of your addon |
 | `combat` | `true`: works during a fight too |
+| `group` | the group of the job, any value but NaN: `jobs:SetPaused` stops all the jobs of a group. See [Stopping a group](#stopping-a-group) |
 
 ## The limit
 
@@ -105,12 +108,12 @@ end
 ### While nothing may run
 
 In a fight without `combat` jobs, while `hold` holds them all, or while they wait for a `yield(seconds)`, the module does not look at your jobs: a frame costs the same with one of them or with two hundred.
-They go on in the first frame after the fight or the wait.
+They go on in the first frame after the fight or the wait. But each time another job of your addon works, those that wait are gone through again: many of them belong in a [group](#stopping-a-group), which costs nothing at all.
 
 ## Order and keys
 
 - The higher `priority` goes first, then the older. A job goes on until it ends before the next one begins, unless one with a higher priority comes.
-- **One key, one job that waits.** `Run` with the same key gives the one that waits your new function; it keeps its place and its options.
+- **One key, one job that waits.** `Run` with the same key gives the one that waits your new function; it keeps its place and its options, its group too.
 - **A job that has begun is not replaced.** The new one begins when it has ended. If the old one is now useless, cancel it first:
 
 ```lua
@@ -221,6 +224,43 @@ each time. When it lets go, the jobs run in their order.
 
 `hold` must be quick, must not call `yield` and should not ask for jobs: its time is taken from yours. If it raises, the job works and the error is recorded.
 
+## Stopping a group
+
+When an event tells you that some jobs must wait, and another that they may go on, give them a `group` and stop it:
+
+```lua
+local jobs = LibStub("AzerothLib-Jobs-1.0"):New("MyAddon")
+
+local function look()
+    local inside = IsInInstance()
+    jobs:SetPaused("outside", inside)
+end
+local events = CreateFrame("Frame")
+events:RegisterEvent("PLAYER_ENTERING_WORLD")
+events:SetScript("OnEvent", look)
+look()
+
+jobs:Run(function() print("not in an instance") end, "guild", { group = "outside" })
+jobs:Run(function() print("everywhere") end, "raid")
+```
+
+- **A paused job costs no frame anything**, however many there are. When only paused jobs are left, the module does not run at all.
+- They go on in the next frame, in the place they would have had: priority, then age. `SetPaused` itself runs nothing.
+- One that has begun stops at its next `yield()` and goes on from there. The seconds of a `yield(seconds)` go on meanwhile.
+- A job asked for while its group is paused waits too, also if it is the first of the group. `Cancel`, `Waiting` and `Count` know all of them, and `DebugLines` says `paused`.
+- **With one key the group of the job that waits counts**, not that of the newer call. To change it, `Cancel` first. A new job behind a begun one that is paused waits for it, whatever its own group.
+- A group is of one object. The same call twice changes nothing; no group at all, `nil`, raises in your line.
+- **If you never let it go on, its jobs wait for ever.** So look at the state again at each event, as above, and not only at the way out.
+
+| | `hold` | A group |
+|---|---|---|
+| Who decides | the module asks you, for each job | you say it, for all of them |
+| For | an answer that can change at any moment, or that no event tells | a change that an event tells: an instance, a setting, a login that is over |
+| Goes on | within half a second | in the next frame |
+| Costs | a look twice a second, and each time another job works | nothing |
+
+Both may be used together: `hold` is asked only for jobs whose group is not paused.
+
 ## With Bus and Timers
 
 ```lua
@@ -261,13 +301,13 @@ From `v0.5.0`, in the sense of [[Versions and Compatibility|Versions-and-Compati
 
 | | |
 |---|---|
-| Functions | `New`, `Run`, `Cancel`, `Waiting`, `Count`, `SetMaxMs`, `DebugLines`, with their arguments and what they return; `yield`; `Cancel` and `Waiting` of a handle |
-| Options | of `New`: `hold`, `maxMs`, `onError`, `cleanError`, `quietErrors`, `onMeasure`; of `Run`: `priority`, `combat` |
+| Functions | `New`, `Run`, `Cancel`, `Waiting`, `Count`, `SetPaused`, `SetMaxMs`, `DebugLines`, with their arguments and what they return; `yield`; `Cancel` and `Waiting` of a handle |
+| Options | of `New`: `hold`, `maxMs`, `onError`, `cleanError`, `quietErrors`, `onMeasure`; of `Run`: `priority`, `combat`, `group` |
 | Fields you may read | `jobs.errorCount` and `jobs.errors`, whose entries have `key`, `message` and `kind` |
 | Fixed words | `"yield"`, the `kind` of a mistake with `yield` |
 | Not promised | every other field of the jobs, of a handle and of the library; the numbers of the limit; the words of `DebugLines` and of the messages; how many errors are kept, and how long a text |
 
-`maxMs` and `SetMaxMs` are newer than `v0.5.0`: they need `MINOR` 2 of the module, so embed a release that has it.
+`maxMs`, `SetMaxMs`, `group` and `SetPaused` are newer than `v0.5.0`: they need `MINOR` 2 of the module, so embed a release that has it.
 
 ## Another library
 
@@ -283,4 +323,4 @@ Seen on WoW Forever with one client (2026-12-27), where every check of the modul
 - **no frame was counted during a loading screen**: a job begun at `ADDON_LOADED` does its first slice at once and goes on in the world;
 - `yield` inside a `pcall` raises, as said [above](#pcall-and-yield).
 
-Not checked, because it is newer: `maxMs`, and what the module does while no job may run. Not checked either: a slow computer, several real addons together, a raid, the limit in a fight.
+Not checked, because it is newer: `maxMs`, what the module does while no job may run, and groups. Not checked either: a slow computer, several real addons together, a raid, the limit in a fight.

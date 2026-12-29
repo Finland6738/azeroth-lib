@@ -14,6 +14,12 @@
   - The module holds about 6 KB more.
 - The test addon has `/aztest limit`, for these two: one command and one fight ([the page](docs/checklists/M6-jobs.md)).
 - Tests: the modules of today are also loaded before, after and over the files of `v0.5.0`.
+- AzerothLib-Jobs-1.0 (`MINOR` 2 still), **not tried in the game yet** ([ADR 0016](docs/adr/0016-groups-of-jobs-that-stop-and-go-on.md)). An addon that uses no group works as before.
+  - New: the option `group` of `Run` and `jobs:SetPaused(group, paused)`: an addon stops the jobs of a group and lets them go on, from an event. While they are stopped they cost no frame anything, and when they go on they are
+    back in their place: priority, then age. With 200 jobs that may not work and a short one in each frame, a frame costs 734 instructions of Lua and not 17,231 as with `hold`, measured outside the game.
+  - Fixed: a `hold` that cancels all the jobs of its addon and takes the whole frame left the frame of the module shown for ever.
+  - The module holds about 4 KB more.
+- `/aztest limit` looks at the groups too, in the same command and the same fight.
 
 ## 0.5.0 — 2026-12-27
 

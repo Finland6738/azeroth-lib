@@ -182,7 +182,7 @@ it("Jobs: the examples of the manual", function()
 	local E, ms = getfenv(LibStub.GetLibrary), 0
 	-- each look at the clock takes a millisecond: every job needs several frames
 	E.debugprofilestop = function() ms = ms + 1 return ms end
-	local function example(n, inside, more)
+	local function example(n, inside, more, stays)
 		local shown = {}
 		LibStub.libs, LibStub.minors, Client.frames = {}, {}, {}
 		for _, name in ipairs({ "Bus", "Timers", "Jobs" }) do load(("AzerothLib-%s-1.0/AzerothLib-%s-1.0.lua"):format(name, name)) end
@@ -194,11 +194,11 @@ it("Jobs: the examples of the manual", function()
 		E.IsInInstance = function() return inside end
 		run(examples("docs/wiki/Jobs.md")[n] .. (more or ""), "Jobs example " .. n)
 		Client.advance(30)
-		eq(LibStub("AzerothLib-Jobs-1.0").frame.shown, inside or false, "example " .. n .. " has ended")
+		eq(LibStub("AzerothLib-Jobs-1.0").frame.shown, stays == nil and inside or stays or false, "example " .. n .. " has ended")
 		return table.concat(shown, "; ")
 	end
 	E.SlashCmdList = {}
-	eq(#examples("docs/wiki/Jobs.md"), 8)
+	eq(#examples("docs/wiki/Jobs.md"), 9)
 	eq(example(1, false, "\nC_Timer.After(5, function() print(list[1], list[2]) end)"), "Ann (60) Bea (12)")
 	eq(example(2, false, "\nfor _, text in ipairs({ '1.5', 'x', '0' }) do SlashCmdList.MYADDONMS(text) print((jobs:DebugLines()[1]:match('at most.*'))) end"),
 		"at most 1.5 ms a frame; at most 1.5 ms a frame; at most 1.5 ms a frame")
@@ -208,7 +208,10 @@ it("Jobs: the examples of the manual", function()
 	eq(example(6), "500500; 500500")
 	eq(example(7), "not in an instance; everywhere")
 	eq(example(7, true), "everywhere", "in an instance the other one waits")
-	eq(example(8), "40 members", "one job for a burst")
+	eq(example(8), "not in an instance; everywhere")
+	eq(example(8, true, "\nC_Timer.After(5, function() print(jobs:Count(), LibStub('AzerothLib-Jobs-1.0').frame.shown) IsInInstance = function() return false end "
+		.. "Client.fire('PLAYER_ENTERING_WORLD') end)", false), "everywhere; 1 false; not in an instance", "it goes on at the event")
+	eq(example(9), "40 members", "one job for a burst")
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
