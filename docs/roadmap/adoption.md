@@ -84,12 +84,13 @@ take ([its checklist](https://github.com/Finland6738/azeroth-threatwarden/blob/m
 *Its plan is [its decision](https://github.com/Finland6738/azeroth-accord/blob/main/docs/adr/0061-comm-then-jobs-of-azeroth-lib.md) and
 [its steps](https://github.com/Finland6738/azeroth-accord/blob/main/docs/roadmap/M38-azeroth-lib.md) (2026-12-28), followed in that repository.*
 
-It takes **two modules of eight, one for each release**:
+It takes **two modules of eight**. The owner decided on 2026-12-28 to write both first and to try them in one session in the game; whether they come out in one release or in two is not decided:
 
 1. ***Comm*, on its main branch since 2026-12-28**, in no release and **not tried in the game yet**. Accord is its pilot. The bytes on the wire are the same as before, so its
    versions still understand each other, and three rare defects go: two long messages that mixed and were both lost, half a message kept for the
    whole session, an urgent message that waited behind a long one. *Comm* needed no change.
-2. ***Jobs*, later**: after three additions here, the release with *Comm*, and some time of Threatwarden's `v1.2.0` with the players.
+2. ***Jobs*, on its main branch since 2026-12-29**, from `v0.6.0`, in no release and **not tried in the game yet**. It runs all the long work of Accord, under the 2 ms that Accord sets for itself, and
+   waited for three additions here.
 
 The other six stay out: Accord has code that does the same or more, and *Client* would change the keys of its saved data.
 
@@ -100,7 +101,7 @@ The other six stay out: Accord has code that does the same or more, and *Client*
   The module weighs about 6 KB more, which matters to Threatwarden when it takes the next release.
 - ***Jobs*, written on 2026-12-29 ([M6.7](M6-stable.md)), in `v0.6.0` and not tried in the game yet:** groups of jobs that wait at no cost. In an instance most of Accord's jobs wait until the player leaves. Held one by one they cost 32,746
   instructions a frame in Accord's measure, with 200 of them and a short job at work; with the group that it now stops at the door, 3,222, and 4,379 with its own code of before.
-  Its change is written and waits for the tag ([PR 990](https://github.com/Finland6738/azeroth-accord/pull/990)). The module weighs about 4 KB more again; the tests of Threatwarden's `v1.2.0` on long work pass with it, tried in a copy.
+  A frame in which one of its jobs works still costs 400 to 700 instructions more than before, however many wait. The module weighs about 4 KB more again; the tests of Threatwarden's `v1.2.0` on long work pass with it, tried in a copy.
 - ***Bus*, not decided:** with 630 listeners it holds 114 KB, Accord's own 64.
 - ***Timers*, not decided:** 40 repetitions of one second ask the client for 2,400 timers a minute, where one repeating timer each is enough.
 

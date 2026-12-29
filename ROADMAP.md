@@ -33,7 +33,7 @@ This page is the short version and the rules every step follows. **The developme
 - **The owner's session in the game** (M6.3, 2026-12-27, WoW Forever, one client and one character): 51 checks passed, 0 failed; one dungeon entered; no error of the library. It showed one
   defect of *Client* at a loading screen, corrected, and the correction was seen in the game the same day. The modules above were checked in it.
 - **Version `v0.5.0`** (2026-12-27): the milestones M2 to M5 in one release, all eight modules. The names and functions of every module are kept from it.
-- **The addons have begun**: Threatwarden takes *Jobs* only, released with its `v1.2.0`; Accord takes *Comm*, not released yet, and later *Jobs*; then Unspoken ([adoption](docs/roadmap/adoption.md)). What stays unproved is
+- **The addons have begun**: Threatwarden takes *Jobs* only, released with its `v1.2.0`; Accord has *Comm* and *Jobs* on its main branch, not released and not tried in the game yet; then Unspoken ([adoption](docs/roadmap/adoption.md)). What stays unproved is
   [on that page](docs/checklists/M6.md#what-stays-not-proved).
 - **Version `v0.6.0`** (2026-12-29), whose additions were **not tried in the game yet**. M6.6: what Accord asked of *Jobs*, a limit for one addon and no work in the frames in which no job may run
   ([ADR 0015](docs/adr/0015-a-limit-for-one-addon-and-frames-without-work.md)). With M6.7, the same day: groups of jobs that an addon stops and lets go on, at no cost while they wait

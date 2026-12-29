@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The page on adoption says that Accord uses *Comm* and *Jobs* on its main branch. No module changed.
+
 ## 0.6.0 — 2026-12-29
 
 Three additions to *Jobs*, asked for by an addon that is about to use it: a limit for one addon, no work in the frames in which no job may run, and groups of jobs that an addon stops and lets go on. The other
