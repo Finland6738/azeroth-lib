@@ -26,7 +26,7 @@ The kit has its own repository and its own versions; until it exists its milesto
 | **K1** | [K1-kit-tools.md](K1-kit-tools.md) | Repository, tools, workflows, mock client | 6 + R | proposed |
 | **K2** | [K2-kit-look.md](K2-kit-look.md) | Theme, motion, keys | 4 + R | proposed |
 | **K3** | [K3-kit-widgets.md](K3-kit-widgets.md) | Widgets, window, tables | 4 + R | proposed |
-| — | [adoption.md](adoption.md) | Which addon takes what, and in which order | — | Threatwarden released with *Jobs*; Accord has *Comm* and *Jobs* on its main branch, next: the session in the game |
+| — | [adoption.md](adoption.md) | Which addon takes what, and in which order | — | Threatwarden released with *Jobs*; Accord has *Comm* and *Jobs* on its main branch, next: the session in the game; the ports of Finland Dragon Credit Points, Unspoken and Prestige have started |
 
 ```mermaid
 flowchart LR

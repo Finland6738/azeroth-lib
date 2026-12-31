@@ -11,7 +11,7 @@ known defect. **The gate was passed on 2026-12-27, with `v0.5.0`: the work here 
 module is weighed against the code it would replace, and may be refused.
 
 One addon was moved before this decision: Finland Dragon Credit Points has *Bus*, *Comm* and *Timers* on its main branch (M1.6), in no
-public release. It stays as it is and goes no further until its turn.
+public release. Its port has started again on 2026-12-31 ([below](#order)).
 
 ## Rules
 
@@ -28,20 +28,23 @@ public release. It stays as it is and goes no further until its turn.
 First the addons that are released and in use, then the others. The owner chose **Threatwarden** to open, then Accord, then Unspoken. The
 table says what each addon may take; its own plan decides.
 
+**Since 2026-12-31 Finland Dragon Credit Points, Unspoken and Prestige have started too** (the owner's decision), at the same time and each in its own repository. They do
+**only the port**: their other changes and open issues come after it. Each begins with a plan, and no code is touched before the owner's yes to it.
+
 | Turn | Addon | Library | Kit | Notes |
 |---|---|---|---|---|
 | 1 | **Accord** | **only *Comm* and *Jobs***, by its plan ([below](#accord-the-second)) | tools, then look and widgets | the largest; the packets of its guild engine stay its own. Its queue stays above *Comm*, or follows [the page](../wiki/Send-Queue.md). Its texts stay as they are; [the page on them](../wiki/Texts-From-Others.md) is for its next protocol. Its languages and hashes stay; [the page on letters](../wiki/Letters-And-Accents.md) gives its searches Greek and Vietnamese, but the key of the quiz answers stays its own |
 | 1 | **Threatwarden** | **only *Jobs***, by its plan ([below](#threatwarden-the-first)) | tools, then look and widgets, compact style | no network. Its languages stay; real plurals with `C_Intl` if wanted ([Languages](../wiki/Languages.md#counts-and-numbers)) |
 | 1 | **Unspoken** | *Timers*, M2, M3, *Jobs* | tools, look, widgets **last** | first a step that adds LibStub and puts libraries in its package; keeps its own event bus and its languages; [the page on letters](../wiki/Letters-And-Accents.md) for the filter of its menu |
 | 2 | **Finland Dragon Credit Points** | *Bus*, *Comm*, *Timers* (on its main branch), M2, M3, M4 | tools, then look and widgets | uses AceDB: M3 says how the two live together |
-| 2 | **Prestige** | *Bus*, *Timers*, M2, M3 | tools, then look and widgets | after its own M4, with three corrections of its own before that; its plan is written in its repository |
+| 2 | **Prestige** | *Bus*, *Timers*, M2, M3 | tools, then look and widgets | started on 2026-12-31: it no longer waits for its own M4; its plan is written in its repository |
 | 2 | **Chronicle** | M2, M3 | tools | needs Unspoken, and can use the modules embedded there |
 
 **For `v1.0.0` of the library** two of these count: a release of Accord and one of Finland Dragon Credit Points with the library in them (the owner's decision, 2026-12-31,
-[M6](M6-stable.md)). The others can come after it. This changes no turn in the table.
+[M6](M6-stable.md)). The others can come after it.
 
 The first addon to take a module is its pilot: the others take it when that addon's release has been in the players' hands without a
-defect of the module. Which addon is first for the kit is decided with the kit.
+defect of the module. With the ports written at the same time this no longer holds back the code of a port; every release still has its own yes from the owner. Which addon is first for the kit is decided with the kit.
 
 ## Threatwarden, the first
 
