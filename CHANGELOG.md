@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rules of the work: the whole test suite runs only when the owner says yes, asked each time. No module changed.
 - The page on adoption says that Accord uses *Comm* and *Jobs* on its main branch. No module changed.
 - What `v0.6.0` added to *Jobs* was tried in the game on 2026-12-29: 8 of 9 checks passed ([results](docs/checklists/M6-jobs.md#results-of-2026-12-29)). That a paused group goes on again is not shown yet.
 - `/aztest limit`: a fight that begins before it is asked for no longer spoils a check. What it touched runs again.

@@ -68,8 +68,9 @@ the `MINOR` of a module are separate numbers ([Versions](docs/wiki/Versions-and-
 
 ## Rules for every step
 
-1. One step is one branch and one pull request, merged when the tests and the checks pass on the computer of who works: no workflow
-   runs the tests.
+1. One step is one branch and one pull request, merged when the checks and the tests of what it changes pass on the computer of who
+   works: no workflow runs the tests. The whole suite (`Tests/run_tests.py` with no word after it) is the owner's choice, each time: who works
+   asks before running it, and the pull request says whether it ran.
 2. A module enters only when it is useful to addons of different kinds, works alone, and keeps no data of the addon that
    uses it ([ADR 0001](docs/adr/0001-independent-modules-next-to-ace3.md)).
 3. If a library in common use already does the job well, the result of the step is to say so, not to write another one.
