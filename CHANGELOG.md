@@ -8,6 +8,7 @@
 - `/aztest limit`: a fight that begins before it is asked for no longer spoils a check. What it touched runs again.
 - The roadmap says when `v1.0.0` comes: after the releases of two addons that have the library in them. No module changed.
 - The page on adoption says that three more addons have started to move to the library. No module changed.
+- The page on adoption says that Unspoken uses *Jobs* and *Store* on its main branch, and what it had to keep on its side. No module changed.
 
 ## 0.6.0 — 2026-12-29
 

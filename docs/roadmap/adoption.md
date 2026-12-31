@@ -35,7 +35,7 @@ table says what each addon may take; its own plan decides.
 |---|---|---|---|---|
 | 1 | **Accord** | **only *Comm* and *Jobs***, by its plan ([below](#accord-the-second)) | tools, then look and widgets | the largest; the packets of its guild engine stay its own. Its queue stays above *Comm*, or follows [the page](../wiki/Send-Queue.md). Its texts stay as they are; [the page on them](../wiki/Texts-From-Others.md) is for its next protocol. Its languages and hashes stay; [the page on letters](../wiki/Letters-And-Accents.md) gives its searches Greek and Vietnamese, but the key of the quiz answers stays its own |
 | 1 | **Threatwarden** | **only *Jobs***, by its plan ([below](#threatwarden-the-first)) | tools, then look and widgets, compact style | no network. Its languages stay; real plurals with `C_Intl` if wanted ([Languages](../wiki/Languages.md#counts-and-numbers)) |
-| 1 | **Unspoken** | *Timers*, M2, M3, *Jobs* | tools, look, widgets **last** | first a step that adds LibStub and puts libraries in its package; keeps its own event bus and its languages; [the page on letters](../wiki/Letters-And-Accents.md) for the filter of its menu |
+| 1 | **Unspoken** | **only *Jobs* and *Store***, by its plan ([below](#unspoken-the-third)) | tools, look, widgets **last** | keeps its own event bus and its languages; [the page on letters](../wiki/Letters-And-Accents.md) for the filter of its menu |
 | 2 | **Finland Dragon Credit Points** | *Bus*, *Comm*, *Timers* (on its main branch), M2, M3, M4 | tools, then look and widgets | uses AceDB: M3 says how the two live together |
 | 2 | **Prestige** | *Bus*, *Timers*, M2, M3 | tools, then look and widgets | started on 2026-12-31: it no longer waits for its own M4; its plan is written in its repository |
 | 2 | **Chronicle** | M2, M3 | tools | needs Unspoken, and can use the modules embedded there |
@@ -110,6 +110,28 @@ The other six stay out: Accord has code that does the same or more, and *Client*
   A frame in which one of its jobs works still costs 400 to 700 instructions more than before, however many wait. The module weighs about 4 KB more again; the tests of Threatwarden's `v1.2.0` on long work pass with it, tried in a copy.
 - ***Bus*, not decided:** with 630 listeners it holds 114 KB, Accord's own 64.
 - ***Timers*, not decided:** 40 repetitions of one second ask the client for 2,400 timers a minute, where one repeating timer each is enough.
+
+## Unspoken, the third
+
+*On its main branch since 2026-12-31, from `v0.6.0`, in no release and **not tried in the game yet**:*
+[its decision](https://github.com/Finland6738/azeroth-unspoken/blob/main/docs/adr/0069-the-port-to-azeroth-lib-takes-jobs-and-store-only.md), followed in that repository.
+
+It takes **two modules of eight**, and says for each of the other six why not.
+
+1. ***Jobs*** runs the change of area and the encoding in the background, in place of its own scheduler. Nothing was missing. Measured by that repository outside the game:
+   about 3% more frames for a change of area, with the same longest slice.
+2. ***Store*** loads its saved data. **It is the first addon that uses *Store*.** That repository compared it with its loader of before, outside the game, on files written by
+   its releases from 0.2.1 to 0.3.8.
+
+**What it had to keep on its side of *Store*:**
+
+- **A number of the schema that is a text or has a fraction** (`"8"`, `8.5`) is a damaged number for *Store*. With `unnumbered = 0` data that is already new would go through all
+  the steps again, so the addon makes the number whole before `Open`, and puts it back when the file is read-only.
+- **`Fill` takes a list as a whole**: a list with missing entries is completed by the addon.
+- **`problems` stops at 50** and names the type of a value, not the value: its debug report keeps a list of its own.
+- **A part with a newer number is left out of the defaults** by the addon, and so is the `version` inside a part.
+
+These are not defects: the [manual](../wiki/Store.md) says what a damaged number does. If a second addon needs the same, it belongs in the module or in its manual.
 
 ## What stays in the addons
 
