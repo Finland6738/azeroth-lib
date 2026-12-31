@@ -2,8 +2,11 @@
 
 **Goal:** `v1.0.0`: a library a stranger can choose, embed and trust without asking anybody.
 
-**Exit criterion:** every module was checked in the game on WoW Forever, the only version of the game the library is made for, and used by at
-least one released addon.
+**Exit criterion** (the owner's decision, 2026-12-31): every module was checked in the game on WoW Forever, the only version of the game the
+library is made for, and the library is inside a public release of **Accord** and one of **Finland Dragon Credit Points**. The other addons do not hold it.
+
+*Before, it asked that every module was used by a released addon. What the change means:* the two addons and Threatwarden use *Bus*, *Comm*, *Timers* and *Jobs*. *Safe*, *Client*, *Report* and *Store*
+will have the tests, the checks in the game and the example addon behind them, but no released addon. If an addon later needs one of them to change in a way that breaks what is promised, that is a `v2.0.0`.
 
 *State (2026-12-27): M6.1 and M6.2 are done, and the session of M6.3 passed: 51 of 51, with one defect found, corrected and seen
 correct in the game ([one page](../checklists/M6.md)). The gate is passed, with [`v0.5.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.5.0). The addons do not wait for the kit: the two have their own versions.*
@@ -83,3 +86,9 @@ with realms stays, tested offline only; it would be checked if another version i
   - [x] It is in a released tag, which Accord pins. *[`v0.6.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.6.0), 2026-12-29, with M6.6.*
 
 ### M6.R — Release `v1.0.0`
+- Depends on: M6.4, M6.7, and the releases of the two addons, each with its own yes from the owner
+- Done when:
+  - [ ] Every module was checked in the game in the version to be released. *Left: the last box of M6.7.*
+  - [ ] A public release of Accord has the library in it.
+  - [ ] A public release of Finland Dragon Credit Points has the library in it.
+  - [ ] The version is released, with the owner's yes to the tag.

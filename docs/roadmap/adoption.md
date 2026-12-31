@@ -37,6 +37,9 @@ table says what each addon may take; its own plan decides.
 | 2 | **Prestige** | *Bus*, *Timers*, M2, M3 | tools, then look and widgets | after its own M4, with three corrections of its own before that; its plan is written in its repository |
 | 2 | **Chronicle** | M2, M3 | tools | needs Unspoken, and can use the modules embedded there |
 
+**For `v1.0.0` of the library** two of these count: a release of Accord and one of Finland Dragon Credit Points with the library in them (the owner's decision, 2026-12-31,
+[M6](M6-stable.md)). The others can come after it. This changes no turn in the table.
+
 The first addon to take a module is its pilot: the others take it when that addon's release has been in the players' hands without a
 defect of the module. Which addon is first for the kit is decided with the kit.
 

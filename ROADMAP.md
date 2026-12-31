@@ -43,6 +43,8 @@ This page is the short version and the rules every step follows. **The developme
 - **WoW Forever only** (the owner's decision, 2026-12-27): the library is made for WoW Forever; other versions of the game are not planned for now, so no step waits for them.
 - **The library first, the addons after** (the owner's decision, 2026-12-27): no other addon moves to the library before the library is
   complete and proved in the game. What that means, and the order after it, is in [adoption](docs/roadmap/adoption.md).
+- **`v1.0.0` after two addons** (the owner's decision, 2026-12-31): it comes after the releases of Accord and Finland Dragon Credit Points that have the library in them, and waits for no other addon
+  ([M6](docs/roadmap/M6-stable.md)).
 - **Proposed:** the rest of M6, `v1.0.0`; K1 to K3, the kit of the owner's addons. Their
   order and content may change until they start.
 
@@ -56,7 +58,7 @@ This page is the short version and the rules every step follows. **The developme
 | **[M3 – Store](docs/roadmap/M3-store.md)** | `step/m3-…` | Saved variables with a schema number, migrations and defaults | data of a newer version is never damaged by an older one | in `v0.5.0` |
 | **[M4 – Long work and messages](docs/roadmap/M4-jobs-and-messages.md)** | `step/m4-…` | *Jobs*: work cut into slices; messages that wait for the right moment (*Comm*, and a page of the manual); damaged messages (a page of the manual) | a job of one second never holds a frame longer than its limit; a damaged message is refused | in `v0.5.0` |
 | **[M5 – Texts and languages](docs/roadmap/M5-texts.md)** | `step/m5-…` | Language chosen by the player and texts with accents (two pages of the manual), hashes (not needed) | a module in use, or a documented *not needed* | `v0.5.0`; no module was built |
-| **[M6 – Stable](docs/roadmap/M6-stable.md)** | `step/m6-…` | Review of every public function, a complete example addon, **then the owner's addons**, distribution | checked in the game on WoW Forever, and used by a released addon | `v1.0.0` |
+| **[M6 – Stable](docs/roadmap/M6-stable.md)** | `step/m6-…` | Review of every public function, a complete example addon, **then the owner's addons**, distribution | every module checked in the game on WoW Forever, and the library in a release of Accord and of Finland Dragon Credit Points | `v1.0.0` |
 
 The kit and the work in the owner's addons are in [docs/roadmap/](docs/roadmap/README.md#the-kit-and-the-owners-addons).
 

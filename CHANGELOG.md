@@ -5,6 +5,7 @@
 - The page on adoption says that Accord uses *Comm* and *Jobs* on its main branch. No module changed.
 - What `v0.6.0` added to *Jobs* was tried in the game on 2026-12-29: 8 of 9 checks passed ([results](docs/checklists/M6-jobs.md#results-of-2026-12-29)). That a paused group goes on again is not shown yet.
 - `/aztest limit`: a fight that begins before it is asked for no longer spoils a check. What it touched runs again.
+- The roadmap says when `v1.0.0` comes: after the releases of two addons that have the library in them. No module changed.
 
 ## 0.6.0 — 2026-12-29
 
