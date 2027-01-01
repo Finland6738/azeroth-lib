@@ -5,6 +5,7 @@
 | `Cannot find a library instance of "AzerothLib-…"` | the module is not loaded, or is loaded after your file | check the order in `embeds.xml` and in the TOC: [Installation](https://github.com/Finland6738/azeroth-lib/wiki/Installation#load-the-modules) |
 | `attempt to index global 'LibStub'` | LibStub is not loaded, or is loaded after the module | load LibStub first |
 | `Send: the prefix is not registered` | `Send` before `Register`, or after `Unregister` | register when your file loads |
+| `Register` returns `false, "refused"` | the client did not take the prefix: with the third value `3`, too many prefixes are registered by all the addons together | use one prefix for the whole addon; you can call `Register` again later |
 | `Register` returns `false, "taken"` | another part of your addon, or another addon, uses the prefix | choose a prefix nobody else has |
 | `done` gets `"nolib"` | ChatThrottleLib is not loaded | load it before Comm |
 | `done` gets `"stalled"` | the client accepted none of its pieces for two minutes: the chat may be closed | hold what must arrive: [A send queue](https://github.com/Finland6738/azeroth-lib/wiki/Send-Queue) |

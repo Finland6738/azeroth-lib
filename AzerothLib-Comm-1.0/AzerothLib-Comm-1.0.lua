@@ -3,8 +3,10 @@
 -- It needs LibStub and the global ChatThrottleLib, which every addon of the client shares: this library never replaces it.
 --
 --   local Comm = LibStub("AzerothLib-Comm-1.0")
---   Comm:Register(prefix, fn [, opts])   -> true, or false and "prefix" | "handler" | "taken" | "client"
+--   Comm:Register(prefix, fn [, opts])   -> true, or false and "prefix" | "handler" | "taken" | "client" | "refused"
 --       fn(text, dist, sender) for every whole message
+--       "refused": the client did not take the prefix; the third value is what it answered (2, 3 or false). Nothing is kept,
+--       so a later call asks again
 --       opts = { maxBytes (65536), timeout (120 s without a piece), maxStreams (64), wireLimit (255 - #prefix),
 --                onError = fn(err, prefix), called while the stack of the error is still there, when fn or the `done` of a message
 --                of this prefix raises. The error goes to the game's handler too, each time, as without it }
@@ -30,7 +32,7 @@
 --   * AceComm, when any addon loads it, keeps the pieces of every prefix, its own or not, and for ever. Its copies of the
 --     prefixes registered here are removed, unless somebody registered the same prefix with AceComm too.
 -- The wire format has no message number: a piece lost on the way still gives a wrong text. The codec above must check it.
-local MAJOR, MINOR = "AzerothLib-Comm-1.0", 3
+local MAJOR, MINOR = "AzerothLib-Comm-1.0", 4
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -46,6 +48,8 @@ local GENERAL_ERROR = 9
 local WINDOW = 4        -- pieces of a feed that ChatThrottleLib holds at most
 local PATIENCE = 10     -- seconds after which what waits gets one piece in four, whatever its priority
 local REFUSALS = 100    -- refused pieces in one frame, of all the prefixes, after which nothing is handed until the next
+-- The answers to RegisterAddonMessagePrefix that mean no: InvalidPrefix, MaxPrefixes, and the false of a client without codes.
+local NOT_REGISTERED = { [2] = true, [3] = true, [false] = true }
 
 lib.SWEEP = 15      -- seconds between two looks at what waits; the timer runs only while something does
 lib.STALL = 120     -- seconds without an answer of ChatThrottleLib before a message is "stalled"
@@ -121,7 +125,10 @@ function lib:Register(prefix, fn, opts)
 	if type(fn) ~= "function" then return false, "handler" end
 	if lib.prefixes[prefix] then return false, "taken" end
 	if not (C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix) then return false, "client" end
-	C_ChatInfo.RegisterAddonMessagePrefix(prefix)
+	local answer = C_ChatInfo.RegisterAddonMessagePrefix(prefix)
+	-- Only a known no is one: 0, 1 (already registered, as by AceComm), true, nothing, a secret value and a code of a later
+	-- client are taken as before, when no answer was read. A wrong no would take from an addon a prefix that works.
+	if not isSecret(answer) and answer ~= nil and NOT_REGISTERED[answer] then return false, "refused", answer end
 	opts = opts or {}
 	lib.prefixes[prefix] = {
 		fn = fn, maxBytes = opts.maxBytes or 65536, timeout = opts.timeout or 120, maxStreams = opts.maxStreams or 64,

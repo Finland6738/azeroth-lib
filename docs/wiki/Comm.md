@@ -19,7 +19,7 @@ end)
 
 | Call | What it does |
 |---|---|
-| `Comm:Register(prefix, fn [, opts])` | `fn(text, dist, sender)` runs for every whole message. Returns `true`, or `false` and a [reason](#reasons-of-register) |
+| `Comm:Register(prefix, fn [, opts])` | `fn(text, dist, sender)` runs for every whole message. Returns `true`, or `false`, a [reason](#reasons-of-register) and, for `"refused"`, what the client answered |
 | `Comm:Unregister(prefix)` | stops, and forgets what was arriving; what you gave to `Send` still leaves |
 | `Comm:Send(prefix, text, dist [, target [, prio [, done [, key]]]])` | sends; the prefix must be registered first. `done(result)` runs once. Returns a handle for `Cancel` |
 | `Comm:Cancel(handle)` | withdraws a message that [waits](#messages-that-wait). Returns `true`, or `false` when it is too late |
@@ -42,9 +42,15 @@ end)
 | `"handler"` | `fn` is not a function |
 | `"taken"` | the prefix is already registered with Comm, by you or by another addon |
 | `"client"` | this client cannot register prefixes |
+| `"refused"` | the client did not take this prefix, so no message of it would arrive. The third value is its answer: `3` too many prefixes are registered, `2` it calls the prefix invalid, `false` a client that gives no code |
 
-Do not ignore a `false`. `Send` raises an error for a prefix that Comm does not have, so after `"prefix"` or `"client"` it raises
+Do not ignore a `false`. `Send` raises an error for a prefix that Comm does not have, so after `"prefix"`, `"client"` or `"refused"` it raises
 at every message. After `"taken"` it does not raise: your messages leave, but what arrives goes to the handler registered first.
+
+After `"refused"` *Comm* keeps nothing of the prefix: you can call `Register` again later. The client accepts a limited number of prefixes, for all addons together.
+A prefix that is already registered with the client, such as by AceComm, is not refused. An answer that *Comm* cannot read or does not know is taken as a yes.
+`"refused"` comes with `MINOR` 4 of *Comm*: older copies return `true` there. In the game only the answer `0` has been seen; the refusals are those of the
+[documentation of the client](https://warcraft.wiki.gg/wiki/API_C_ChatInfo.RegisterAddonMessagePrefix), tried with the offline tests.
 
 ### Results of Send
 
@@ -252,7 +258,7 @@ From `v0.1.0`, in the sense of [[Versions and Compatibility|Versions-and-Compati
 | Functions | `Register`, `Unregister`, `Send`, `Cancel`, `Stats`, `Frame`, with their arguments and what they return |
 | Options | `maxBytes`, `timeout`, `maxStreams`, `wireLimit`, and what each is when missing; `onError` from `v0.5.0` |
 | Fields you may read | those of the table of `Stats`: `sent`, `refused`, `waited`, `replaced`, `cancelled`, `received`, `expired`, `oversize`, `evicted`, `crossed`, `orphans`, `streams`, `waiting` |
-| Fixed words | of `Register`: `"prefix"`, `"handler"`, `"taken"`, `"client"`; of `Send`: `"nolib"`, `"stalled"`, `"replaced"`, `"cancelled"`, and a text that begins with `"error: "` |
+| Fixed words | of `Register`: `"prefix"`, `"handler"`, `"taken"`, `"client"`, `"refused"` (from `MINOR` 4); of `Send`: `"nolib"`, `"stalled"`, `"replaced"`, `"cancelled"`, and a text that begins with `"error: "` |
 | The pieces | the wire format: AceComm-3.0 and every version of *Comm* read them |
 | Not promised | every field of a handle and of the library; the order in which messages of different priorities leave, and how fast; the text after `"error: "` |
 

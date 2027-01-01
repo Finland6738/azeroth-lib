@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- AzerothLib-Comm-1.0 (`MINOR` 4, 3 in `v0.7.0`), **not tried in the game yet**: `Register` reads what the client answers to the prefix.
+  - Fixed: when the client refused it, for example because too many prefixes were registered, `Register` returned `true` and no message ever arrived.
+  - New: it now returns `false`, `"refused"` and the answer of the client (`2`, `3` or `false`), and keeps nothing, so a later call asks again. `Send` raises for such a prefix, as for every prefix that is not registered.
+  - Every other answer, also "already registered", is taken as before.
+
 ## 0.7.0 — 2027-01-01
 
 One rule for the names of players, in *Client*: `Anna-Bell-Forever` in an addon's files, `Anna Bell` on the screen. The other seven modules are the same files as in `v0.6.0`.

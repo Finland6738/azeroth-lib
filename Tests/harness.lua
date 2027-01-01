@@ -100,7 +100,13 @@ local function newClient()
 		return false
 	end
 	E.C_ChatInfo = {
-		RegisterAddonMessagePrefix = function(prefix) Client.registered[prefix] = true return 0 end,
+		-- Client.prefixAnswer(prefix) gives what the client answers in place of 0: only 0, 1 and true register the prefix
+		RegisterAddonMessagePrefix = function(prefix)
+			local answer = 0
+			if Client.prefixAnswer then answer = Client.prefixAnswer(prefix) end
+			if answer == 0 or answer == 1 or answer == true then Client.registered[prefix] = true end
+			return answer
+		end,
 		SendAddonMessage = function(prefix, text, dist, target)
 			if #text > 255 then Client.cut, text = (Client.cut or 0) + 1, text:sub(1, 255) end
 			Client.calls = Client.calls + 1

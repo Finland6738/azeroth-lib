@@ -40,6 +40,59 @@ it("refuses bad registrations", function()
 	eq(pcall(Comm.Send, Comm, "Unknown", "x", "GUILD"), false)
 end)
 
+-- Comm, and what Register says when the client answers `answer` to the prefix.
+local function answered(answer)
+	load(FILE)
+	local Comm = LibStub("AzerothLib-Comm-1.0")
+	Client.prefixAnswer = function() return answer end
+	return Comm, { Comm:Register(P, function() end) }
+end
+
+-- Enum.RegisterAddonMessagePrefixResult: 2 invalid, 3 no more prefixes. A client without the codes answered false.
+for name, code in pairs({ ["a prefix it calls invalid"] = 2, ["one prefix too many"] = 3, ["false, as a boolean"] = false }) do
+	it("says that the client refused " .. name .. ", and keeps nothing of it", function()
+		local Comm, said = answered(code)
+		eq(said[1], false)
+		eq(said[2], "refused")
+		eq(said[3], code)
+		eq(next(Comm.prefixes), nil)
+		eq(Comm:Stats(P), nil)
+		eq(Comm:Unregister(P), false)
+		eq(pcall(Comm.Send, Comm, P, "x", "GUILD"), false)
+	end)
+end
+
+it("registers a prefix after the client refused it once", function()
+	local Comm = answered(3)
+	Client.prefixAnswer = nil
+	local got = 0
+	eq(Comm:Register(P, function() got = got + 1 end), true)
+	Client.hear(P, "x", "GUILD", "Ann")
+	eq(got, 1)
+end)
+
+-- 1 is "already registered", by AceComm or before an Unregister. What is not known changes nothing.
+for name, answer in pairs({ ["0"] = 0, ["1, already registered"] = 1, ["true"] = true, ["nothing"] = "nil",
+	["a code nobody knows"] = 4, ["a text"] = "yes" }) do
+	it("takes the prefix when the client answers " .. name, function()
+		local value = answer
+		if value == "nil" then value = nil end
+		local Comm, said = answered(value)
+		eq(said[1], true)
+		eq(said[2], nil)
+		eq(Comm:Stats(P) ~= nil, true)
+	end)
+end
+
+it("takes the prefix when the answer of the client is secret, and does not look at it", function()
+	load(FILE)
+	local Comm = LibStub("AzerothLib-Comm-1.0")
+	-- 3 would be a refusal if it could be read
+	getfenv(Comm.Register).issecretvalue = function(v) return v == 3 end
+	Client.prefixAnswer = function() return 3 end
+	eq(Comm:Register(P, function() end), true)
+end)
+
 -- The defect this library exists for: shown with ChatThrottleLib used as the addons did, then gone with Send.
 it("pieces of two priorities cross without lanes", function()
 	local Comm, got = newComm()
