@@ -19,11 +19,10 @@ Name a tag of the repository in the `.pkgmeta` of your addon:
 externals:
   Libs/AzerothLib:
     url: https://github.com/Finland6738/azeroth-lib
-    tag: v0.5.0
+    tag: v1.0.0
 ```
 
-`v0.5.0` is the last version checked whole in the game. `v0.6.0` adds a limit for one addon and groups to [[Jobs|Jobs]], which passed 8 of 9 checks there; `v0.7.0` adds
-[the names of players](https://github.com/Finland6738/azeroth-lib/wiki/Client#the-names-of-players) to *Client*, and `v0.7.1` a fix in [[Comm|Comm]], neither tried in the game yet. Take them if you need them. All are among the [tags](https://github.com/Finland6738/azeroth-lib/tags) of the repository. A version looks like `vX.Y.Z`; one that ends in `-alpha`, `-beta` or `-rc` (with an optional number, as in
+`v1.0.0` is the last version, checked whole in the game. Older ones are among the [tags](https://github.com/Finland6738/azeroth-lib/tags) of the repository. A version looks like `vX.Y.Z`; one that ends in `-alpha`, `-beta` or `-rc` (with an optional number, as in
 `-beta.1`) is a pre-release: it is embedded in the same way, and what it offers may still change. Always name a tag: without
 one you get whatever is on the main branch that day.
 
@@ -50,7 +49,7 @@ The tests, the tools, the examples, the documents and the pictures of the reposi
 
 ## By hand
 
-1. Download `AzerothLib-v0.5.0.zip`, or the zip of a newer version, from the
+1. Download `AzerothLib-v1.0.0.zip`, or the zip of a newer version, from the
    [releases](https://github.com/Finland6738/azeroth-lib/releases). It holds one folder, `AzerothLib`, with what is listed
    above. For what is newer than the last release, download the [repository](https://github.com/Finland6738/azeroth-lib) instead.
 2. Copy into `Libs/AzerothLib/` of your addon the folders of the modules you want, for example `AzerothLib-Bus-1.0`, and

@@ -4,7 +4,7 @@
 
 [![Licence: MIT](https://img.shields.io/github/license/Finland6738/azeroth-lib)](LICENSE)
 ![Lua 5.1](https://img.shields.io/badge/Lua-5.1-000080)
-![Release: v0.7.1](https://img.shields.io/badge/release-v0.7.1-blue)
+![Release: v1.0.0](https://img.shields.io/badge/release-v1.0.0-blue)
 
 **Small, independent libraries for addons of WoW Forever.**
 
@@ -17,10 +17,9 @@ and does not replace it.
 [Decisions](docs/adr/README.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 > [!IMPORTANT]
-> **Version `v0.7.1`, checked in the game only in part.** Its fix in *Comm*, and what *Client* gained in `v0.7.0`, were not tried in the game yet; what *Jobs* gained in `v0.6.0` passed 8 of 9 checks; the rest is `v0.5.0`. The modules pass their offline tests on a simulated client, with the real
-> ChatThrottleLib and AceComm-3.0, and their checks on WoW Forever 1.60.1 with one client and one character. The last ones were on 2026-12-27,
-> with 42 minutes of play and dungeons. Not checked: another
-> client receiving the messages, group and raid, encounters, PvP and chat lockdown.
+> **Version `v1.0.0`: the library is complete.** All eight modules passed their checks in the game [on 2027-01-01](docs/checklists/v1.md#results-of-2027-01-01), on WoW Forever 1.60.1 with one client and one character, and
+> their offline tests on a simulated client, with the real ChatThrottleLib and AceComm-3.0. Not checked in the game: another
+> client receiving the messages, group and raid, encounters, PvP, chat lockdown, and a prefix that the client refuses.
 > **It is made for WoW Forever only.** Other versions of the game are not planned for now, and nothing was tried on them.
 > The names and functions of all the modules are kept from `v0.5.0` on.
 
@@ -37,7 +36,7 @@ and does not replace it.
 | **[AzerothLib-Store-1.0](docs/wiki/Store.md)** | Saved variables with a schema number: old data is brought to today's shape whole or not at all, and data of a newer version of the addon is left as it was. Works next to AceDB-3.0 | LibStub |
 | **[AzerothLib-Jobs-1.0](docs/wiki/Jobs.md)** | Long work cut into slices, so that the game does not freeze, with one limit for each frame shared by all the addons that use it | LibStub |
 
-All the modules planned are built. The session in the game that checked everything new is [on one page](docs/checklists/M6.md). Next on the [roadmap](ROADMAP.md): the owner's addons.
+All the modules planned are built and checked in the game. Next on the [roadmap](ROADMAP.md): the owner's addons.
 
 ## Quick start
 

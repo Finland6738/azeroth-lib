@@ -2,8 +2,18 @@
 
 ## Unreleased
 
+## 1.0.0 — 2027-01-01
+
+**The library is complete.** The eight modules are the same files as in `v0.7.1`, byte for byte: this version says that all of them passed their checks in the game.
+
+**Coming from `v0.7.1`:** nothing to do. **Coming from `v0.5.0` or `v0.6.0`:** no name changed; `Register` of *Comm* can answer `false, "refused"`, and `IsPlayer` of *Client* says `true` for the player's own saved name.
+
+Checked in the game on 2027-01-01 on WoW Forever, with one client and one character in a guild ([results](docs/checklists/v1.md#results-of-2027-01-01)). Not checked there: that another client receives the messages, group and raid, encounters, PvP,
+chat lockdown, and a prefix that the client refuses. The whole test suite passed on this version: 814 tests.
+
 - The roadmap says that `v1.0.0` comes before the addons' releases, and the last look in the game is on one page. No module changed.
 - What `v0.6.0`, `v0.7.0` and `v0.7.1` brought was tried in the game on 2027-01-01, and every check passed ([results](docs/checklists/v1.md#results-of-2027-01-01)). No module changed.
+- Tests: the one that counts the fixed words of the manual knows `"refused"`; it failed since `v0.7.1`, unseen because it was not run. No module changed.
 
 ## 0.7.1 — 2027-01-01
 

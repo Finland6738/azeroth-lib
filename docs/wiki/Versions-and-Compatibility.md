@@ -8,7 +8,7 @@
 | World of Warcraft: Forever 1.60.1, build 71619, enUS, on 2026-12-27: one client, one character in a guild | the checks of every module of `v0.1.0` passed |
 | On WoW Forever: the modules of `v0.5.0`, all of them, on 2026-12-27: one client, one character, one party dungeon | the checks passed (51 of 51); one defect of *Client* at a loading screen found, corrected, and seen correct in the game the same day |
 | On WoW Forever: what *Jobs* gained in `v0.6.0`, on 2026-12-29: one client, one character, one fight | the limit of one addon, the frames without work and the stop of a group passed |
-| On WoW Forever: the modules of `v0.7.1`, all of them, on 2027-01-01: one client, one character in a guild | [the checks passed](https://github.com/Finland6738/azeroth-lib/blob/main/docs/checklists/v1.md#results-of-2027-01-01) (51 of 51, and 9 of 9 of *Jobs*): also a group that goes on again, and `SavedName` and `ShownName` of *Client* |
+| On WoW Forever: the modules of `v1.0.0`, all of them, on 2027-01-01 (from `v0.7.1`, whose files are the same): one client, one character in a guild | [the checks passed](https://github.com/Finland6738/azeroth-lib/blob/main/docs/checklists/v1.md#results-of-2027-01-01) (51 of 51, and 9 of 9 of *Jobs*): also a group that goes on again, and `SavedName` and `ShownName` of *Client* |
 | On WoW Forever: `"refused"` of `Comm:Register`, new in `v0.7.1` | not seen in the game: the client has only answered `0`, the prefix is registered. Offline tests only |
 | On WoW Forever: another client receiving the messages, group and raid, encounters, PvP, chat lockdown | not checked yet |
 | Other versions of the game: retail, Classic | not planned for now, and never tried: the library is made for WoW Forever |
@@ -35,7 +35,7 @@ No module depends on an interface number.
 
 ## Two numbers
 
-- **The tag of the repository**, such as `v0.5.0`, is what you name in `.pkgmeta`. It covers all the modules together.
+- **The tag of the repository**, such as `v1.0.0`, is what you name in `.pkgmeta`. It covers all the modules together.
 - **The MINOR of a module** is a whole number inside its file. LibStub compares it.
 
 When several addons embed the same module, LibStub keeps the copy with the highest `MINOR` and all of them use it, also for what

@@ -241,7 +241,7 @@ it("the manual: the fixed words are in the code, and the fields that may be read
 			end
 		end
 	end
-	eq(count, 33)
+	eq(count, 34)
 	local function same(name, ...)
 		local fields = {}
 		for i = 1, select("#", ...) do fields[(select(i, ...))] = true end

@@ -13,7 +13,7 @@ request. The short overview and the rules of every step are in [ROADMAP.md](../.
 | **M3** | [M3-store.md](M3-store.md) | *Store*: saved variables with schema and migrations | 4 + R | in `v0.5.0` | done |
 | **M4** | [M4-jobs-and-messages.md](M4-jobs-and-messages.md) | *Jobs*, *Comm*, two pages of the manual: long work, waiting messages, damaged messages | 7 + R | in `v0.5.0` | done: *Jobs*, and *Comm* corrected; no *Outbox* and no *Codec*, a page for each |
 | **M5** | [M5-texts.md](M5-texts.md) | Language, text and hash: two pages of the manual, no module | 3 | `v0.5.0` | done |
-| **M6** | [M6-stable.md](M6-stable.md) | Review, example addon, the gate for the addons, distribution | 8 + R | `v1.0.0` | M6.1 and M6.2 done; M6.3 passed in the game ([results](../checklists/M6.md)); `v0.5.0` released; M6.6 and M6.7, three additions to *Jobs* for Accord, in `v0.6.0`; M6.8, the names of players, in `v0.7.0`; a fix in *Comm*, in `v0.7.1`; all of them [passed in the game](../checklists/v1.md) on 2027-01-01; next: `v1.0.0`; M6.4 comes after it |
+| **M6** | [M6-stable.md](M6-stable.md) | Review, example addon, the gate for the addons, distribution | 8 + R | `v1.0.0` | M6.1 and M6.2 done; M6.3 passed in the game ([results](../checklists/M6.md)); `v0.5.0` released; M6.6 and M6.7, three additions to *Jobs* for Accord, in `v0.6.0`; M6.8, the names of players, in `v0.7.0`; a fix in *Comm*, in `v0.7.1`; all of them [passed in the game](../checklists/v1.md) on 2027-01-01; `v1.0.0` released; left: the addons take it, and M6.4 |
 
 ## The kit and the owner's addons
 

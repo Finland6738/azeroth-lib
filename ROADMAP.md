@@ -42,6 +42,7 @@ This page is the short version and the rules every step follows. **The developme
   ([ADR 0017](docs/adr/0017-one-rule-for-the-names-of-players.md)).
 - **Version `v0.7.1`** (2027-01-01). A fix in *Comm*, found by Prestige: `Register` says when the client refused the prefix.
 - **The last look in the game** (2027-01-01) passed with `v0.7.1`: 51 checks of all eight modules and 9 of *Jobs*, none failed ([results](docs/checklists/v1.md#results-of-2027-01-01)).
+- **Version `v1.0.0`** (2027-01-01): the library is complete. Its modules are the files of `v0.7.1`.
 - **One check in the game, at the end** (the owner's decision, 2026-12-27): what is built after `v0.1.0` is checked in one session, when the
   whole library is written ([M6.3](docs/roadmap/M6-stable.md)). There was no release before it.
 - **WoW Forever only** (the owner's decision, 2026-12-27): the library is made for WoW Forever; other versions of the game are not planned for now, so no step waits for them.
