@@ -28,7 +28,7 @@ started again on 2026-12-31 and added *Store* ([below](#where-each-addon-stands)
 
 ## Where each addon stands
 
-On 2027-01-01, read in the main branch of each repository. All five pin **`v0.7.1`** there. **None of them was tried in the game with it.**
+On 2027-01-01, read in the main branch of each repository. All five pin **`v1.0.0`** there. **None of them was tried in the game with it.**
 
 | Addon | Modules it loads | Its last release, and the library in it |
 |---|---|---|
@@ -56,8 +56,18 @@ table says what each addon may take; its own plan decides.
 | 2 | **Finland Dragon Credit Points** | **only *Bus*, *Comm*, *Timers* and *Store***, by [its decision](https://github.com/Finland6738/finland-dragon-credit-points/blob/main/docs/adr/0013-which-modules-of-azerothlib.md) | tools, then look and widgets | *Store* opens its saved data, with AceDB on top as before |
 | 2 | **Prestige** | **all but *Store***, by [its plan](https://github.com/Finland6738/azeroth-prestige/blob/main/docs/roadmap/L-azeroth-lib.md) | tools, then look and widgets | the only one with *Safe*, *Client* and *Report*. Its plan also keeps the list of what it asks of the library |
 
-**`v1.0.0` of the library waits for none of these** (the owner's decision, 2027-01-01, [M6](M6-stable.md)). When it is out it goes into all five, by [rule 7](#rules). Then each addon is read again, in its own
-repository, for the old code that a module could still replace and for what was left undone: a plan first, and no code before the owner's yes to it.
+**`v1.0.0` of the library waits for none of these** (the owner's decision, 2027-01-01, [M6](M6-stable.md)). It came out that day and is in all five, by [rule 7](#rules). Then each addon was read again, in its own
+repository, for the old code that a module could still replace. **Little is left, and no module of the library has to change for it.** What the owner decided the same day:
+
+| Addon | What is left | When |
+|---|---|---|
+| **Threatwarden** | reports, replay and graphs loaded only when they are opened, to make room for the kit | begun |
+| **Prestige** | the points of the first start given a little at a time, with *Jobs*; repetitions that always fail stop, with *Timers* | begun, after its step of M4 |
+| **Accord** | the client's answer read also for the prefixes that do not pass by *Comm* | with the kit |
+| **Finland Dragon Credit Points** | *Safe* for the values the game hides | with the kit |
+| **Unspoken** | nothing for the library | — |
+
+The whole test suite of each addon runs once, with its code finished, before its next release; in Prestige, before its `v1.0.0`.
 
 The first addon to take a module is its pilot: the others take it when that addon's release has been in the players' hands without a
 defect of the module. With the ports written at the same time this no longer holds back the code of a port; every release still has its own yes from the owner. Which addon is first for the kit is decided with the kit.

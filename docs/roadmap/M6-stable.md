@@ -102,4 +102,4 @@ with realms stays, tested offline only; it would be checked if another version i
 - Done when:
   - [x] Every module was checked in the game in the version to be released. *Proof: [9 of 9 and 51 of 51](../checklists/v1.md#results-of-2027-01-01), 2027-01-01, with `v0.7.1`; no module changes after it.*
   - [x] The version is released, with the owner's yes to the tag. *[`v1.0.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v1.0.0), 2027-01-01.*
-  - [ ] Every addon that embeds the library is asked to take it ([rule 7](adoption.md#rules)).
+  - [x] Every addon that embeds the library is asked to take it ([rule 7](adoption.md#rules)). *All five have it on their main branch, 2027-01-01.*
