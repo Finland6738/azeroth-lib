@@ -94,7 +94,7 @@ with realms stays, tested offline only; it would be checked if another version i
   - [x] `PlayerKey` and the other keys answer as in `v0.6.0`: compared with the released file over 96 states of the client.
   - [x] The manual has the rule, its limits, and an example that moves saved names, run by a test.
   - [ ] It passed in the game: its line in `/aztest m2`.
-  - [ ] It is in a released tag, with the owner's yes.
+  - [x] It is in a released tag, with the owner's yes. *[`v0.7.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.7.0), 2027-01-01.*
 
 ### M6.R — Release `v1.0.0`
 - Depends on: M6.4, M6.7, M6.8, and the releases of the two addons, each with its own yes from the owner

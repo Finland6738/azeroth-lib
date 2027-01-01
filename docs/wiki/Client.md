@@ -286,7 +286,7 @@ there is no timer**, and the module asks the client only when you call it; once 
 
 ## What is promised
 
-From `v0.5.0`, and `SavedName`, `ShownName` and `"unclear"` from the version after `v0.6.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
+From `v0.5.0`, and `SavedName`, `ShownName` and `"unclear"` from `v0.7.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
 
 | | |
 |---|---|

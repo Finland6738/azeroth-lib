@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.7.0 — 2027-01-01
+
+One rule for the names of players, in *Client*: `Anna-Bell-Forever` in an addon's files, `Anna Bell` on the screen. The other seven modules are the same files as in `v0.6.0`.
+
+**What is new here was not tried in the game yet**, only with the offline tests of what changed; the whole test suite did not run on this version. Take `v0.6.0` if you need none of it.
+**Coming from `v0.6.0`:** no name changed, every key is the same, and there is nothing to do. Look at one thing: `IsPlayer` says `true` for the player's own saved name, and not `nil`.
+
 - Rules of the work: the whole test suite runs only when the owner says yes, asked each time. No module changed.
 - The page on adoption says that Accord uses *Comm* and *Jobs* on its main branch. No module changed.
 - What `v0.6.0` added to *Jobs* was tried in the game on 2026-12-29: 8 of 9 checks passed ([results](docs/checklists/M6-jobs.md#results-of-2026-12-29)). That a paused group goes on again is not shown yet.

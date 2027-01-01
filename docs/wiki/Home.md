@@ -7,7 +7,7 @@
 AzerothLib is a set of modules for developers of addons for **WoW Forever**; other versions of the game are not planned for now. Each module is one Lua file registered with LibStub, and none needs
 another: take the one you want and leave the rest. It works next to Ace3 and does not replace it.
 
-> **Version `v0.6.0`.** What [[Jobs]] gained in it was not tried in the game yet; the rest is `v0.5.0`. The modules pass their offline tests on a simulated client, with the real ChatThrottleLib and
+> **Version `v0.7.0`.** What [[Client]] gained in it was not tried in the game yet; what [[Jobs]] gained in `v0.6.0` passed 8 of 9 checks; the rest is `v0.5.0`. The modules pass their offline tests on a simulated client, with the real ChatThrottleLib and
 > AceComm-3.0, and their checks in the game on WoW Forever **with one client only**. The names and functions of all
 > the modules are kept from `v0.5.0` on. See [[Versions and Compatibility|Versions-and-Compatibility]].
 

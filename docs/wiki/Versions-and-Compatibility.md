@@ -8,7 +8,7 @@
 | World of Warcraft: Forever 1.60.1, build 71619, enUS, on 2026-12-27: one client, one character in a guild | the checks of every module of `v0.1.0` passed |
 | On WoW Forever: the modules of `v0.5.0`, all of them, on 2026-12-27: one client, one character, one party dungeon | the checks passed (51 of 51); one defect of *Client* at a loading screen found, corrected, and seen correct in the game the same day |
 | On WoW Forever: what *Jobs* gained in `v0.6.0`, on 2026-12-29: one client, one character, one fight | the limit of one addon, the frames without work and the stop of a group passed; that a group goes on again is not shown yet |
-| On WoW Forever: `SavedName` and `ShownName` of *Client*, written after `v0.6.0` | not tried in the game yet |
+| On WoW Forever: `SavedName` and `ShownName` of *Client*, new in `v0.7.0` | not tried in the game yet |
 | On WoW Forever: another client receiving the messages, group and raid, encounters, PvP, chat lockdown | not checked yet |
 | Other versions of the game: retail, Classic | not planned for now, and never tried: the library is made for WoW Forever |
 
@@ -54,7 +54,7 @@ The page of each module has a part *What is promised*, in the same form for all:
 | Module | Promised from |
 |---|---|
 | [[Bus]], [[Comm]], [[Timers]] | `v0.1.0` |
-| [[Safe]], [[Client]], [[Report]], [[Store]], [[Jobs]] | `v0.5.0`; of *Jobs*, `maxMs`, `SetMaxMs`, `group` and `SetPaused` from `v0.6.0`; of *Client*, `SavedName` and `ShownName` from the version after it |
+| [[Safe]], [[Client]], [[Report]], [[Store]], [[Jobs]] | `v0.5.0`; of *Jobs*, `maxMs`, `SetMaxMs`, `group` and `SetPaused` from `v0.6.0`; of *Client*, `SavedName` and `ShownName` from `v0.7.0` |
 
 *Safe*, *Client* and *Report* are in `v0.1.0` too, outside the promise. If you use them from there, these names are other ones now:
 
