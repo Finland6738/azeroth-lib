@@ -35,19 +35,20 @@ This page is the short version and the rules every step follows. **The developme
 - **Version `v0.5.0`** (2026-12-27): the milestones M2 to M5 in one release, all eight modules. The names and functions of every module are kept from it.
 - **The addons have begun**: Threatwarden takes *Jobs* only, released with its `v1.2.0`; Accord has *Comm* and *Jobs* on its main branch, not released and not tried in the game yet; the ports of Finland Dragon Credit Points, Unspoken and Prestige started on 2026-12-31 ([adoption](docs/roadmap/adoption.md)). What stays unproved is
   [on that page](docs/checklists/M6.md#what-stays-not-proved).
-- **Version `v0.6.0`** (2026-12-29), whose additions passed 8 of 9 checks in the game the same day; the ninth, a group that goes on again, has to run once more. M6.6: what Accord asked of *Jobs*, a limit for one addon and no work in the frames in which no job may run
+- **Version `v0.6.0`** (2026-12-29), whose additions passed 8 of 9 checks in the game the same day, and the ninth, a group that goes on again, on 2027-01-01. M6.6: what Accord asked of *Jobs*, a limit for one addon and no work in the frames in which no job may run
   ([ADR 0015](docs/adr/0015-a-limit-for-one-addon-and-frames-without-work.md)). With M6.7, the same day: groups of jobs that an addon stops and lets go on, at no cost while they wait
   ([ADR 0016](docs/adr/0016-groups-of-jobs-that-stop-and-go-on.md)).
-- **Version `v0.7.0`** (2027-01-01), not tried in the game yet. M6.8: `SavedName` and `ShownName` of *Client*, the owner's one rule for the names of players
+- **Version `v0.7.0`** (2027-01-01). M6.8: `SavedName` and `ShownName` of *Client*, the owner's one rule for the names of players
   ([ADR 0017](docs/adr/0017-one-rule-for-the-names-of-players.md)).
-- **Version `v0.7.1`** (2027-01-01), not tried in the game yet. A fix in *Comm*, found by Prestige: `Register` says when the client refused the prefix.
+- **Version `v0.7.1`** (2027-01-01). A fix in *Comm*, found by Prestige: `Register` says when the client refused the prefix.
+- **The last look in the game** (2027-01-01) passed with `v0.7.1`: 51 checks of all eight modules and 9 of *Jobs*, none failed ([results](docs/checklists/v1.md#results-of-2027-01-01)).
 - **One check in the game, at the end** (the owner's decision, 2026-12-27): what is built after `v0.1.0` is checked in one session, when the
   whole library is written ([M6.3](docs/roadmap/M6-stable.md)). There was no release before it.
 - **WoW Forever only** (the owner's decision, 2026-12-27): the library is made for WoW Forever; other versions of the game are not planned for now, so no step waits for them.
 - **The library first, the addons after** (the owner's decision, 2026-12-27): no other addon moves to the library before the library is
   complete and proved in the game. What that means, and the order after it, is in [adoption](docs/roadmap/adoption.md).
 - **`v1.0.0` first, then the addons** (the owner's decision, 2027-01-01, in place of the one of 2026-12-31): the library is finished and released, then it goes into all the addons, then their code is looked at again where
-  it is needed. Left before it: [one last look in the game](docs/checklists/v1.md) ([M6](docs/roadmap/M6-stable.md)).
+  it is needed. [M6](docs/roadmap/M6-stable.md) says what it holds.
 - **Proposed:** K1 to K3, the kit of the owner's addons. Their
   order and content may change until they start.
 

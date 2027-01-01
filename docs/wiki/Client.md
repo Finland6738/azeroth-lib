@@ -14,7 +14,7 @@ if Client.Restricted("combat") then print("in combat") end
 ```
 
 > Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). Its names are kept from `v0.5.0` on.
-> **`SavedName` and `ShownName` are newer, and were not tried in the game yet.**
+> `SavedName` and `ShownName` are newer, from `v0.7.0`, and passed in the game on 2027-01-01 with the name of the player; no name of another player was met there.
 > The facts about the client, and their sources, are in
 > [ADR 0007](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0007-who-the-player-is-and-what-is-restricted.md)
 > and, for the names of players, [ADR 0017](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0017-one-rule-for-the-names-of-players.md).

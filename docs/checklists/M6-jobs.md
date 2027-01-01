@@ -1,6 +1,6 @@
 # M6.6 and M6.7: the limit of one addon, jobs that wait and groups that stop
 
-For *Jobs* from `MINOR` 2 on ([ADR 0015](../adr/0015-a-limit-for-one-addon-and-frames-without-work.md), [ADR 0016](../adr/0016-groups-of-jobs-that-stop-and-go-on.md)). **Run on 2026-12-29: [8 of 9 passed](#results-of-2026-12-29), and the ninth has to run once more.** One client, one character, no guild and no group needed. About three minutes, one command and one
+For *Jobs* from `MINOR` 2 on ([ADR 0015](../adr/0015-a-limit-for-one-addon-and-frames-without-work.md), [ADR 0016](../adr/0016-groups-of-jobs-that-stop-and-go-on.md)). **Run on 2026-12-29, [8 of 9 passed](#results-of-2026-12-29), and again on 2027-01-01: [9 of 9](v1.md#results-of-2027-01-01).** One client, one character, no guild and no group needed. About three minutes, one command and one
 fight; no `/reload`. It is apart from [the page of the whole session](M6.md), whose numbers do not change.
 
 **You need** the test addon built from this version ([how](M6.md#1-install)), and only it switched on: another addon with *Jobs* would take a part of the frames.
@@ -35,7 +35,7 @@ WoW Forever 1.60.1, build 71619; one client, one character, one fight; `v0.6.0`.
 
 **The line that failed.** The same words come on the mock client when a fight begins two or three seconds before it is asked for: jobs without `combat` then wait for its end, as they must. The begun job had
 done none of its three parts, and outside a fight it does the first at once, so there was a fight already. It was not seen to begin, so this is the explanation that fits and no proof. The check now looks for a
-fight and runs again what one has spoiled; it has to run once more in the game.
+fight and runs again what one has spoiled; it passed in the game on 2027-01-01.
 
 ## What the report answers
 

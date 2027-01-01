@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The roadmap says that `v1.0.0` comes before the addons' releases, and the last look in the game is on one page. No module changed.
+- What `v0.6.0`, `v0.7.0` and `v0.7.1` brought was tried in the game on 2027-01-01, and every check passed ([results](docs/checklists/v1.md#results-of-2027-01-01)). No module changed.
 
 ## 0.7.1 — 2027-01-01
 

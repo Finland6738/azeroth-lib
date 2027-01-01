@@ -327,6 +327,7 @@ Seen in the same way on 2026-12-29, with `v0.6.0`:
 
 - an addon with `maxMs = 1` took 1.0 ms of a frame on average and 1.3 at most, and another one had the rest; with 2 it took 2.1;
 - in a fight, 200 waiting jobs cost a frame 0.014 ms on average, and all of them worked in the first frame after it; a job with `combat` kept to the limit of the fight;
-- the jobs of a paused group did not work, and the module did nothing.
+- the jobs of a paused group did not work, and the module did nothing;
+- when the group went on, its 200 jobs worked in their order, and the one that had begun ended (2027-01-01, `v0.7.1`).
 
-Not checked yet: that a group goes on again. Not checked either: a slow computer, several real addons together, a raid.
+Not checked: a slow computer, several real addons together, a raid.

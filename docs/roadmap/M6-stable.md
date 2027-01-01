@@ -83,7 +83,7 @@ with realms stays, tested offline only; it would be checked if another version i
   - [x] An addon stops the jobs of a group and lets them go on, and 200 of them cost a frame nothing meanwhile.
   - [x] They come back to their place, and none is lost or runs twice: a hundred scenes of chance against a model of the rules, and sixty in which `hold` and `onMeasure` stop and let go.
   - [x] An addon without groups works as before, unit by unit and frame by frame; objects and jobs of `v0.5.0` go on.
-  - [ ] It passed in the game, in the same command and fight as M6.6: `/aztest limit`, [the page](../checklists/M6-jobs.md#results-of-2026-12-29). *Stopping passed on 2026-12-29; going on was not shown, because a fight had begun: once more.*
+  - [x] It passed in the game, in the same command and fight as M6.6: `/aztest limit`. *Stopping passed on 2026-12-29, going on [on 2027-01-01](../checklists/v1.md#results-of-2027-01-01).*
   - [x] It is in a released tag, which Accord pins. *[`v0.6.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.6.0), 2026-12-29, with M6.6.*
 
 ### M6.8 — *Client*: one rule for the names of players
@@ -94,12 +94,12 @@ with realms stays, tested offline only; it would be checked if another version i
   - [x] `SavedName` and `ShownName` give the two forms of the player and of others, from every form the client and the addons write; what is not sure is `nil`, with why.
   - [x] `PlayerKey` and the other keys answer as in `v0.6.0`: compared with the released file over 96 states of the client.
   - [x] The manual has the rule, its limits, and an example that moves saved names, run by a test.
-  - [ ] It passed in the game: its line in `/aztest m2`.
+  - [x] It passed in the game: its line in `/aztest m2`, [2027-01-01](../checklists/v1.md#results-of-2027-01-01).
   - [x] It is in a released tag, with the owner's yes. *[`v0.7.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.7.0), 2027-01-01.*
 
 ### M6.R — Release `v1.0.0`
 - Depends on: M6.7, M6.8, and [one last look in the game](../checklists/v1.md)
 - Done when:
-  - [ ] Every module was checked in the game in the version to be released: [one page](../checklists/v1.md), which also has the last box of M6.7 and the game box of M6.8.
+  - [x] Every module was checked in the game in the version to be released. *Proof: [9 of 9 and 51 of 51](../checklists/v1.md#results-of-2027-01-01), 2027-01-01, with `v0.7.1`; no module changes after it.*
   - [ ] The version is released, with the owner's yes to the tag.
   - [ ] Every addon that embeds the library is asked to take it ([rule 7](adoption.md#rules)).
