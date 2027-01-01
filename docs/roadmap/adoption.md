@@ -61,7 +61,7 @@ repository, for the old code that a module could still replace. **Little is left
 
 | Addon | What is left | When |
 |---|---|---|
-| **Threatwarden** | reports, replay and graphs loaded only when they are opened, to make room for the kit | begun |
+| **Threatwarden** | reports, replay and graphs loaded only when they are opened, to make room for the kit | done on its main branch, 2027-01-01: after the login 4,230 KB and not 5,221, measured outside the game. Not tried in the game, not released |
 | **Prestige** | the points of the first start given a little at a time, with *Jobs*; repetitions that always fail stop, with *Timers* | begun, after its step of M4 |
 | **Accord** | the client's answer read also for the prefixes that do not pass by *Comm* | with the kit |
 | **Finland Dragon Credit Points** | *Safe* for the values the game hides | with the kit |
