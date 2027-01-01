@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The roadmap says that `v1.0.0` comes before the addons' releases, and the last look in the game is on one page. No module changed.
+
 ## 0.7.1 — 2027-01-01
 
 One fix in *Comm*: `Register` says when the client refused the prefix. The other seven modules are the same files as in `v0.7.0`.

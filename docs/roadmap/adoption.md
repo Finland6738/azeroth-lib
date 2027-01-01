@@ -36,7 +36,7 @@ On 2027-01-01, read in the main branch of each repository. All five pin **`v0.7.
 | **Threatwarden** | *Jobs* | `v1.3.0`, with `v0.5.0` |
 | **Unspoken** | *Jobs*, *Store* | `v0.3.9`, without the library |
 | **Finland Dragon Credit Points** | *Bus*, *Comm*, *Store*, *Timers* | `v1.0.5`, without the library |
-| **Prestige** | *Bus*, *Client*, *Comm*, *Report*, *Safe*, *Timers* | `v0.3.0`, without the library |
+| **Prestige** | *Bus*, *Client*, *Comm*, *Jobs*, *Report*, *Safe*, *Timers* | `v0.3.0`, without the library |
 
 So every module is used by at least one addon, but only *Jobs* is in a released one.
 
@@ -54,10 +54,10 @@ table says what each addon may take; its own plan decides.
 | 1 | **Threatwarden** | **only *Jobs***, by its plan ([below](#threatwarden-the-first)) | tools, then look and widgets, compact style | no network. Its languages stay; real plurals with `C_Intl` if wanted ([Languages](../wiki/Languages.md#counts-and-numbers)) |
 | 1 | **Unspoken** | **only *Jobs* and *Store***, by its plan ([below](#unspoken-the-third)) | tools, look, widgets **last** | keeps its own event bus and its languages; [the page on letters](../wiki/Letters-And-Accents.md) for the filter of its menu |
 | 2 | **Finland Dragon Credit Points** | **only *Bus*, *Comm*, *Timers* and *Store***, by [its decision](https://github.com/Finland6738/finland-dragon-credit-points/blob/main/docs/adr/0013-which-modules-of-azerothlib.md) | tools, then look and widgets | *Store* opens its saved data, with AceDB on top as before |
-| 2 | **Prestige** | **all but *Jobs* and *Store***, by [its plan](https://github.com/Finland6738/azeroth-prestige/blob/main/docs/roadmap/L-azeroth-lib.md) | tools, then look and widgets | the only one with *Safe*, *Client* and *Report*. Its plan also keeps the list of what it asks of the library |
+| 2 | **Prestige** | **all but *Store***, by [its plan](https://github.com/Finland6738/azeroth-prestige/blob/main/docs/roadmap/L-azeroth-lib.md) | tools, then look and widgets | the only one with *Safe*, *Client* and *Report*. Its plan also keeps the list of what it asks of the library |
 
-**For `v1.0.0` of the library** two of these count: a release of Accord and one of Finland Dragon Credit Points with the library in them (the owner's decision, 2026-12-31,
-[M6](M6-stable.md)). The others can come after it.
+**`v1.0.0` of the library waits for none of these** (the owner's decision, 2027-01-01, [M6](M6-stable.md)). When it is out it goes into all five, by [rule 7](#rules). Then each addon is read again, in its own
+repository, for the old code that a module could still replace and for what was left undone: a plan first, and no code before the owner's yes to it.
 
 The first addon to take a module is its pilot: the others take it when that addon's release has been in the players' hands without a
 defect of the module. With the ports written at the same time this no longer holds back the code of a port; every release still has its own yes from the owner. Which addon is first for the kit is decided with the kit.
@@ -97,7 +97,7 @@ take ([its checklist](https://github.com/Finland6738/azeroth-threatwarden/blob/m
 - **The weight of a module matters.** Loaded alone, in KB, on Lua 5.1 outside the game: *Safe* 17, *Bus* 20, *Timers* 28, *Store* 31, *Jobs* 35,
   *Client* 43, *Comm* 48, *Report* 76.
 - ***Bus* keeps a table for each listener**, about 130 bytes, also when the listener has no owner. With 240 listeners the module cost 45 KB in
-  all; a trial that keeps such a listener as the function alone gave back 31. It is worth doing before `v1.0.0`.
+  all; a trial that keeps such a listener as the function alone gave back 31. It changes nothing that is promised, so it can also come after `v1.0.0`.
 - ***Timers* asks the client for a new timer at each repetition.** An addon with ticks many times a second, which must create nothing, cannot
   use it for them.
 

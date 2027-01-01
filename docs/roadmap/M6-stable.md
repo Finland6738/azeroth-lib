@@ -2,11 +2,11 @@
 
 **Goal:** `v1.0.0`: a library a stranger can choose, embed and trust without asking anybody.
 
-**Exit criterion** (the owner's decision, 2026-12-31): every module was checked in the game on WoW Forever, the only version of the game the
-library is made for, and the library is inside a public release of **Accord** and one of **Finland Dragon Credit Points**. The other addons do not hold it.
+**Exit criterion** (the owner's decision, 2027-01-01): every module was checked in the game on WoW Forever, the only version of the game the
+library is made for, in the version to be released. **No addon holds it:** the library is finished first, then `v1.0.0` goes into all the addons, then their code is looked at again.
 
-*Before, it asked that every module was used by a released addon. What the change means:* the two addons and Threatwarden use *Bus*, *Comm*, *Timers* and *Jobs*. *Safe*, *Client*, *Report* and *Store*
-will have the tests, the checks in the game and the example addon behind them, but no released addon. If an addon later needs one of them to change in a way that breaks what is promised, that is a `v2.0.0`.
+*Before, it also asked for a public release of Accord and one of Finland Dragon Credit Points with the library in them (2026-12-31). What the change means:* when `v1.0.0` comes out, only *Jobs* is in a released addon,
+Threatwarden. The other seven modules have the tests, the checks in the game and the example addon behind them, and are on the main branch of at least one addon. If an addon later needs one of them to change in a way that breaks what is promised, that is a `v2.0.0`.
 
 *State (2026-12-27): M6.1 and M6.2 are done, and the session of M6.3 passed: 51 of 51, with one defect found, corrected and seen
 correct in the game ([one page](../checklists/M6.md)). The gate is passed, with [`v0.5.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.5.0). The addons do not wait for the kit: the two have their own versions.*
@@ -51,9 +51,10 @@ correct in the game ([one page](../checklists/M6.md)). The gate is passed, with 
 
 **If every check passes, the addons begin** ([adoption](adoption.md)): that is the owner's decision of 2026-12-27.
 
-### M6.4 — Distribution
+### M6.4 — Distribution, after `v1.0.0`
 - Branch: `step/m6-4-distribution`
 - Scope: the pages on the sites where addon developers look for libraries. Publishing there is done by the owner.
+- **It does not hold `v1.0.0`** (2027-01-01): an addon takes the library from its tag on GitHub, so nothing waits for those pages. They may also want a package with a TOC file of its own, which ours has not.
 - Done when:
   - [ ] The text of the page and the package are ready.
 
@@ -97,9 +98,8 @@ with realms stays, tested offline only; it would be checked if another version i
   - [x] It is in a released tag, with the owner's yes. *[`v0.7.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.7.0), 2027-01-01.*
 
 ### M6.R — Release `v1.0.0`
-- Depends on: M6.4, M6.7, M6.8, and the releases of the two addons, each with its own yes from the owner
+- Depends on: M6.7, M6.8, and [one last look in the game](../checklists/v1.md)
 - Done when:
-  - [ ] Every module was checked in the game in the version to be released. *Left: the last box of M6.7, and the game box of M6.8.*
-  - [ ] A public release of Accord has the library in it.
-  - [ ] A public release of Finland Dragon Credit Points has the library in it.
+  - [ ] Every module was checked in the game in the version to be released: [one page](../checklists/v1.md), which also has the last box of M6.7 and the game box of M6.8.
   - [ ] The version is released, with the owner's yes to the tag.
+  - [ ] Every addon that embeds the library is asked to take it ([rule 7](adoption.md#rules)).
