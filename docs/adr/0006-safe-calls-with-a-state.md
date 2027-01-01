@@ -7,7 +7,7 @@
 
 [ADR 0004](0004-small-modules-for-the-behaviour-of-the-client.md) decided on a module that calls functions of the client that may be
 missing, raise, or give values an addon cannot read. Seven of the owner's addons were read, on their main branch: Prestige, Accord,
-Threatwarden, Unspoken, Chronicle, Finland Dragon Credit Points (FDCP below) and Guild Finder. They are GPL-3.0; their needs were
+Threatwarden, Unspoken, Finland Dragon Credit Points (FDCP below), Guild Finder and one that is not public. They are GPL-3.0; their needs were
 taken, not their code.
 
 ### The wrappers disagree
@@ -20,7 +20,7 @@ taken, not their code.
 | Accord | the same | as FDCP, **or** the client refused the call | **raises in the caller** | the value |
 | Guild Finder | the same | as FDCP | raises in the caller | the value |
 | Unspoken | AVAILABLE, MISSING, RESTRICTED | a result is secret, **or any error** | raises in the caller | the value |
-| Chronicle | none | — | raises in the caller | — |
+| The one not public | none | — | raises in the caller | — |
 
 ### Facts about the client
 

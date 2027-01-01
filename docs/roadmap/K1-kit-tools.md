@@ -45,7 +45,7 @@ move there and this page points to it.*
 ### K1.6 — Adoption
 - Branch: one for each addon, in its repository
 - Depends on: K1.2 to K1.5
-- Scope: the order in [adoption](adoption.md). Unspoken and Chronicle keep their own mock client and take its facts.
+- Scope: the order in [adoption](adoption.md). Unspoken keeps its own mock client and takes its facts.
 - Done when:
   - [ ] The addon's tests pass on the new mock client. A test that fails there shows a real defect or a wrong fact, and is settled
     before going on.

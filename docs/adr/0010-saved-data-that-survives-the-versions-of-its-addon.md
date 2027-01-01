@@ -12,7 +12,7 @@ goes back. AceDB-3.0 gives profiles and defaults, and no schema number.
 
 The question of this step is whether the rest is a module or a page of advice. Read for it, on the main branches of 2026-12-27 and by
 reading only: Accord, Threatwarden and Unspoken, which are released and in use (the file that loads their data is the same in `v1.0.1`,
-`v1.1.0` and `v0.3.9`); then Prestige, Finland Dragon Credit Points (FDCP), Guild Finder and Chronicle; their changelogs and issues;
+`v1.1.0` and `v0.3.9`); then Prestige, Finland Dragon Credit Points (FDCP), Guild Finder and one that is not public; their changelogs and issues;
 AceDB-3.0 of Ace3 r1403. The addons are GPL-3.0: their needs were taken, not their code. No player's file was opened.
 
 ### The loaders disagree where it matters
@@ -253,7 +253,7 @@ what they do today, with the value kept.
 | Prestige `v0.3.0` | two | `schema`, 2 | its own steps, and `check` for what must not go down |
 | FDCP `v1.0.5` | `FinlandDragonCreditPointsDB` (AceDB) | `global.schema`, 1 | `field = "global.schema"` ([below](#with-acedb)) |
 | | the character's | none | not needed: positions of windows |
-| Guild Finder, Chronicle | one or two each | `schemaVersion` | as Accord |
+| Guild Finder, the one not public | one or two each | `schemaVersion` | as Accord |
 
 **Tried, with a prototype that is not committed.** For every tag of the three released addons, that version's own code wrote its first file,
 with the switches as they come and with a third of them flipped, plus an unknown key. Each file was opened by today's loader and by the

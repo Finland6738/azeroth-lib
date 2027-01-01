@@ -38,7 +38,6 @@ table says what each addon may take; its own plan decides.
 | 1 | **Unspoken** | **only *Jobs* and *Store***, by its plan ([below](#unspoken-the-third)) | tools, look, widgets **last** | keeps its own event bus and its languages; [the page on letters](../wiki/Letters-And-Accents.md) for the filter of its menu |
 | 2 | **Finland Dragon Credit Points** | *Bus*, *Comm*, *Timers* (on its main branch), M2, M3, M4 | tools, then look and widgets | uses AceDB: M3 says how the two live together |
 | 2 | **Prestige** | *Bus*, *Timers*, M2, M3 | tools, then look and widgets | started on 2026-12-31: it no longer waits for its own M4; its plan is written in its repository |
-| 2 | **Chronicle** | M2, M3 | tools | needs Unspoken, and can use the modules embedded there |
 
 **For `v1.0.0` of the library** two of these count: a release of Accord and one of Finland Dragon Credit Points with the library in them (the owner's decision, 2026-12-31,
 [M6](M6-stable.md)). The others can come after it.

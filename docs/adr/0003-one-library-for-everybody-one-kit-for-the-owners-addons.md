@@ -5,7 +5,7 @@
 
 ## Context
 
-The owner makes six addons: Threatwarden, Unspoken, Accord, Finland Dragon Credit Points, Prestige and Chronicle. Their common
+The owner makes six addons: Threatwarden, Unspoken, Accord, Finland Dragon Credit Points, Prestige and one that is not public. Their common
 code was copied from one to the next and then changed in each. A comparison of the six on 2026-12-26 found:
 
 - the interface kit (theme, motion, widgets) in five copies, about 21,000 lines;
