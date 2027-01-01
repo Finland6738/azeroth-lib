@@ -10,8 +10,8 @@ the library before the gate [M6.3](M6-stable.md) is passed: every module built, 
 known defect. **The gate was passed on 2026-12-27, with `v0.5.0`: the work here has begun.** Each addon starts with a plan and no code: every
 module is weighed against the code it would replace, and may be refused.
 
-One addon was moved before this decision: Finland Dragon Credit Points has *Bus*, *Comm* and *Timers* on its main branch (M1.6), in no
-public release. Its port has started again on 2026-12-31 ([below](#order)).
+One addon was moved before this decision: Finland Dragon Credit Points took *Bus*, *Comm* and *Timers* (M1.6), in no public release. Its port
+started again on 2026-12-31 and added *Store* ([below](#where-each-addon-stands)).
 
 ## Rules
 
@@ -26,6 +26,20 @@ public release. Its port has started again on 2026-12-31 ([below](#order)).
    the tag and runs the tests of what changed, also when the addon uses none of the modules that changed. What it cannot take, for example for its
    memory limit, is said to the owner. The addon's own release stays separate, with its own yes.
 
+## Where each addon stands
+
+On 2027-01-01, read in the main branch of each repository. All five pin **`v0.7.1`** there. **None of them was tried in the game with it.**
+
+| Addon | Modules it loads | Its last release, and the library in it |
+|---|---|---|
+| **Accord** | *Comm*, *Jobs* | `v1.0.4`, without the library |
+| **Threatwarden** | *Jobs* | `v1.3.0`, with `v0.5.0` |
+| **Unspoken** | *Jobs*, *Store* | `v0.3.9`, without the library |
+| **Finland Dragon Credit Points** | *Bus*, *Comm*, *Store*, *Timers* | `v1.0.5`, without the library |
+| **Prestige** | *Bus*, *Client*, *Comm*, *Report*, *Safe*, *Timers* | `v0.3.0`, without the library |
+
+So every module is used by at least one addon, but only *Jobs* is in a released one.
+
 ## Order
 
 First the addons that are released and in use, then the others. The owner chose **Threatwarden** to open, then Accord, then Unspoken. The
@@ -39,8 +53,8 @@ table says what each addon may take; its own plan decides.
 | 1 | **Accord** | **only *Comm* and *Jobs***, by its plan ([below](#accord-the-second)) | tools, then look and widgets | the largest; the packets of its guild engine stay its own. Its queue stays above *Comm*, or follows [the page](../wiki/Send-Queue.md). Its texts stay as they are; [the page on them](../wiki/Texts-From-Others.md) is for its next protocol. Its languages and hashes stay; [the page on letters](../wiki/Letters-And-Accents.md) gives its searches Greek and Vietnamese, but the key of the quiz answers stays its own |
 | 1 | **Threatwarden** | **only *Jobs***, by its plan ([below](#threatwarden-the-first)) | tools, then look and widgets, compact style | no network. Its languages stay; real plurals with `C_Intl` if wanted ([Languages](../wiki/Languages.md#counts-and-numbers)) |
 | 1 | **Unspoken** | **only *Jobs* and *Store***, by its plan ([below](#unspoken-the-third)) | tools, look, widgets **last** | keeps its own event bus and its languages; [the page on letters](../wiki/Letters-And-Accents.md) for the filter of its menu |
-| 2 | **Finland Dragon Credit Points** | *Bus*, *Comm*, *Timers* (on its main branch), M2, M3, M4 | tools, then look and widgets | uses AceDB: M3 says how the two live together |
-| 2 | **Prestige** | *Bus*, *Timers*, M2, M3 | tools, then look and widgets | started on 2026-12-31: it no longer waits for its own M4; its plan is written in its repository |
+| 2 | **Finland Dragon Credit Points** | **only *Bus*, *Comm*, *Timers* and *Store***, by [its decision](https://github.com/Finland6738/finland-dragon-credit-points/blob/main/docs/adr/0013-which-modules-of-azerothlib.md) | tools, then look and widgets | *Store* opens its saved data, with AceDB on top as before |
+| 2 | **Prestige** | **all but *Jobs* and *Store***, by [its plan](https://github.com/Finland6738/azeroth-prestige/blob/main/docs/roadmap/L-azeroth-lib.md) | tools, then look and widgets | the only one with *Safe*, *Client* and *Report*. Its plan also keeps the list of what it asks of the library |
 
 **For `v1.0.0` of the library** two of these count: a release of Accord and one of Finland Dragon Credit Points with the library in them (the owner's decision, 2026-12-31,
 [M6](M6-stable.md)). The others can come after it.
@@ -53,9 +67,9 @@ defect of the module. With the ports written at the same time this no longer hol
 *Released on GitHub on 2026-12-28 with [its `v1.2.0`](https://github.com/Finland6738/azeroth-threatwarden/releases/tag/v1.2.0), which pins `v0.5.0` of the library:* [its decision](https://github.com/Finland6738/azeroth-threatwarden/blob/main/docs/adr/0039-only-jobs-of-azeroth-lib-is-taken-now.md) and
 [its steps](https://github.com/Finland6738/azeroth-threatwarden/blob/main/docs/roadmap/M26-azeroth-lib.md), which are done and followed in that repository.
 
-It takes one module of eight. It had 1 to 3 KB free under a limit of 5,210 KB that it does not raise, and most of its own code already does
+It takes one module of eight. It had 1 to 3 KB free under a limit of 5,210 KB that it did not raise then, and most of its own code already does
 what the modules do. *Jobs* entered after a step that freed 35 KB, runs every long build, and the addon's own queue is gone. So the other
-modules get no proof in a released addon from here.
+modules get no proof in a released addon from here. With `v0.7.1` it weighs 5,221 KB, and the owner raised the limit to 5,225 (2027-01-01).
 
 Frames needed for recordings at the limits, measured by that repository outside the game, with the same results as its `v1.1.0`:
 
