@@ -1,6 +1,6 @@
 # 0003. One library for everybody, one kit for the owner's addons
 
-- Status: Accepted (the owner's decision; the kit does not exist yet)
+- Status: Accepted (the owner's decision; the kit's `v1.0.0` came out on 2027-01-01)
 - Date: 2026-12-26
 
 ## Context

@@ -50,8 +50,7 @@ This page is the short version and the rules every step follows. **The developme
   complete and proved in the game. What that means, and the order after it, is in [adoption](docs/roadmap/adoption.md).
 - **`v1.0.0` first, then the addons** (the owner's decision, 2027-01-01, in place of the one of 2026-12-31): the library is finished and released, then it goes into all the addons, then their code is looked at again where
   it is needed. [M6](docs/roadmap/M6-stable.md) says what it holds.
-- **Proposed:** K1 to K3, the kit of the owner's addons. Their
-  order and content may change until they start.
+- **The kit of the owner's addons** has its own repository and [its own roadmap](https://github.com/Finland6738/azeroth-kit/blob/main/docs/roadmap/README.md); its `v1.0.0` came out on 2027-01-01.
 
 ## Milestones
 

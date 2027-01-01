@@ -4,7 +4,8 @@
 
 **Exit criterion:** Prestige draws its windows with the theme and the motion of the kit and looks as before.
 
-*State (2026-12-26): proposed. Nothing built.*
+*State (2027-01-01): **moved.** The kit has its own repository, [azeroth-kit](https://github.com/Finland6738/azeroth-kit), and its `v1.0.0` is out; the steps and their state
+are in [its roadmap](https://github.com/Finland6738/azeroth-kit/blob/main/docs/roadmap/K2-look.md). Below is the first plan as it was written here; its boxes are not kept up to date.*
 
 ### K2.1 — Specification
 - Depends on: K1.1

@@ -18,14 +18,14 @@ request. The short overview and the rules of every step are in [ROADMAP.md](../.
 ## The kit and the owner's addons
 
 These pages concern the owner's six addons only ([ADR 0003](../adr/0003-one-library-for-everybody-one-kit-for-the-owners-addons.md)).
-The kit has its own repository and its own versions; until it exists its milestones are here.
+The kit has its own repository, its own versions and [its own roadmap](https://github.com/Finland6738/azeroth-kit/blob/main/docs/roadmap/README.md): `v1.0.0` came out on 2027-01-01. The three pages K here are the first plan, kept as it was written.
 
 | Milestone | File | Goal | Steps | State |
 |---|---|---|---|---|
 | **F0** | [F0-urgent-fixes.md](F0-urgent-fixes.md) | Corrections that do not wait for the library | 6 | F0.6 left |
-| **K1** | [K1-kit-tools.md](K1-kit-tools.md) | Repository, tools, workflows, mock client | 6 + R | proposed |
-| **K2** | [K2-kit-look.md](K2-kit-look.md) | Theme, motion, keys | 4 + R | proposed |
-| **K3** | [K3-kit-widgets.md](K3-kit-widgets.md) | Widgets, window, tables | 4 + R | proposed |
+| **K1** | [K1-kit-tools.md](K1-kit-tools.md) | Repository, tools, workflows, mock client | 6 + R | moved to the kit: [state](https://github.com/Finland6738/azeroth-kit/blob/main/docs/roadmap/K1-tools.md) |
+| **K2** | [K2-kit-look.md](K2-kit-look.md) | Theme, motion, keys | 4 + R | moved to the kit: [state](https://github.com/Finland6738/azeroth-kit/blob/main/docs/roadmap/K2-look.md) |
+| **K3** | [K3-kit-widgets.md](K3-kit-widgets.md) | Widgets, window, tables | 4 + R | moved to the kit: [state](https://github.com/Finland6738/azeroth-kit/blob/main/docs/roadmap/K3-widgets.md) |
 | — | [adoption.md](adoption.md) | Which addon takes what, and in which order | — | all five have `v1.0.0` on their main branch; only Threatwarden is released with the library, *Jobs* of `v0.5.0`. Next: what is left in each, then the kit |
 
 ```mermaid
@@ -37,7 +37,7 @@ flowchart LR
   M1 --> M4[M4 Long work and messages] --> M6
   M1 --> M5[M5 Texts] --> M6
   M6 -->|gate M6.3| A[Adoption in the addons]
-  K1[K1 Tools and mock client] --> K2[K2 Theme, motion, keys] --> K3[K3 Widgets]
+  K[The kit, in its own repository] --> A
 ```
 
 **One check in the game, at the end:** each step writes its checks in the test addon, and the owner runs them all in one session (M6.3). The `R`
@@ -45,7 +45,7 @@ steps of M2 to M5 waited for it and became one release, `v0.5.0`.
 
 **The addons come after the library:** adoption starts only when the gate M6.3 is passed ([adoption](adoption.md)).
 
-M2 to M5 do not need each other, but M4 is easier after M2; the order written is the one proposed. F0, M1 and K1 can go on at the same
+M2 to M5 do not need each other, but M4 is easier after M2; the order written is the one proposed. F0, M1 and the kit can go on at the same
 time, because they are in different repositories. The `R` step prepares the release: changelog, version, tag.
 
 ## Where the proposals come from

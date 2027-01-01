@@ -6,8 +6,8 @@ owner's addons take their development tools and their mock client from it.
 **Exit criterion:** one addon runs its tests and publishes a release with the tools of the kit at a tag; a wrong habit of the mock
 client is corrected in one place.
 
-*State (2026-12-26): proposed. The repository does not exist yet; `azeroth-kit` is a working name. When it exists, the milestones K
-move there and this page points to it.*
+*State (2027-01-01): **moved.** The kit has its own repository, [azeroth-kit](https://github.com/Finland6738/azeroth-kit), and its `v1.0.0` is out; the steps and their state
+are in [its roadmap](https://github.com/Finland6738/azeroth-kit/blob/main/docs/roadmap/K1-tools.md). Below is the first plan as it was written here; its boxes are not kept up to date.*
 
 ### K1.1 — The repository
 - Scope: created by the owner, or with their go-ahead: name, public or private, licence (GPL-3.0). Decisions, checks, and a settings

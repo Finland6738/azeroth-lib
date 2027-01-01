@@ -4,7 +4,8 @@
 
 **Exit criterion:** the five addons with an interface draw the common widgets from the kit, and no copy of them is left.
 
-*State (2026-12-26): proposed. Nothing built.*
+*State (2027-01-01): **moved.** The kit has its own repository, [azeroth-kit](https://github.com/Finland6738/azeroth-kit), and its `v1.0.0` is out; the steps and their state
+are in [its roadmap](https://github.com/Finland6738/azeroth-kit/blob/main/docs/roadmap/K3-widgets.md). Below is the first plan as it was written here; its boxes are not kept up to date.*
 
 ### K3.1 — The common widgets
 - Depends on: K2.R

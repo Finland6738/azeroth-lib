@@ -70,7 +70,7 @@ repository, for the old code that a module could still replace. **Little is left
 The whole test suite of each addon runs once, with its code finished, before its next release; in Prestige, before its `v1.0.0`.
 
 The first addon to take a module is its pilot: the others take it when that addon's release has been in the players' hands without a
-defect of the module. With the ports written at the same time this no longer holds back the code of a port; every release still has its own yes from the owner. Which addon is first for the kit is decided with the kit.
+defect of the module. With the ports written at the same time this no longer holds back the code of a port; every release still has its own yes from the owner. The order for the kit, and its two rounds, are in [the kit's page on the addons](https://github.com/Finland6738/azeroth-kit/blob/main/docs/roadmap/K4-addons.md): Threatwarden is first.
 
 ## Threatwarden, the first
 
