@@ -607,8 +607,8 @@ it("m2: every module line passes through a fight, and the report holds no name",
 	Client.advance(2)
 
 	local report = m2(C)
-	eq(moduleLines(report), 22, "the module lines")
-	has(report, "== Module checks: 22 passed, 0 failed, 0 not run ==")
+	eq(moduleLines(report), 23, "the module lines")
+	has(report, "== Module checks: 23 passed, 0 failed, 0 not run ==")
 	noneOf(report)
 
 	-- what M2.6 added
@@ -617,6 +617,8 @@ it("m2: every module line passes through a fight, and the report holds no name",
 	has(line(report, "Safe.Copy says why"), "secret, limit")
 	has(line(report, "Client.Identity gives the parts"), "[passed]")
 	has(report, "Client.Identity: 4 results: ")
+	has(line(report, "Client.SavedName and Client.ShownName give"), "[passed]")
+	has(report, "Client.SavedName: ")
 	has(line(report, "Client.Listen(fn, true)"), "[passed]")
 	has(line(report, "Report's Errors()"), " 0 name(s) left")
 	has(line(report, "Timers stops a repetition"), "2 run(s)")
@@ -684,7 +686,7 @@ it("m2: a fight and then one command, as the checklist asks before v0.2.0", func
 	Client.fire("PLAYER_REGEN_ENABLED")
 	Client.advance(2)
 	local report = m2(C)
-	has(report, "== Module checks: 21 passed, 0 failed, 1 not run ==")
+	has(report, "== Module checks: 22 passed, 0 failed, 1 not run ==")
 	has(line(report, "a refused protected call"), "[not run]")
 end)
 
@@ -1122,7 +1124,7 @@ it("all: after a login, every module line of M2 passes with this one command, as
 	Client.fire("PLAYER_REGEN_ENABLED")
 	Client.advance(220)
 	local report = Client.box.text
-	has(report, "== Module checks: 22 passed, 0 failed, 0 not run ==")
+	has(report, "== Module checks: 23 passed, 0 failed, 0 not run ==")
 	has(line(report, "a refused protected call"), "[passed]")
 	has(line(report, "sender: own message on GUILD"), "[fact]")
 	eq(lines(section(report), "failed"), 0, section(report))

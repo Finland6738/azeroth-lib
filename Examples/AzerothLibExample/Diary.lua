@@ -1,6 +1,6 @@
 -- Diary.lua: the saved data. One page for each day of each of your characters.
 --
---   AzerothLibExampleDB = { schema = 2, characters = { [key of Client] = { days = { ["2026-12-27"] = page } } } }
+--   AzerothLibExampleDB = { schema = 2, characters = { [name as Client writes it for files] = { days = { ["2026-12-27"] = page } } } }
 --   page = { minutes, levels, level, deaths, fights, combat (seconds), places = { [name] = true }, dungeons = same }
 local _, ns = ...
 
@@ -58,7 +58,11 @@ bus:On("LOADED", function()
 	for _, found in ipairs(store.problems) do ns.report:Log("saved data: " .. found.message .. " at " .. found.path) end
 end)
 
-local function use(found)
+-- A new character gets the form for files, "Anna-Bell-Forever". One that has pages under the older form, "Anna Bell-", goes on
+-- with them: `older` is that key, and the one a listener is told.
+local function use(older)
+	local characters = store and store.data.characters
+	local found = Client.SavedKey(characters, Client.SavedName() or older, older)
 	key = found
 	ns.hide(found)
 	bus:Emit("KNOWN")
@@ -67,7 +71,7 @@ end
 bus:On("CLIENT", function(what, value, why)
 	if what ~= "player" or not value then return end      -- no key for a moment is a late answer: the one there is stays
 	if why ~= "name only" then return use(value) end
-	-- "Anna-" is the least sure key: a surname may still come, and the diary of one character would be split in two.
+	-- The first name alone is the least sure key: a surname may still come, and the diary of one character would be split in two.
 	-- So it waits, and then asks again: no change is told of a surname that comes without an event of the game.
 	ns.timers:After(SURNAME, function()
 		if not key then use(Client.PlayerKey() or value) end

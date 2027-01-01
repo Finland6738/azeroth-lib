@@ -8,10 +8,17 @@
 --   Client.Realm()              realm without spaces, hyphens, apostrophes; then as the client writes it
 --   Client.Guild()              name of the guild, its realm, its realm as the client writes it
 --   Client.Identity()           name, surname, realm, realm as the client writes it: of one moment; or nil, "wait"
---   Client.PlayerKey()          "Name-Realm", or "Name Surname-" on a client without realms; "Name-" has a second result,
+--   Client.SavedName([name [, second]])   the name for an addon's files: "Name-Realm", or "Name-Surname-Forever" on a client
+--                               without realms. Without arguments the player; with them (also nil) another player, as the
+--                               client gives them: one text in any form, or the two results of UnitName
+--   Client.ShownName([name [, second]])   the same for the screen: "Name-Realm", or "Name Surname"
+--       of both, when there is no answer: nil, then "wait", "name only" (a first name alone, which is not enough for another
+--       player) or "unclear" (a text that can be read in two ways). The player without a surname: "Name-Forever" or "Name",
+--       then "name only"
+--   Client.PlayerKey()          the older form of the key, which stays as it is: "Name-Realm", or "Name Surname-" on a client without realms; "Name-" has a second result,
 --                               "name only": a surname may still come
 --   Client.GuildKey()           "Realm/Guild", or "/Guild" on a client without realms
---       each of them, when there is no answer: nil, then "none" (the client has none) or "wait" (it has not said yet, or not
+--       each of them but SavedName and ShownName, when there is no answer: nil, then "none" (the client has none) or "wait" (it has not said yet, or not
 --       yet in a way that is believed)
 --   Client.Names()              a new list of every name the client gives of the player: first name, surname, realm and guild in each
 --                               form, also what is still "wait" above. For the option `names` of AzerothLib-Report-1.0
@@ -23,7 +30,7 @@
 --                               now = true: fn is told at once everything as it is
 --   Client.Unlisten(fn)
 --
--- Rules (docs/adr/0007, 0009):
+-- Rules (docs/adr/0007, 0009, 0017):
 --   * no function raises, whatever it is given; a secret value is never compared, and counts as no answer;
 --   * a key asked too early is nil. That a realm is missing counts only after PLAYER_ENTERING_WORLD;
 --   * at a loading screen the client says for an instant that there is no guild. So its "no guild" is not believed from
@@ -33,17 +40,18 @@
 --   * the client is asked each time. Kept are only the realm and how it spelled it, that there is a guild, its name (for
 --     Names), and what an event said for SETTLE seconds, as the client may not say the same while it delivers the event;
 --   * no timer runs without a listener; with one, only while something is restricted or not known yet.
-local MAJOR, MINOR = "AzerothLib-Client-1.0", 2
+local MAJOR, MINOR = "AzerothLib-Client-1.0", 3
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
 local type, pcall, xpcall, next, select, tostring = type, pcall, xpcall, next, select, tostring
-local match, gsub, sub, tremove = string.match, string.gsub, string.sub, table.remove
+local match, gsub, sub, find, tremove = string.match, string.gsub, string.sub, string.find, table.remove
 
 local SETTLE = 1            -- seconds an event is believed, and between two looks while something is restricted
 local WAIT = 5              -- seconds between two looks while a key is not known yet
 local MAX_REPORTED = 50     -- distinct texts of errors of one listener sent to the game's handler
 local MOMENTS = 3           -- moments at which the client must say "no guild" to one who had a guild, to be believed
+local NO_REALM = "Forever"  -- what a saved name has in the place of the realm, on a client without realms
 local APART = 0.8           -- seconds between two moments that count: a little less than SETTLE, so that each look counts
 
 -- What a newer MINOR finds and goes on with
@@ -282,6 +290,74 @@ function lib.PlayerKey()
 	return name .. "-", "name only"
 end
 
+-- WoW Forever by its number, and not because a realm is missing.
+local function isForever()
+	local id = WOW_PROJECT_ID
+	return type(id) == "number" and not isSecret(id) and not isSecret(WOW_PROJECT_CAMELOT) and id == WOW_PROJECT_CAMELOT
+end
+
+-- "Bell" of "Bell-Forever", and of "Bell-", the end of an older key
+local function withoutMark(rest)
+	return match(rest, "^(.*)%-" .. NO_REALM .. "$") or match(rest, "^(.*)%-$") or rest
+end
+
+-- first name, surname, realm of the player; or nil and why
+local function ownParts()
+	local name, surname, realm = lib.Identity()
+	-- WoW Forever with a realm was never seen: nobody knows then where the surname is (docs/adr/0017)
+	if not name or realm and isForever() then return nil, "wait" end
+	return name, surname, realm
+end
+
+-- The same of who is given. That nothing is given is not the same as nil, which UnitName says of a unit that is not there.
+local function partsOf(...)
+	if select("#", ...) == 0 then return ownParts() end
+	local realm, why = lib.Realm()
+	if realm and isForever() or not realm and why == "wait" then return nil, "wait" end
+	local given, second = ...
+	local odd
+	given = text(given)
+	second, odd = text(second)
+	if not given or odd or given == text(UNKNOWNOBJECT) then return nil, "wait" end
+	given, second = match(given, "^ *(.-) *$"), second and match(second, "^ *(.-) *$")
+	if second == "" or second == "name only" then second = nil end      -- the two results of these functions, given back to them
+	local first, mark, rest = match(given, "^([^ %-]+)([ %-]?) *(.*)$")
+	if not first or second and rest ~= "" and rest ~= second then return nil, "unclear" end
+	if second then mark, rest = realm and "-" or " ", second end
+	if realm then
+		-- a surname, or a name saved without realms, has no place here
+		if mark == " " or match("-" .. rest, "%-" .. NO_REALM .. "$") then return nil, "unclear" end
+		realm = compact(rest)
+		if realm then return first, nil, realm end
+	else
+		local surname = withoutMark(rest)
+		-- "Anna-Forever" is a first name alone as it is saved, or a surname: not enough to know
+		if find(surname, "[^ %-]") and not (mark == "-" and rest == NO_REALM) then
+			-- one more hyphen: a realm after the surname, unless it is the player's own surname
+			if find(surname, "-", 1, true) and not lib.IsPlayer(first .. " " .. surname) then return nil, "unclear" end
+			return first, surname
+		end
+	end
+	if not second and (lib.IsPlayer(given) or lib.IsPlayer(first)) then return ownParts() end
+	return nil, "name only"
+end
+
+function lib.SavedName(...)
+	local name, surname, realm = partsOf(...)
+	if not name then return nil, surname end
+	if realm then return name .. "-" .. realm end
+	if surname then return name .. "-" .. surname .. "-" .. NO_REALM end
+	return name .. "-" .. NO_REALM, "name only"
+end
+
+function lib.ShownName(...)
+	local name, surname, realm = partsOf(...)
+	if not name then return nil, surname end
+	if realm then return name .. "-" .. realm end
+	if surname then return name .. " " .. surname end
+	return name, "name only"
+end
+
 function lib.GuildKey()
 	local name, realm = lib.Guild()
 	if not name then return nil, realm end
@@ -373,7 +449,7 @@ function lib.IsPlayer(sender)
 		if mark == " " then return false end
 		return nil                              -- a surname, or a realm the client added
 	end
-	if after == surname then return true end
+	if after == surname or withoutMark(after) == surname then return true end      -- also as SavedName and PlayerKey write it
 	if mark == " " and sub(after, 1, #surname + 1) ~= surname .. "-" then return false end
 	return nil      -- the first name alone, or something after a hyphen that may be a realm
 end

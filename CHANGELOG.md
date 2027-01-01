@@ -9,6 +9,14 @@
 - The roadmap says when `v1.0.0` comes: after the releases of two addons that have the library in them. No module changed.
 - The page on adoption says that three more addons have started to move to the library. No module changed.
 - The page on adoption says that Unspoken uses *Jobs* and *Store* on its main branch, and what it had to keep on its side. No module changed.
+- AzerothLib-Client-1.0 (`MINOR` 3, 2 in `v0.6.0`), **not tried in the game yet**: one rule for the names of players ([ADR 0017](docs/adr/0017-one-rule-for-the-names-of-players.md)). No name changed, and every key is the same as before.
+  - New: `Client.SavedName`, the name for an addon's files, `Anna-Bell-Forever`, and `Client.ShownName`, the name for the screen, `Anna Bell`. Without arguments they give the player; with them another player, from any form the client and the addons write.
+    What is not sure is `nil`, with why: `"wait"`, `"name only"`, or the new word `"unclear"`.
+  - `PlayerKey` stays as it is, and is now called the older form.
+  - Changed: `IsPlayer` answers `true` for the player's own name as it is saved, `Anna-Bell-Forever`, `Anna Bell-Forever` or `Anna Bell-`. It was `nil`.
+  - The manual says how an addon moves the names it has saved, with an example.
+- The example addon saves a new character as `Anna-Bell-Forever`, and goes on with a diary saved under the older key.
+- `/aztest m2` checks the two new functions: 23 module lines instead of 22.
 
 ## 0.6.0 — 2026-12-29
 

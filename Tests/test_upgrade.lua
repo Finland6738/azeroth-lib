@@ -40,7 +40,8 @@ end
 
 it("every module that changed since a release has a higher MINOR", function()
 	local released = { ["v0.1.0"] = { "Bus", "Comm", "Timers", "Safe", "Client", "Report" },
-		["v0.5.0"] = { "Bus", "Comm", "Timers", "Safe", "Client", "Report", "Store", "Jobs" } }
+		["v0.5.0"] = { "Bus", "Comm", "Timers", "Safe", "Client", "Report", "Store", "Jobs" },
+		["v0.6.0"] = { "Bus", "Comm", "Timers", "Safe", "Client", "Report", "Store", "Jobs" } }
 	for tag, names in pairs(released) do
 		for _, name in ipairs(names) do
 			local before, now = readFile(tag .. "/" .. path(name)):gsub("\r", ""), readFile(path(name)):gsub("\r", "")
@@ -160,6 +161,52 @@ it("Client: listeners, the login and a fight go on; functions kept in a local ar
 	eq(said(), "combat=true")
 	Client.advance(1.3)
 	eq(said(), "combat=false")
+end)
+
+it("Client: over the one of v0.6.0, the keys stay as they were and the names for files are there", function()
+	local E, answers = env(), {}
+	local first, second, realm = nil, nil, nil
+	forever()
+	E.UnitName = function() return first, second end
+	E.UnitFullName = E.UnitName
+	E.GetNormalizedRealmName, E.GetRealmName = function() return realm end, function() return realm end
+	local C, renew = old("Client", "v0.6.0")
+	eq(C.SavedName, nil)
+	local playerKey = C.PlayerKey                        -- an addon may have kept it
+	local function askAll(note)
+		local n = 0
+		for _, entered in ipairs({ false, true }) do
+			C.inWorld = entered
+			for _, r in ipairs({ "", "Kar'TolPeak", "Forever" }) do
+				for _, name in ipairs({ "Anna", "Anna Bell", "Unknown Entity", "" }) do
+					for _, other in ipairs({ "", "Bell", "Bell-Hill", "Forever" }) do
+						first, second, realm = name, other, r
+						C.spelling, C.realm = nil, nil
+						n = n + 1
+						local said = {}
+						for _, ask in ipairs({ C.PlayerKey, C.GuildKey, C.Identity }) do
+							local a, b, c, d = ask()
+							said[#said + 1] = table.concat({ tostring(a), tostring(b), tostring(c), tostring(d) }, ",")
+						end
+						local text = table.concat(said, ";")
+						answers[n] = answers[n] or text
+						eq(text, answers[n], note)
+						eq((playerKey()), (C.PlayerKey()))
+					end
+				end
+			end
+		end
+		eq(n, 96)
+	end
+	askAll("the released one")
+	local told = {}
+	C.Listen(function(what, value) if what == "player" then told[#told + 1] = tostring(value) end end)
+	renew()
+	askAll("the one of today")
+	first, second, realm, C.spelling, C.realm = "Anna", "Bell", "", nil, nil
+	Client.fire("PLAYER_ENTERING_WORLD", false, true)
+	eq(C.SavedName(), "Anna-Bell-Forever")
+	eq(told[#told], "Anna Bell-", "a listener is told the key it knows")
 end)
 
 it("Client: over the one of v0.1.0, a loading screen never tells its listeners that the guild is none", function()

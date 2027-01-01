@@ -8,6 +8,7 @@
 | World of Warcraft: Forever 1.60.1, build 71619, enUS, on 2026-12-27: one client, one character in a guild | the checks of every module of `v0.1.0` passed |
 | On WoW Forever: the modules of `v0.5.0`, all of them, on 2026-12-27: one client, one character, one party dungeon | the checks passed (51 of 51); one defect of *Client* at a loading screen found, corrected, and seen correct in the game the same day |
 | On WoW Forever: what *Jobs* gained in `v0.6.0`, on 2026-12-29: one client, one character, one fight | the limit of one addon, the frames without work and the stop of a group passed; that a group goes on again is not shown yet |
+| On WoW Forever: `SavedName` and `ShownName` of *Client*, written after `v0.6.0` | not tried in the game yet |
 | On WoW Forever: another client receiving the messages, group and raid, encounters, PvP, chat lockdown | not checked yet |
 | Other versions of the game: retail, Classic | not planned for now, and never tried: the library is made for WoW Forever |
 
@@ -24,7 +25,7 @@ and [M4](https://github.com/Finland6738/azeroth-lib/blob/main/docs/roadmap/M4-jo
 | Comm | the same, with `CreateFrame`, `GetTime`, `Ambiguate`, `C_Timer.After`, `C_ChatInfo.RegisterAddonMessagePrefix` and the event `CHAT_MSG_ADDON`; `IsInInstance`, asked only where it exists |
 | Timers | `geterrorhandler`; for timers `C_Timer.NewTimer` or `C_Timer.After`, and `GetTime`; for the end of combat `CreateFrame`, `InCombatLockdown` and the events `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ENTERING_WORLD`; `debugprofilestop`, only for `onMeasure`; the three checks for secrets of *Safe*. It loads without any of them |
 | Safe | `issecretvalue`, `canaccessvalue`, `canaccesstable`, each asked only where it exists; `CreateFrame` and the events `ADDON_ACTION_BLOCKED`, `ADDON_ACTION_FORBIDDEN`, only for `"blocked"`. It loads without any of them |
-| Client | for who the player is `UnitName`, `UnitFullName`, `GetNormalizedRealmName`, `GetRealmName`, `IsInGuild`, `GetGuildInfo`, `C_Club`; for the restrictions `InCombatLockdown`, `C_ChatInfo.InChatMessagingLockdown`, `C_RestrictedActions.GetAddOnRestrictionState`, `Enum.AddOnRestrictionType`; for the changes `CreateFrame`, `C_Timer.After`, `GetTime` and the events of the login, the guild, combat and the restrictions; the three checks for secrets of *Safe*. What is missing is no answer, or no restriction. It loads without any of them |
+| Client | for who the player is `UnitName`, `UnitFullName`, `GetNormalizedRealmName`, `GetRealmName`, `IsInGuild`, `GetGuildInfo`, `C_Club`, and `WOW_PROJECT_ID`, asked only where it exists; for the restrictions `InCombatLockdown`, `C_ChatInfo.InChatMessagingLockdown`, `C_RestrictedActions.GetAddOnRestrictionState`, `Enum.AddOnRestrictionType`; for the changes `CreateFrame`, `C_Timer.After`, `GetTime` and the events of the login, the guild, combat and the restrictions; the three checks for secrets of *Safe*. What is missing is no answer, or no restriction. It loads without any of them |
 | Report | `GetTime`, `GetBuildInfo`; the three checks for secrets of *Safe*. It loads without any of them |
 | Store | `geterrorhandler`; the three checks for secrets of *Safe*. It loads without any of them |
 | Jobs | `CreateFrame` and its script `OnUpdate`; `debugprofilestop`, or there is one unit for each frame; `GetTime`, `InCombatLockdown`; `geterrorhandler`; `debugstack`, only for `onError`; the three checks for secrets of *Safe*. It loads without any of them, and `Run` then returns `nil` |
@@ -53,7 +54,7 @@ The page of each module has a part *What is promised*, in the same form for all:
 | Module | Promised from |
 |---|---|
 | [[Bus]], [[Comm]], [[Timers]] | `v0.1.0` |
-| [[Safe]], [[Client]], [[Report]], [[Store]], [[Jobs]] | `v0.5.0`; of *Jobs*, `maxMs`, `SetMaxMs`, `group` and `SetPaused` from `v0.6.0` |
+| [[Safe]], [[Client]], [[Report]], [[Store]], [[Jobs]] | `v0.5.0`; of *Jobs*, `maxMs`, `SetMaxMs`, `group` and `SetPaused` from `v0.6.0`; of *Client*, `SavedName` and `ShownName` from the version after it |
 
 *Safe*, *Client* and *Report* are in `v0.1.0` too, outside the promise. If you use them from there, these names are other ones now:
 

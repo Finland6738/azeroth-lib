@@ -4,6 +4,7 @@
   (2026-12-27: `Identity`, `"name only"`, the present state from `Listen`, the spelling of a realm that is late, no timer without a listener).
   Point 13 added on 2026-12-27, after the session in the game of [step M6.3](../checklists/M6.md).
   Names amended by the [review M6.1](../STRUCTURE.md#side-by-side) (2026-12-27): `Client.Find` is `Client.SavedKey`; at most fifty distinct errors **of each listener** go to the game's handler, not of all together
+  Amended by [ADR 0017](0017-one-rule-for-the-names-of-players.md) (2027-01-01): in the names for files the word `Forever` stands for the realm, against point 3; `IsPlayer` knows the player's own saved name; the two keys stay as they are
 - Date: 2026-12-26
 
 ## Context

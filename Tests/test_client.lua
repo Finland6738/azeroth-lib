@@ -823,6 +823,175 @@ it("Identity: the parts of the name in one answer, or none", function()
 	eq(name .. " " .. surname .. "-", (C.PlayerKey()))
 end)
 
+---------------------------------------------------------------------------------------------------------------------
+-- SavedName and ShownName
+---------------------------------------------------------------------------------------------------------------------
+-- { what is given, for the files, for the screen }, each answer whole
+local function forms(C, list)
+	for _, row in ipairs(list) do
+		local n = row.n or #row - 2
+		eq(all(C.SavedName(unpack(row, 1, n))), row[n + 1], "saved: " .. all(unpack(row, 1, n)))
+		eq(all(C.ShownName(unpack(row, 1, n))), row[n + 2], "shown: " .. all(unpack(row, 1, n)))
+	end
+end
+
+it("SavedName and ShownName: the player, without realms and with", function()
+	local g = foreverGame()
+	local C = newClient()
+	eq(all(C.SavedName()), "Anna-Bell-Forever")
+	eq(all(C.ShownName()), "Anna Bell")
+	g.surname = nil
+	eq(all(C.SavedName()), "Anna-Forever, name only")
+	eq(all(C.ShownName()), "Anna, name only")
+	LibStub.libs, LibStub.minors = {}, {}
+	g = realmGame()
+	g.realm, g.normalized = "Kar'Tol Peak", "Kar'TolPeak"
+	C = newClient(true)
+	eq(all(C.SavedName()), "Anna-KarTolPeak", "the key of today, also before the login is over")
+	eq(all(C.ShownName()), "Anna-KarTolPeak")
+	eq(C.SavedName(), C.PlayerKey())
+end)
+
+it("SavedName and ShownName: another player, in every form the client and the addons write", function()
+	foreverGame()
+	local saved, shown = "Zoe-Stone-Forever", "Zoe Stone"
+	forms(newClient(), {
+		{ "Zoe Stone", saved, shown }, { "Zoe-Stone", saved, shown }, { "Zoe-Stone-Forever", saved, shown },
+		{ "Zoe Stone-Forever", saved, shown }, { "Zoe Stone-", saved, shown }, { "Zoe", "Stone", saved, shown },
+		{ "Zoe Stone", "Stone", saved, shown },
+		{ "Zoe", "Stone Hill", "Zoe-Stone Hill-Forever", "Zoe Stone Hill" },
+		{ "Zoe", "nil, name only", "nil, name only" }, { "Zoe-", "nil, name only", "nil, name only" },
+		{ "Zoe", nil, "nil, name only", "nil, name only", n = 2 }, { "Zoe", "", "nil, name only", "nil, name only" },
+		{ "Anna", "nil, name only", "nil, name only" },      -- the player's first name: another one may have it too
+		{ "Anna Bell", "Anna-Bell-Forever", "Anna Bell" }, { "Anna Stone", "Anna-Stone-Forever", "Anna Stone" },
+	})
+end)
+
+-- The texts that the addons' own code gives for a whole name, run on 2027-01-01 (docs/adr/0017): Unspoken 5ddb9fe and Finland Dragon
+-- Credit Points for the files, Threatwarden b277be0 for both, Accord c5cf0f71 for the screen
+it("SavedName and ShownName: the same text as the addons that have the rule already", function()
+	foreverGame()
+	forms(newClient(), {
+		{ "Zoe Stone", "Zoe-Stone-Forever", "Zoe Stone" }, { "Élodie Ørsted", "Élodie-Ørsted-Forever", "Élodie Ørsted" },
+		{ "Zoe Van Stone", "Zoe-Van Stone-Forever", "Zoe Van Stone" }, { "Zoe O'Stone", "Zoe-O'Stone-Forever", "Zoe O'Stone" },
+		{ "Zoe Stone ", "Zoe-Stone-Forever", "Zoe Stone" }, { "Zoe  Stone", "Zoe-Stone-Forever", "Zoe Stone" },
+		{ " Zoe", " Stone ", "Zoe-Stone-Forever", "Zoe Stone" }, { "Zoe ", " ", "nil, name only", "nil, name only" },
+	})
+end)
+
+it("SavedName and ShownName: a surname that is the word Forever", function()
+	local g = foreverGame()
+	local C = newClient()
+	local saved, shown = "Zoe-Forever-Forever", "Zoe Forever"
+	forms(C, {
+		{ "Zoe Forever", saved, shown }, { "Zoe", "Forever", saved, shown }, { saved, saved, shown }, { "Zoe Forever-", saved, shown },
+		{ "Zoe-Forever", "nil, name only", "nil, name only" },      -- a first name alone as it is saved, or a link
+	})
+	g.surname = "Forever"
+	forms(C, { { "Anna-Forever", "Anna-Forever-Forever", "Anna Forever" } })
+	eq(C.IsPlayer("Anna-Forever-Forever"), true)
+end)
+
+it("SavedName and ShownName: what is not sure is nil, with why", function()
+	foreverGame()
+	local wait, unclear = "nil, wait", "nil, unclear"
+	local C = newClient()
+	forms(C, {
+		{ nil, wait, wait, n = 1 }, { nil, nil, wait, wait, n = 2 },      -- UnitName of nobody: never the player
+		{ "", wait, wait }, { 5, wait, wait }, { {}, wait, wait }, { "Zoe", 5, wait, wait }, { "Unknown Entity", wait, wait },
+		{ "Zoe Stone-Hill", unclear, unclear }, { "Zoe-Stone-Hill", unclear, unclear },      -- a realm after the surname?
+		{ "Zoe-Stone-Hill-Forever", unclear, unclear }, { "Zoe", "Stone-Hill", unclear, unclear },
+		{ "Zoe Stone", "Hill", unclear, unclear }, { "-Stone", unclear, unclear }, { " ", unclear, unclear },
+	})
+	local secret = newSecrets()
+	for _, kind in ipairs({ "string", "number", "nil", "table" }) do
+		forms(C, { { secret(kind), wait, wait }, { secret(kind), "Stone", wait, wait } })
+		if kind ~= "nil" then forms(C, { { "Zoe", secret(kind), wait, wait } }) end
+	end
+end)
+
+it("SavedName and ShownName: too early is \"wait\", for the player and for others", function()
+	local g = foreverGame()
+	local C = newClient(true)
+	local wait = "nil, wait"
+	local early = { { wait, wait }, { "Zoe Stone", wait, wait }, { "Zoe", "Stone", wait, wait }, { "Zoe", wait, wait } }
+	forms(C, early)
+	Client.fire("PLAYER_ENTERING_WORLD", true, false)
+	eq(C.SavedName("Zoe Stone"), "Zoe-Stone-Forever")
+	g.name = "Unknown Entity"
+	eq(all(C.SavedName()), wait)
+	eq(C.SavedName("Zoe Stone"), "Zoe-Stone-Forever", "others do not need the player's own name")
+end)
+
+it("SavedName and ShownName with realms", function()
+	realmGame()
+	local kar, unclear = "Zoe-KarTolPeak", "nil, unclear"
+	forms(newClient(), {
+		{ "Zoe-Kar'TolPeak", kar, kar }, { "Zoe-Kar-Tol Peak", kar, kar }, { kar, kar, kar }, { "Zoe", "Kar'TolPeak", kar, kar },
+		{ "Zoe", "nil, name only", "nil, name only" }, { "Zoe", "'", "nil, name only", "nil, name only" },
+		{ "Anna", "Anna-StormHill", "Anna-StormHill" }, { "Anna-Storm Hill", "Anna-StormHill", "Anna-StormHill" },
+		{ "Anna", "KarTolPeak", "Anna-KarTolPeak", "Anna-KarTolPeak" },
+		{ "Zoe Stone", unclear, unclear }, { "Zoe-Stone-Forever", unclear, unclear }, { "Zoe-Forever", unclear, unclear },
+	})
+end)
+
+it("SavedName and ShownName: each over its own answer and over the other's, also with both results", function()
+	local function around(C, ...)
+		local saved, shown = all(C.SavedName(...)), all(C.ShownName(...))
+		for _, name in ipairs({ "SavedName", "ShownName" }) do
+			eq(all(C.SavedName(C[name](...))), saved, name)
+			eq(all(C.ShownName(C[name](...))), shown, name)
+			eq(all(C.SavedName((C[name](...)))), saved, name)
+			eq(all(C.ShownName((C[name](...)))), shown, name)
+		end
+	end
+	local g = foreverGame()
+	local C = newClient()
+	for _, surname in ipairs({ "Bell", "Forever", "Bell-Hill", "Bell Hill" }) do
+		g.surname = surname
+		around(C)
+		if surname ~= "Forever" then eq(C.SavedName((C.PlayerKey())), C.SavedName(), surname) end
+	end
+	g.surname = "Bell"
+	around(C, "Zoe Stone")
+	around(C, "Zoe", "Forever")
+	g.surname = nil
+	around(C)
+	eq(all(C.SavedName((C.PlayerKey()))), "Anna-Forever, name only")
+	LibStub.libs, LibStub.minors = {}, {}
+	realmGame()
+	C = newClient()
+	around(C)
+	around(C, "Zoe-Kar'TolPeak")
+end)
+
+it("SavedName: the older key finds what was saved before", function()
+	foreverGame()
+	local C = newClient()
+	eq(C.SavedKey({ ["Anna Bell-"] = { 1 } }, C.SavedName(), (C.PlayerKey())), "Anna Bell-")
+	eq(C.SavedKey({}, C.SavedName(), (C.PlayerKey())), "Anna-Bell-Forever")
+end)
+
+-- Foreseen, never seen in the game (docs/adr/0017)
+it("SavedName on WoW Forever with a realm is nil and not a guess; the number alone changes nothing", function()
+	local E = env()
+	E.WOW_PROJECT_CAMELOT, E.WOW_PROJECT_ID = 18, 18
+	foreverGame()
+	local C = newClient()
+	eq(C.SavedName(), "Anna-Bell-Forever")
+	LibStub.libs, LibStub.minors = {}, {}
+	realmGame()
+	C = newClient()
+	for _, name in ipairs({ "SavedName", "ShownName" }) do
+		eq(all(C[name]()), "nil, wait")
+		eq(all(C[name]("Zoe Stone")), "nil, wait")
+		eq(all(C[name]("Zoe-Stone-Forever")), "nil, wait")
+	end
+	eq(C.PlayerKey(), "Anna-StormHill", "as released")
+	E.WOW_PROJECT_ID = 1
+	eq(C.SavedName(), "Anna-StormHill")
+end)
+
 -- The names an addon has saved have the realm as GetNormalizedRealmName writes it. It is silent before PLAYER_LOGIN and during a loading
 -- screen (docs/adr/0009): the other spelling given meanwhile would miss what is saved.
 it("Realm: the other spelling is not given while the first one is only late", function()
@@ -915,6 +1084,10 @@ it("IsPlayer without a realm, with a surname", function()
 		["Anna"] = "nil",             -- another Anna, or a sender without the surname
 		["Anna-Stone"] = "nil",       -- Anna Stone, or this Anna with a realm
 		["Anna Bell-Hill"] = "nil", ["Anna-Bell-Hill"] = "nil",
+		-- as SavedName and PlayerKey write it, and as an addon does
+		["Anna-Bell-Forever"] = "true", ["Anna Bell-"] = "true", ["Anna Bell-Forever"] = "true",
+		["Anna Stone-Forever"] = "false", ["Zoe-Bell-Forever"] = "false", ["Anna-Stone-Forever"] = "nil",
+		["Anna-Forever"] = "nil", ["Anna-Bell-Hill-Forever"] = "nil",
 	})
 end)
 
@@ -1281,8 +1454,11 @@ it("no function raises, whatever it and the client are given, and no secret come
 		for i = 2, 5 do eq(isHidden(out[i]), false, where .. " gave a secret") end
 	end
 	local function askAll(where)
-		for _, name in ipairs({ "Name", "Surname", "Realm", "Guild", "Identity", "PlayerKey", "GuildKey" }) do safe(where .. " " .. name, C[name]) end
-		for _, sender in ipairs({ "Anna", "Anna-x", "Anna Bell" }) do safe(where .. " IsPlayer", C.IsPlayer, sender) end
+		for _, name in ipairs({ "Name", "Surname", "Realm", "Guild", "Identity", "PlayerKey", "SavedName", "ShownName", "GuildKey" }) do safe(where .. " " .. name, C[name]) end
+		for _, sender in ipairs({ "Anna", "Anna-x", "Anna Bell" }) do
+			safe(where .. " IsPlayer", C.IsPlayer, sender)
+			safe(where .. " SavedName", C.SavedName, sender)
+		end
 		for _, kind in ipairs({ "combat", "chat", "addon.Combat" }) do safe(where .. " Restricted", C.Restricted, kind) end
 		safe(where .. " look", Client.fire, "GUILD_ROSTER_UPDATE")
 	end
@@ -1294,6 +1470,11 @@ it("no function raises, whatever it and the client are given, and no secret come
 		local function listener() end
 		safe("Listen now " .. i, C.Listen, listener, v)
 		C.Unlisten(listener)
+		for _, name in ipairs({ "SavedName", "ShownName" }) do
+			safe(name .. " " .. i, C[name], v)
+			safe(name .. " " .. i, C[name], v, v)
+			safe(name .. " " .. i, C[name], "Zoe", v)
+		end
 		safe("SavedKey " .. i, C.SavedKey, v, "a", "b")
 		safe("SavedKey " .. i, C.SavedKey, { a = v }, v, v, "a")
 		safe("SavedKey " .. i, C.SavedKey, { a = v }, "b", v, nil, "a")
@@ -1304,7 +1485,7 @@ it("no function raises, whatever it and the client are given, and no secret come
 		safe("wake " .. i, Client.advance, 1.2)
 		-- the same value as a function of the client, and as what each function gives
 		for _, name in ipairs({ "UnitName", "UnitFullName", "GetNormalizedRealmName", "GetRealmName", "IsInGuild", "GetGuildInfo", "C_Club",
-			"InCombatLockdown", "C_RestrictedActions", "C_ChatInfo", "Enum", "UNKNOWNOBJECT", "C_Timer", "geterrorhandler" }) do
+			"InCombatLockdown", "C_RestrictedActions", "C_ChatInfo", "Enum", "UNKNOWNOBJECT", "C_Timer", "geterrorhandler", "WOW_PROJECT_ID" }) do
 			for _, realms in ipairs({ true, false }) do
 				g.realm, g.normalized = realms and "Storm Hill" or "", realms and "StormHill" or ""
 				local real = E[name]

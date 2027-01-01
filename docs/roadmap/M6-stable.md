@@ -85,10 +85,21 @@ with realms stays, tested offline only; it would be checked if another version i
   - [ ] It passed in the game, in the same command and fight as M6.6: `/aztest limit`, [the page](../checklists/M6-jobs.md#results-of-2026-12-29). *Stopping passed on 2026-12-29; going on was not shown, because a fight had begun: once more.*
   - [x] It is in a released tag, which Accord pins. *[`v0.6.0`](https://github.com/Finland6738/azeroth-lib/releases/tag/v0.6.0), 2026-12-29, with M6.6.*
 
-### M6.R — Release `v1.0.0`
-- Depends on: M6.4, M6.7, and the releases of the two addons, each with its own yes from the owner
+### M6.8 — *Client*: one rule for the names of players
+- Branch: `step/m6-8-names`
+- Scope: the owner's rule of 2026-12-31 for every addon, set in the library: `Name Surname` on the screen, `Name-Surname-Realm` in the files, with `Forever` where there is no realm.
+  Decision: [ADR 0017](../adr/0017-one-rule-for-the-names-of-players.md). The addons follow it in their own steps.
 - Done when:
-  - [ ] Every module was checked in the game in the version to be released. *Left: the last box of M6.7.*
+  - [x] `SavedName` and `ShownName` give the two forms of the player and of others, from every form the client and the addons write; what is not sure is `nil`, with why.
+  - [x] `PlayerKey` and the other keys answer as in `v0.6.0`: compared with the released file over 96 states of the client.
+  - [x] The manual has the rule, its limits, and an example that moves saved names, run by a test.
+  - [ ] It passed in the game: its line in `/aztest m2`.
+  - [ ] It is in a released tag, with the owner's yes.
+
+### M6.R — Release `v1.0.0`
+- Depends on: M6.4, M6.7, M6.8, and the releases of the two addons, each with its own yes from the owner
+- Done when:
+  - [ ] Every module was checked in the game in the version to be released. *Left: the last box of M6.7, and the game box of M6.8.*
   - [ ] A public release of Accord has the library in it.
   - [ ] A public release of Finland Dragon Credit Points has the library in it.
   - [ ] The version is released, with the owner's yes to the tag.

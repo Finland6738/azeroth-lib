@@ -42,6 +42,8 @@ local ASKED = {
 	{ "Client.Guild", function() return Client().Guild end, nil, { true, true, true }, true },
 	{ "Client.Identity", function() return Client().Identity end, nil, { true, true, true, true }, true },
 	{ "Client.PlayerKey", function() return Client().PlayerKey end, nil, { true }, true },
+	{ "Client.SavedName", function() return Client().SavedName end, nil, { true }, true },
+	{ "Client.ShownName", function() return Client().ShownName end, nil, { true }, true },
 	{ "Client.GuildKey", function() return Client().GuildKey end, nil, { true }, true },
 }
 
@@ -58,7 +60,8 @@ local function ask()
 	for i, item in ipairs(ASKED) do
 		local found, fn = pcall(item[2])
 		if found and type(fn) == "function" then
-			answers[i] = m2.pack(pcall(fn, item[3]))
+			-- no argument where none is named: for SavedName a nil is another player
+			if item[3] == nil then answers[i] = m2.pack(pcall(fn)) else answers[i] = m2.pack(pcall(fn, item[3])) end
 			if answers[i][1] then
 				for position, isName in ipairs(item[4]) do
 					local value = answers[i][position + 1]
@@ -429,6 +432,25 @@ local function moduleLines(out)
 	local made
 	if name then made = realm and name .. "-" .. realm or name .. (surname and " " .. surname or "") .. "-" end
 	line(made == key, "Client.Identity gives the parts of the player's key", made and "yes" or "both say wait")
+
+	-- one form for the files and one for the screen, whichever form the name comes in
+	local saved, shown = C.SavedName(), C.ShownName()
+	local forms = "Client.SavedName and Client.ShownName give one form from every form of the player's name"
+	if not saved then line(nil, forms, "the client has not said the name") else
+		local bad = {}
+		local function expect(label, ...)
+			if C.SavedName(...) ~= saved or C.ShownName(...) ~= shown then bad[#bad + 1] = label end
+		end
+		expect("SavedName", saved)
+		expect("ShownName", shown)
+		expect("PlayerKey", key)
+		expect("UnitName", UnitName("player"))
+		if surname then
+			expect("a link", name .. "-" .. surname)
+			if C.IsPlayer(saved) ~= true then bad[#bad + 1] = "IsPlayer" end
+		end
+		line(not bad[1], forms, bad[1] and "wrong for " .. table.concat(bad, ", ") or "yes")
+	end
 
 	local told, wrong = {}, {}
 	local function hear(what, value) told[what] = { value } end

@@ -11,7 +11,7 @@ rewritten: a new one replaces it, and the old one says so.
 | [0004](0004-small-modules-for-the-behaviour-of-the-client.md) | Small modules for the behaviour of the client (amends point 3 of 0001) | accepted (first module: 0005) |
 | [0005](0005-timers-with-a-handle-of-the-library.md) | Timers with a handle of the library | accepted (checked on WoW Forever with one client; `maxFailures` added by 0009) |
 | [0006](0006-safe-calls-with-a-state.md) | Safe calls with a state | accepted (checked on WoW Forever with one client; point 10 amended by 0009) |
-| [0007](0007-who-the-player-is-and-what-is-restricted.md) | Who the player is and what is restricted | accepted (checked on WoW Forever with one client; points 1, 4, 8, 9, 10 and 12 amended by 0009, a name by the review M6.1) |
+| [0007](0007-who-the-player-is-and-what-is-restricted.md) | Who the player is and what is restricted | accepted (checked on WoW Forever with one client; points 1, 4, 8, 9, 10 and 12 amended by 0009, a name by the review M6.1, points 3 and 5 by 0017) |
 | [0008](0008-a-report-that-can-be-posted-in-public.md) | A report that can be posted in public | accepted (checked on WoW Forever with one client; "Names" and "The functions" amended by 0009, names by the review M6.1) |
 | [0009](0009-what-the-addons-need-before-the-names-are-kept.md) | What the addons need, before the names are kept (amends parts of 0006, 0007 and 0008, adds to 0005) | accepted (checked on WoW Forever with one client; two names amended by the review M6.1) |
 | [0010](0010-saved-data-that-survives-the-versions-of-its-addon.md) | Saved data that survives the versions of its addon | accepted (*Store*; checked on WoW Forever with one client; a field amended by the review M6.1) |
@@ -21,5 +21,6 @@ rewritten: a new one replaces it, and the old one says so.
 | [0014](0014-no-module-for-languages-letters-and-hashes.md) | No module for languages, letters and hashes: two pages of the manual | accepted (tried on WoW Forever) |
 | [0015](0015-a-limit-for-one-addon-and-frames-without-work.md) | *Jobs*: a limit for one addon, and no work in the frames in which nothing may run (adds to 0011) | accepted (checked on WoW Forever with one client; added to by 0016) |
 | [0016](0016-groups-of-jobs-that-stop-and-go-on.md) | *Jobs*: groups that an addon stops and lets go on (adds to 0011 and 0015) | accepted (tried in the game in part) |
+| [0017](0017-one-rule-for-the-names-of-players.md) | One rule for the names of players: `Name Surname` on the screen, `Name-Surname-Forever` in the files (amends 0007) | accepted (not tried in the game yet) |
 
 The review M6.1 compared the names and answers of all the modules. What it changed and what it left, with the reasons, is in [How the modules are built](../STRUCTURE.md#side-by-side).

@@ -175,6 +175,48 @@ it("Store: the other examples of the manual", function()
 	eq(E.MyAddonDB.profiles.Default.volume, 5, "AceDB alone would have taken it out")
 end)
 
+it("Client: the example that moves saved names", function()
+	local E = getfenv(LibStub.GetLibrary)
+	local code
+	for _, example in ipairs(examples("docs/wiki/Client.md")) do if example:find("moveNames", 1, true) then code = example end end
+	E.UnitName = function() return "Anna", "Bell" end
+	E.UnitFullName, E.GetRealmName, E.GetNormalizedRealmName = E.UnitName, function() return "" end, function() return "" end
+	local function start()
+		LibStub.libs, LibStub.minors, Client.frames = {}, {}, {}
+		for _, name in ipairs({ "Client", "Store" }) do load(("AzerothLib-%s-1.0/AzerothLib-%s-1.0.lua"):format(name, name)) end
+		run(code, "Client example")
+	end
+	local function kills()
+		local out = {}
+		for name, count in pairs(E.MyAddonDB.kills) do out[#out + 1] = name .. "=" .. count end
+		table.sort(out)
+		return table.concat(out, "; ")
+	end
+	E.MyAddonDB = { schema = 1, kills = { ["Anna Bell-"] = 1, ["Anna Bell"] = 2, ["Zoe-Stone"] = 4, ["Zoe-Stone-Forever"] = 8, Zoe = 16,
+		["Zoe Stone-Hill"] = 32, ["Zoe-Forever"] = 64 } }
+	local before = kills()
+	start()
+	eq(kills(), before, "too early: nothing moves")
+	-- the game is closed before the names are known: the next start goes on
+	start()
+	Client.fire("PLAYER_ENTERING_WORLD", true, false)
+	local after = "Anna-Bell-Forever=3; Zoe Stone-Hill=32; Zoe-Forever=64; Zoe-Stone-Forever=12; Zoe=16"
+	eq(kills(), after)
+	eq(E.MyAddonDB.oldNames, nil)
+	eq(#E.MyAddonDB.setAside, 1)
+	eq(E.MyAddonDB.setAside[1].value["Anna Bell-"], 1, "the copy is the old data")
+	eq(E.MyAddonDB.setAside[1].value["Anna-Bell-Forever"], nil)
+	E.MyAddonDB.oldNames = true      -- a second time does no harm
+	start()
+	Client.fire("PLAYER_ENTERING_WORLD", true, false)
+	eq(kills(), after)
+	E.MyAddonDB = nil                -- a new player
+	start()
+	Client.fire("PLAYER_ENTERING_WORLD", true, false)
+	eq(kills(), "")
+	eq(#Client.errors, 0)
+end)
+
 ---------------------------------------------------------------------------------------------------------------------
 -- The manual of Jobs: every example does what the page says
 ---------------------------------------------------------------------------------------------------------------------

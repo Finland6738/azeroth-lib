@@ -3,7 +3,7 @@
 -- text, two copies that talk to each other, and next to the test addon and the modules of v0.1.0.
 local FOLDER = "built/AzerothLibExample/"
 local TEST_ADDON = "built/AzerothLibTest/"
-local KEY = "Zorvah Quillmane-"
+local KEY = "Zorvah-Quillmane-Forever"
 local SENDER = "Zorvah Quillmane"
 local GUILD = "Ashen Tidewardens"
 local TODAY = "2026-12-27"
@@ -375,6 +375,16 @@ local function firstNameOnly(who)
 	end
 end
 
+it("a diary saved under the older key goes on, and no second one begins", function()
+	local old = "Zorvah Quillmane-"
+	local C = startWith('AzerothLibExampleDB = { schema = 2, characters = { ["' .. old .. '"] = { days = { ["2026-01-01"] = { deaths = 3 } } } } }')
+	C.Client.fire("PLAYER_DEAD")
+	eq(keys(C), old)
+	eq(page(C, "2026-01-01", old).deaths, 3)
+	eq(page(C, TODAY, old).deaths, 1)
+	eq(#C.Client.errors, 0)
+end)
+
 it("a surname that comes late: the diary of one character is not split in two", function()
 	for _, event in ipairs({ "GUILD_ROSTER_UPDATE", false }) do
 		local C, who = newClient(), {}
@@ -397,9 +407,9 @@ it("a character without a surname has its diary too, after a moment", function()
 	start(C, nil, firstNameOnly({}))
 	Client.advance(15)
 	C.Client.fire("PLAYER_DEAD")
-	eq(keys(C), "Zorvah-")
-	eq(page(C, TODAY, "Zorvah-").deaths, 1)
-	eq(set(page(C, TODAY, "Zorvah-").places), "Testvale")
+	eq(keys(C), "Zorvah-Forever")
+	eq(page(C, TODAY, "Zorvah-Forever").deaths, 1)
+	eq(set(page(C, TODAY, "Zorvah-Forever").places), "Testvale")
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -788,7 +798,7 @@ it("with the modules of v0.1.0 loaded before it, and by another addon after it",
 		if order == "after" then released(C) end
 		login(C)
 		eq(minor(C, "Bus"), 3, order)
-		eq(minor(C, "Client"), 2, order)
+		eq(minor(C, "Client"), 3, order)
 		works(C)
 	end
 end)

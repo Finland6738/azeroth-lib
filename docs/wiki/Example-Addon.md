@@ -85,8 +85,9 @@ variable, with [[Store|Store]].
 - **Schema 2, and one step.** Its first shape kept the places of a day as a list, the second as a set. A released step is never changed: a
   third shape would add `STEPS[3]`.
 - It opens at `ADDON_LOADED`, fills the one key that is always there, and works on `store.data` only. Newer data is then a copy that is never saved.
-- **The pages are under the key of the character**, from [[Client|Client#keys]]. While the key is not known nothing is written, and when it
-  comes the diary says `KNOWN`, so that Watch says again where you are. The name alone, such as `Anna-`, waits 10 seconds for a surname, so
+- **The pages are under the name of the character**, as [[Client|Client#the-names-of-players]] writes it for files: `Anna-Bell-Forever`. Pages under the older key,
+  `Anna Bell-`, stay in use where they are. While the key is not known nothing is written, and when it
+  comes the diary says `KNOWN`, so that Watch says again where you are. The first name alone waits 10 seconds for a surname, so
   that the diary of one character is not split in two.
 - *Fill* looks after the keys that are known beforehand. Under keys that are not, such as a date, the addon looks itself, and keeps with
   `SetAside`, with its whole path, what stood in the way.

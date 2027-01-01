@@ -6,15 +6,18 @@ restricted now**: combat, the chat, the restrictions the client reports.
 ```lua
 local Client = LibStub("AzerothLib-Client-1.0")
 
-local key, why = Client.PlayerKey()      -- "Anna-StormHill", or "Anna Bell-" on a client without realms
-if not key then print("not known: " .. why) end
+local name, why = Client.SavedName()      -- "Anna-Bell-Forever": for your files
+if not name then print("not known: " .. why) end
+print(Client.ShownName())                 -- "Anna Bell": for the screen
 
 if Client.Restricted("combat") then print("in combat") end
 ```
 
 > Checked on WoW Forever with one client: see [What is not known](#what-is-not-known). Its names are kept from `v0.5.0` on.
+> **`SavedName` and `ShownName` are newer, and were not tried in the game yet.**
 > The facts about the client, and their sources, are in
-> [ADR 0007](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0007-who-the-player-is-and-what-is-restricted.md).
+> [ADR 0007](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0007-who-the-player-is-and-what-is-restricted.md)
+> and, for the names of players, [ADR 0017](https://github.com/Finland6738/azeroth-lib/blob/main/docs/adr/0017-one-rule-for-the-names-of-players.md).
 
 ## Functions
 
@@ -27,7 +30,9 @@ Call them with a **dot**: there is no object to make. **No function raises**, wh
 | `Client.Realm()` | the realm without spaces, hyphens and apostrophes, then as `GetNormalizedRealmName` writes it (as `GetRealmName` does, on a client where the first never answers) |
 | `Client.Guild()` | the guild's name, its realm, its realm as the client writes it; without realms the name alone |
 | `Client.Identity()` | the first name, the surname, and the two results of `Realm`, [all of one moment](#the-parts-of-the-name); or `nil, "wait"` |
-| `Client.PlayerKey()` | [the key](#keys) of the character; then `"name only"` when it holds neither a realm nor a surname |
+| `Client.SavedName([name [, second]])` | [the name for your files](#the-names-of-players): `Anna-Bell-Forever`. Without arguments the player, with them another player |
+| `Client.ShownName([name [, second]])` | [the name for the screen](#the-names-of-players): `Anna Bell` |
+| `Client.PlayerKey()` | the older form of [the key](#keys) of the character, `Anna Bell-`; then `"name only"` when it holds neither a realm nor a surname |
 | `Client.GuildKey()` | [the key](#keys) of the guild |
 | `Client.Names()` | a new list of every name the client gives of the player, [to hide them](#names-to-hide) |
 | `Client.SavedKey(saved, key, ...)` | the first of the older keys (`...`) with data in `saved`, else `key`: see [below](#if-your-addon-already-has-keys) |
@@ -36,12 +41,103 @@ Call them with a **dot**: there is no object to make. **No function raises**, wh
 | `Client.Listen(fn [, now])` | `true`, or `false` when `fn` is no function; `fn(what, value, why)` then runs at each [change](#changes). With `now` `true` it is also told at once everything as it is |
 | `Client.Unlisten(fn)` | `true` when it was listening |
 
-When there is no answer, all those before `Names` give `nil` and one of two words:
+When there is no answer, all those before `Names` give `nil` and one of two words (`SavedName` and `ShownName` have [their own](#without-an-answer)):
 
 - `"none"`: the client said that there is none, such as a player without a guild;
 - `"wait"`: the client has not said it yet, not in a way that can be read, or not in a way that is [believed](#at-a-loading-screen).
 
+## The names of players
+
+**The rule for an addon: show `Name Surname`, write `Name-Surname-Realm`.** WoW Forever has no realms, so `Forever` stands there.
+
+| | On WoW Forever | With realms | Use it for |
+|---|---|---|---|
+| `Client.SavedName(...)` | `Anna-Bell-Forever` | `Anna-StormHill` | keys and names in your saved data |
+| `Client.ShownName(...)` | `Anna Bell` | `Anna-StormHill` | windows, tooltips, the chat |
+
+```lua
+local Client = LibStub("AzerothLib-Client-1.0")
+
+print(Client.SavedName("Anna Bell"))             -- Anna-Bell-Forever
+print(Client.ShownName("Anna-Bell-Forever"))     -- Anna Bell
+if UnitIsPlayer and UnitIsPlayer("target") then
+    print(Client.SavedName(UnitName("target")))  -- both results of UnitName: the second one is the surname
+end
+```
+
+- **Without arguments it is the player.** With one, also `nil`, it is somebody else: `SavedName(UnitName("target"))` without a target is `nil` and never you.
+- Another player is taken in every form the client and the addons write: `Anna Bell`, `Anna-Bell`, `Anna-Bell-Forever`, `Anna Bell-Forever`, the older key `Anna Bell-`, and the two results of `UnitName`.
+- Each takes its own answer and the other's: `ShownName(SavedName())` is right, and a name that has its form already does not change.
+- **Give both results of `UnitName`**, not the first alone.
+- For the screen, `Client.ShownName(name) or name` shows a name that is not sure as it came.
+
+### Without an answer
+
+| Answer | When | What to do |
+|---|---|---|
+| `nil, "wait"` | too early; or no name was given that can be read: `nil`, a secret value, a unit that is not loaded | ask again later. For the player, [listen](#changes) |
+| `nil, "name only"` | the first name alone of another player. Others may have the same | do not save it as a name. Look for the surname |
+| `nil, "unclear"` | a text that can be read in two ways, such as `Anna Bell-Hill` | leave it as it is |
+| `"Anna-Forever", "name only"`, or `"Anna", "name only"` | the player, when the client gives no surname | wait some seconds and ask again, before you save under it |
+
+So **a second result always means "not sure"**.
+
+### The limits
+
+- `Anna-Bell` is read by what the client is, not by the text: a surname without realms, a realm with them. If an older version of your addon wrote a realm after the hyphen on WoW Forever, leave those names alone.
+- A realm that the client added to a first name alone, inside an instance, would be taken for the surname. Nobody has seen one.
+- `Anna-Forever` can be read in two ways, a first name as it is saved or the surname Forever: for another player it is `nil, "name only"`. Somebody called Anna Forever is `Anna-Forever-Forever`.
+- **A creature may have a name of two words**, which looks like a name and a surname: ask `UnitIsPlayer` first.
+- A surname that comes late [may not be told](#changes). A character that changes name has a new one here too.
+- With realms a first name alone is `nil, "name only"` too, also when it is somebody of your realm.
+- **The ruleset** (Normal, PvP, Roleplay, Roleplay PvP, Hardcore) **is not in the name, and should not be added:** [Blizzard says](https://news.blizzard.com/en-us/article/24303313/world-of-warcraft-forever-deep-dive-panel-recap) that a full name
+  is unique in its region, and [that a Hardcore character that dies can move](https://worldofwarcraft.blizzard.com/en-us/news/24302070) to another ruleset: it would become another character in your data. To show it, keep it in a field of its own.
+- *Foreseen, not seen in the game:* if WoW Forever gives a realm one day, the form for files will be `Name-Surname-Realm-Forever`. Today's version answers `nil, "wait"` there, and does not guess.
+
+### Moving saved names to this form
+
+The module never changes your data: your addon does it, once.
+
+- Keep a copy of the old data.
+- A name that is not sure stays as it is, and your addon still reads it.
+- Two forms of one player become one entry: join what they hold, and lose nothing.
+- Try it on files written by the versions you released.
+- **Do not do it inside a step of [[Store|Store#steps]]:** steps run at `ADDON_LOADED`, when every answer is still `"wait"`. The step keeps the copy and leaves a mark, and the rest follows when the player's name is known.
+- What you send to other players, or sign, is another matter: their version may not know the new form.
+
+```lua
+local Client = LibStub("AzerothLib-Client-1.0")
+local Store = LibStub("AzerothLib-Store-1.0")
+
+local store = Store:Open("MyAddonDB", { schema = 2, steps = {      -- at ADDON_LOADED
+    function(data) end,
+    function(data, store)
+        store:SetAside("kills", data.kills)      -- a copy, as it was
+        data.oldNames = true                     -- there is work to do, below
+    end,
+} })
+store:Fill({ kills = {} })                       -- name -> how many
+
+local function moveNames()
+    local data = store.data
+    if not data.oldNames or not Client.SavedName() then return end      -- done already, or too early
+    local moved = {}
+    for old, count in pairs(data.kills) do
+        local name, why = Client.SavedName(old)
+        if why then name = old end                       -- not sure: it stays as it is
+        moved[name] = (moved[name] or 0) + count         -- two forms of one player become one
+    end
+    data.kills, data.oldNames = moved, nil
+end
+Client.Listen(function(what) if what == "player" then moveNames() end end, true)
+```
+
+The number of the schema goes up because an older version of your addon would not find the new names.
+
 ## Keys
+
+`GuildKey` is the key of a guild. **`PlayerKey` is the older form of the player's key:** it stays as it is for the addons that use it. A new addon takes [`SavedName`](#the-names-of-players), and finds older data with
+`Client.SavedKey(saved, Client.SavedName(), (Client.PlayerKey()))`.
 
 | | With a realm | Without |
 |---|---|---|
@@ -59,7 +155,7 @@ MyAddonDB = MyAddonDB or {}
 
 local data
 local function load()
-    local key = Client.PlayerKey()
+    local key = Client.SavedName()
     if not key then return end
     MyAddonDB[key] = MyAddonDB[key] or {}
     data = MyAddonDB[key]
@@ -72,12 +168,12 @@ A guild that is `nil` for a moment may be a late answer: do not delete its data.
 
 A character or a guild that changes name has a new key.
 
-**`Anna-` alone is the least sure key:** the client gave neither a realm nor a surname, and one may still come. It has a second result, so that you do
+**The first name alone, `Anna-Forever` or the older `Anna-`, is the least sure key:** the client gave neither a realm nor a surname, and one may still come. It has a second result, so that you do
 not write it over a better one:
 
 ```lua
 local Client = LibStub("AzerothLib-Client-1.0")
-local key, why = Client.PlayerKey()
+local key, why = Client.SavedName()
 if key and why ~= "name only" then print("sure: " .. key) end
 ```
 
@@ -98,7 +194,7 @@ In the game your own key did not change at that moment. A realm that the module 
 
 ## The parts of the name
 
-For a key of your own form, or to show the name, ask all the parts together: they are of the same moment, and one test is enough.
+For a key of your own form ask all the parts together: they are of the same moment, and one test is enough.
 
 ```lua
 local Client = LibStub("AzerothLib-Client-1.0")
@@ -107,7 +203,7 @@ local function myKey()
     local name, surname, realm = Client.Identity()
     if not name then return nil end      -- not known yet
     if realm then return name .. "-" .. realm end
-    return surname and name .. "-" .. surname .. "-Forever" or name .. "-Forever"
+    return surname and name .. "." .. surname or name
 end
 print(myKey())
 ```
@@ -135,6 +231,7 @@ local report = LibStub("AzerothLib-Report-1.0"):New("MyAddon", { names = Client.
 - With realms: `Anna` and `Anna-` with the player's realm, written in any way, are the player.
 - Without realms: `Anna Bell` and `Anna-Bell` are the player with the surname Bell. **`Anna` alone is `nil`**, because another player may have
   the same first name. So is `Anna-Stone`: another player, or a realm that the client added.
+- The player's own saved name, `Anna-Bell-Forever`, is `true` too, and so are `Anna Bell-Forever` and the older key `Anna Bell-`. `Anna-Forever` is `nil`.
 - `nil` also while the client is not ready.
 
 `if Client.IsPlayer(sender) then` takes "not sure" for another player.
@@ -167,7 +264,7 @@ end)
 
 | `what` | `value` | `why` |
 |---|---|---|
-| `"player"`, `"guild"` | the new key, or `nil` | `"none"` or `"wait"` when there is no key |
+| `"player"`, `"guild"` | the new key, as `PlayerKey` and `GuildKey` give it, or `nil` | `"none"` or `"wait"` when there is no key |
 | a `kind` | as `Restricted` answers | |
 
 - `fn` runs only at a change, never for what is already true. What changes together comes in no fixed order.
@@ -176,7 +273,7 @@ end)
   later while it is not `false`, as [the example addon](https://github.com/Finland6738/azeroth-lib/blob/main/Examples/AzerothLibExample/Guild.lua) does.
 - **`Client.Listen(fn, true)` first tells `fn` everything as it is**, before it returns, so that you write one function and not two. Calling it again for
   the same `fn` tells everything again.
-- **A surname that comes late may not be told either**, when the key was the name alone: nothing looks again for it without an event. Ask `PlayerKey()` again after some seconds
+- **A surname that comes late may not be told either**, when the key was the name alone: nothing looks again for it without an event. Ask `SavedName()` again after some seconds
   before you save under such a key.
 - `why` is also `"name only"`, with a key that is [the name alone](#keys).
 - A guild you have is not told as gone [at a loading screen](#at-a-loading-screen).
@@ -189,13 +286,13 @@ there is no timer**, and the module asks the client only when you call it; once 
 
 ## What is promised
 
-From `v0.5.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
+From `v0.5.0`, and `SavedName`, `ShownName` and `"unclear"` from the version after `v0.6.0`, in the sense of [[Versions and Compatibility|Versions-and-Compatibility#what-is-promised]]:
 
 | | |
 |---|---|
-| Functions | `Name`, `Surname`, `Realm`, `Guild`, `Identity`, `PlayerKey`, `GuildKey`, `Names`, `SavedKey`, `IsPlayer`, `Restricted`, `Listen`, `Unlisten`, with their arguments and what they return |
-| Fixed words | `"none"`, `"wait"`, `"name only"`; `"player"`, `"guild"`, `"combat"`, `"chat"`, and `"addon."` with a name of the client |
-| What you save | the form of the two keys: the same character and the same guild have the same key in every version |
+| Functions | `Name`, `Surname`, `Realm`, `Guild`, `Identity`, `SavedName`, `ShownName`, `PlayerKey`, `GuildKey`, `Names`, `SavedKey`, `IsPlayer`, `Restricted`, `Listen`, `Unlisten`, with their arguments and what they return |
+| Fixed words | `"none"`, `"wait"`, `"name only"`, `"unclear"`; `"player"`, `"guild"`, `"combat"`, `"chat"`, and `"addon."` with a name of the client |
+| What you save | the form of the two keys and of `SavedName`: the same character and the same guild have the same key in every version |
 | Not promised | every field of the library; the order of the changes told together; how often the module looks, and how long it takes to believe a "no guild" |
 
 ## If your addon already has keys
@@ -242,6 +339,8 @@ Seen on WoW Forever with one client and one character (2026-12-27), outside inst
 
 The rest relies on the client's documentation, on the wiki and on what the owner's addons saw. Not checked:
 
+- `SavedName` and `ShownName`, and what `IsPlayer` says of a saved name: written after the last session in the game;
+- **how the surname of another player arrives.** That `UnitName` gives it as the second result, as for the player, is how Blizzard's own code reads it;
 - a client with realms, which WoW Forever is not: every rule for it, and that `GetNormalizedRealmName` is silent before the login and during a loading screen, as the wiki says;
 - `"name only"`, `SavedKey`, and `IsPlayer` of another player;
 - a client with neither realms nor `UnitFullName`: `PlayerKey` would say `"wait"` for ever. None is known;
