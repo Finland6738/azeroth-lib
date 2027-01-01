@@ -2,10 +2,19 @@
 
 ## Unreleased
 
+## 0.7.1 — 2027-01-01
+
+One fix in *Comm*: `Register` says when the client refused the prefix. The other seven modules are the same files as in `v0.7.0`.
+
+**What is new here was not tried in the game yet**, only with the offline tests of what changed; the whole test suite did not run on this version.
+**Coming from `v0.7.0`:** no name changed. Look at one thing: `Register` can answer `false, "refused"`, where it said `true` before although no message could arrive.
+
 - AzerothLib-Comm-1.0 (`MINOR` 4, 3 in `v0.7.0`), **not tried in the game yet**: `Register` reads what the client answers to the prefix.
   - Fixed: when the client refused it, for example because too many prefixes were registered, `Register` returned `true` and no message ever arrived.
   - New: it now returns `false`, `"refused"` and the answer of the client (`2`, `3` or `false`), and keeps nothing, so a later call asks again. `Send` raises for such a prefix, as for every prefix that is not registered.
   - Every other answer, also "already registered", is taken as before.
+- The documents that list addons name only the public ones. No module changed.
+- Rules of the work: every release of the library goes into the owner's addons that embed it. No module changed.
 
 ## 0.7.0 — 2027-01-01
 

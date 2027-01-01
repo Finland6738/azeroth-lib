@@ -40,6 +40,7 @@ This page is the short version and the rules every step follows. **The developme
   ([ADR 0016](docs/adr/0016-groups-of-jobs-that-stop-and-go-on.md)).
 - **Version `v0.7.0`** (2027-01-01), not tried in the game yet. M6.8: `SavedName` and `ShownName` of *Client*, the owner's one rule for the names of players
   ([ADR 0017](docs/adr/0017-one-rule-for-the-names-of-players.md)).
+- **Version `v0.7.1`** (2027-01-01), not tried in the game yet. A fix in *Comm*, found by Prestige: `Register` says when the client refused the prefix.
 - **One check in the game, at the end** (the owner's decision, 2026-12-27): what is built after `v0.1.0` is checked in one session, when the
   whole library is written ([M6.3](docs/roadmap/M6-stable.md)). There was no release before it.
 - **WoW Forever only** (the owner's decision, 2026-12-27): the library is made for WoW Forever; other versions of the game are not planned for now, so no step waits for them.
@@ -86,3 +87,5 @@ the `MINOR` of a module are separate numbers ([Versions](docs/wiki/Versions-and-
    ([ADR 0003](docs/adr/0003-one-library-for-everybody-one-kit-for-the-owners-addons.md)).
 10. A module is built as [How the modules are built](docs/STRUCTURE.md) says: which pattern, how a class and a shared service are made, how
     errors are told. An exception is written in its decision.
+11. A released version goes into every addon of the owner that embeds the library, right after its tag
+    ([how](docs/roadmap/adoption.md#rules)).

@@ -22,6 +22,9 @@ public release. Its port has started again on 2026-12-31 ([below](#order)).
 4. An addon takes only what it uses.
 5. A saved file and, where there is a network, a message of the addon's last release give the same with the new code as with the old.
 6. Its working instructions stop saying "copy from the other addon" with its first module.
+7. **Every release of the library goes into every addon that embeds it** (the owner's decision, 2027-01-01): one pull request in each, which raises
+   the tag and runs the tests of what changed, also when the addon uses none of the modules that changed. What it cannot take, for example for its
+   memory limit, is said to the owner. The addon's own release stays separate, with its own yes.
 
 ## Order
 
